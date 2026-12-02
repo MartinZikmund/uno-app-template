@@ -67,6 +67,36 @@ jobs:
             exit 1
           }
 
+  # ---------------------------------------------------------------- release notes
+  # The changelog (conventional commits since the previous v* tag) and each store's "What's new".
+  # Claude writes the store text when the ANTHROPIC_API_KEY secret is set; otherwise it lists
+  # the feature and fix subjects. Never fails the release. See docs/release-notes.md.
+  release-notes:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install the Anthropic SDK
+        if: env.ANTHROPIC_API_KEY != ''
+        run: python3 -m pip install --break-system-packages anthropic
+      - name: Write the release notes
+        run: |
+          python3 .github/scripts/release_notes.py \
+            --version "${{ needs.version.outputs.simple }}" \
+            --languages "${{ vars.RELEASE_NOTES_LANGUAGES || 'en-US' }}" \
+            --app-name "${{ vars.RELEASE_NOTES_APP_NAME || github.event.repository.name }}" \
+            --out release-notes
+          cat release-notes/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes
+
   # ---------------------------------------------------------------- build
 
   #if (hasAndroid)
@@ -491,6 +521,7 @@ jobs:
     needs:
       - version
       - tag
+      - release-notes
       #if (hasDesktop)
       - build-desktop
       #endif
@@ -522,14 +553,28 @@ jobs:
           path: assets
       #endif
 
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: release-notes
+          path: release-notes
+
       - name: Create or update the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           t="v${{ needs.version.outputs.simple }}"
-          gh release view "$t" >/dev/null 2>&1 || \
-            gh release create "$t" --title "$t" --notes "Automated release from \`${GITHUB_REF_NAME}\`." --draft
+          notes=release-notes/CHANGELOG.md
+          if [ ! -f "$notes" ]; then
+            notes="$RUNNER_TEMP/notes.md"
+            echo "Automated release from \`${GITHUB_REF_NAME}\`." > "$notes"
+          fi
+          if gh release view "$t" >/dev/null 2>&1; then
+            gh release edit "$t" --notes-file "$notes"
+          else
+            gh release create "$t" --title "$t" --notes-file "$notes" --draft
+          fi
           shopt -s nullglob
           files=(assets/*.zip assets/*.msixbundle assets/*.cer)
           if [ ${#files[@]} -gt 0 ]; then

@@ -35,6 +35,11 @@ jobs:
         with:
           version-code-offset: ${{ vars.VERSION_CODE_OFFSET }}
 
+      #if (packaging)
+      - name: Release notes script tests
+        run: python3 -m unittest discover -s .github/scripts
+      #endif
+
   #if (tests)
   test:
     if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
