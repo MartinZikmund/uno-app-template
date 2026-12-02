@@ -38,6 +38,7 @@ One page per topic. Keep it that way.
 <!--#if (hasAndroid)-->
 - [google-play-publishing.md](./google-play-publishing.md) — first Google Play publish end to end: keys, service accounts, listing, in-app product, RevenueCat, every declaration, and the caveats.
 <!--#endif-->
+- [release-notes.md](./release-notes.md) — the changelog and per-store "What's new" text every release writes, optionally by Claude.
 - [release-pipeline.md](./release-pipeline.md) — what each workflow builds and publishes, environments, secrets, fork behaviour.
 - [release-runbook.md](./release-runbook.md) — cutting a release, shipping a patch, halting a bad rollout.
 <!--#endif-->
