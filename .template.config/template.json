@@ -626,6 +626,7 @@
             "src/AppTemplate/Platforms/WebAssembly/wwwroot/_headers",
             "docs/deployment.md",
             "docs/google-play-publishing.md",
+            "docs/release-notes.md",
             "docs/release-pipeline.md",
             "docs/release-runbook.md",
             "tests/AppTemplate.Core.Tests/Packaging/StoreWorkflowTests.cs",
