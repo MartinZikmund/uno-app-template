@@ -8,7 +8,7 @@
 | Branch | `version.json` | NBGV `SimpleVersion` | Channel |
 |---|---|---|---|
 | `main` | next planned minor with a prerelease tag, e.g. `0.2-dev` | `0.2.{height}` | Dev |
-| `release/v0.2` | `0.2` (written by `nbgv prepare-release`) | `0.2.0`, `0.2.1`, … | Prod |
+| `release/v0.2` | `0.2` (written by `nbgv prepare-release`) | `0.2.{height}` (continues from `main`), then +1 per fix | Prod |
 | `feature/*` | inherited from main | `0.2.{height}` | Dev |
 
 `publicReleaseRefSpec` matches `release/v{minor}` only, so `main` can never produce a
