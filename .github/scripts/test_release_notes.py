@@ -1,0 +1,104 @@
+"""Tests for release_notes.py. Run with: python -m unittest discover -s .github/scripts"""
+
+from __future__ import annotations
+
+import unittest
+
+import release_notes as rn
+
+
+def commit(subject: str, body: str = "", sha: str = "abcdef1234") -> rn.Commit:
+    return rn.Commit(sha=sha, subject=subject, body=body)
+
+
+class ParseTests(unittest.TestCase):
+    def test_conventional_commit_with_scope(self):
+        entry = rn.parse(commit("feat(settings): Add a GitHub link"))
+        self.assertEqual((entry.type, entry.scope, entry.description, entry.breaking), ("feat", "settings", "Add a GitHub link", False))
+
+    def test_bang_marks_a_breaking_change(self):
+        self.assertTrue(rn.parse(commit("feat!: Drop iOS 15")).breaking)
+
+    def test_breaking_change_footer_marks_a_breaking_change(self):
+        self.assertTrue(rn.parse(commit("fix: Rename the setting", "BREAKING CHANGE: the old key is ignored")).breaking)
+
+    def test_non_conventional_subject_is_skipped(self):
+        self.assertIsNone(rn.parse(commit("Merge pull request #12 from someone/branch")))
+
+
+class ChangelogTests(unittest.TestCase):
+    def test_groups_user_facing_types_and_drops_the_rest(self):
+        entries = [rn.parse(commit(s)) for s in [
+            "feat: Add snow", "fix(doors): Keep the order", "perf: Cache previews", "chore: Bump a package", "test: Cover snow",
+        ]]
+
+        text = rn.changelog("1.2.3", entries)
+
+        self.assertIn("## v1.2.3", text)
+        self.assertIn("### Features\n\n- Add snow (abcdef1)", text)
+        self.assertIn("### Fixes\n\n- **doors:** Keep the order (abcdef1)", text)
+        self.assertIn("### Performance", text)
+        self.assertNotIn("Bump a package", text)
+        self.assertNotIn("Cover snow", text)
+
+    def test_breaking_changes_come_first(self):
+        entries = [rn.parse(commit("feat: Add snow")), rn.parse(commit("fix!: Change the save format"))]
+
+        text = rn.changelog("1.0.0", entries)
+
+        self.assertLess(text.index("### Breaking changes"), text.index("### Features"))
+
+    def test_the_same_subject_twice_is_listed_once(self):
+        # A fix cherry-picked onto a release branch appears on both sides of the range.
+        entries = [rn.parse(commit("fix: Keep the order", sha="1111111")), rn.parse(commit("fix: Keep the order", sha="2222222"))]
+
+        self.assertEqual(rn.changelog("1.0.1", entries).count("Keep the order"), 1)
+
+    def test_no_user_facing_changes_says_so(self):
+        self.assertIn("No user-facing changes", rn.changelog("1.0.1", [rn.parse(commit("chore: Tidy"))]))
+
+
+class StoreNotesTests(unittest.TestCase):
+    def test_fallback_lists_features_then_fixes(self):
+        entries = [rn.parse(commit("fix: Keep the door order")), rn.parse(commit("feat: Add snow"))]
+
+        notes = rn.fallback_notes(entries)
+
+        self.assertEqual(notes, "- Add snow\n- Keep the door order")
+
+    def test_fallback_without_user_facing_changes_mentions_improvements(self):
+        self.assertEqual(rn.fallback_notes([rn.parse(commit("chore: Tidy"))]), rn.NO_CHANGES_NOTE)
+
+    def test_fit_keeps_text_within_the_limit(self):
+        self.assertEqual(rn.fit("short", 500), "short")
+
+    def test_fit_cuts_at_a_line_boundary(self):
+        text = "- first line\n- second line that is long"
+
+        self.assertEqual(rn.fit(text, 20), "- first line")
+
+    def test_fit_cuts_one_long_line_with_an_ellipsis(self):
+        cut = rn.fit("x" * 30, 10)
+
+        self.assertEqual(len(cut), 10)
+        self.assertTrue(cut.endswith("…"))
+
+    def test_every_store_has_a_limit(self):
+        self.assertEqual(rn.STORE_LIMITS, {"play": 500, "msstore": 1500, "appstore": 4000})
+
+
+class PreviousTagTests(unittest.TestCase):
+    def test_picks_the_highest_version_below_the_current_one(self):
+        tags = ["v0.1.5", "v0.3.60", "v0.2.42", "v0.10.1", "not-a-version"]
+
+        self.assertEqual(rn.previous_tag("0.4.12", tags), "v0.3.60")
+
+    def test_ignores_the_current_version_and_later_ones(self):
+        self.assertEqual(rn.previous_tag("0.3.61", ["v0.3.61", "v0.3.60", "v0.4.2"]), "v0.3.60")
+
+    def test_none_for_the_first_release(self):
+        self.assertIsNone(rn.previous_tag("0.1.4", []))
+
+
+if __name__ == "__main__":
+    unittest.main()
