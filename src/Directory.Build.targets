@@ -152,4 +152,19 @@
                Text="ApplicationVersion was not passed on the command line (it resolved to '$(ApplicationVersion)') - CI did not inject a real version." />
     </Target>
 
+    <!-- Uno.Resizetizer hands the Windows splash images to MSBuild's MSIX packaging only, so a
+         publish folder has none while the manifest names splash_screen.png - and Partner Center
+         rejects a package built from it. Remove once unoplatform/uno.resizetizer#433 ships. -->
+    <Target Name="IncludeUnoSplashScreenInPublish"
+            Condition="'$(TargetPlatformIdentifier)' == 'windows' and '$(_UnoIntermediateSplashScreen)' != ''"
+            AfterTargets="ComputeResolvedFilesToPublishList">
+        <ItemGroup>
+            <_UnoSplashScreenToPublish Include="$(_UnoIntermediateSplashScreen)**\*.png" />
+            <ResolvedFileToPublish Include="@(_UnoSplashScreenToPublish)"
+                                   Exclude="@(ResolvedFileToPublish)"
+                                   RelativePath="%(Filename)%(Extension)"
+                                   CopyToPublishDirectory="PreserveNewest" />
+        </ItemGroup>
+    </Target>
+
 </Project>
