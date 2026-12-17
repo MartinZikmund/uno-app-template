@@ -33,7 +33,7 @@
   <!-- Versions match tests/AppTemplate.Core.Tests (tests live outside the CPM scope). -->
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
-    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
   </ItemGroup>
 
   <ItemGroup>
