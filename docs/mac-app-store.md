@@ -128,5 +128,5 @@ These are all Uno Platform gaps. Each workaround links its issue, so it can go o
 | The merge target is only imported while publishing, and breaks on spaces | the script | [uno#24665](https://github.com/unoplatform/uno/issues/24665) |
 | A universal bundle can't load `ms-appx:///` images | the script links `Assets` into each architecture | [uno#24666](https://github.com/unoplatform/uno/issues/24666) |
 | No App Store signing or packaging in Uno's tooling | the script | [uno#24668](https://github.com/unoplatform/uno/issues/24668) |
-| The title bar follows the system appearance, not the app theme | `Infrastructure/MacAppearance.cs` | [uno#24667](https://github.com/unoplatform/uno/issues/24667) |
+| The title bar follows the system appearance, not the app theme | `MacAppearance.cs` in Core, called by `ThemeManager` | [uno#24667](https://github.com/unoplatform/uno/issues/24667) |
 | A window backdrop leaves stale frames on screen | the shell sets no Mica on macOS | [uno#24495](https://github.com/unoplatform/uno/issues/24495) |

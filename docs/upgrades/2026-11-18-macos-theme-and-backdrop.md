@@ -16,8 +16,8 @@ Two Uno Platform bugs hit the Desktop head on macOS:
 - **Wrong title bar.** AppKit draws the title bar from the system appearance, not the app's theme, so a dark app on a
   light Mac gets a light title bar ([uno#24667](https://github.com/unoplatform/uno/issues/24667)).
 
-The shell now skips the backdrop on macOS and hands its theme to AppKit. Both issues are open; drop each workaround once
-its issue is fixed in the Uno.Sdk you use.
+The shell now skips the backdrop on macOS, and the theme manager hands the chosen theme to AppKit. Both issues are open;
+drop each workaround once its issue is fixed in the Uno.Sdk you use.
 
 ## Who is affected
 
@@ -27,8 +27,8 @@ Apps with the `desktop` platform. Windows, Linux and the other heads behave as b
 
 `mzuno-app upgrade --patch` applies both. By hand:
 
-1. Add [`src/AppTemplate/Infrastructure/MacAppearance.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate/Infrastructure/MacAppearance.cs)
-   to the app project. It sets `NSApp.appearance` through the Objective-C runtime and does nothing on other systems.
+1. Add [`src/AppTemplate.Core/Infrastructure/MacAppearance.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate.Core/Infrastructure/MacAppearance.cs)
+   to the Core project. It sets `NSApp.appearance` through the Objective-C runtime and does nothing on other systems.
 
 2. In `WindowShell.xaml.cs`, keep the backdrop off macOS. Before:
 
@@ -52,32 +52,38 @@ Apps with the `desktop` platform. Windows, Linux and the other heads behave as b
    }
    ```
 
-3. In the same file, apply the theme to AppKit whenever it's applied to the status bar. Before:
+   If your app sets the backdrop somewhere else, make the change there.
+
+3. In `Services/Theming/ThemeManager.cs`, pass the chosen theme on. Before:
 
    ```csharp
-   Loaded += (_, _) => UpdateStatusBarForeground();
-   ActualThemeChanged += (_, _) => UpdateStatusBarForeground();
+   public void SetTheme(ElementTheme theme)
+   {
+       GetRootElement().RequestedTheme = theme;
+       UpdateTitleBarTheming();
+   }
    ```
 
    After:
 
    ```csharp
-   Loaded += (_, _) => ApplyThemeToSystemChrome();
-   ActualThemeChanged += (_, _) => ApplyThemeToSystemChrome();
-   ```
-
-   ```csharp
-   private void ApplyThemeToSystemChrome()
+   public void SetTheme(ElementTheme theme)
    {
-       UpdateStatusBarForeground();
-       MacAppearance.Apply(ActualTheme);
+       GetRootElement().RequestedTheme = theme;
+       Core.Infrastructure.MacAppearance.Apply(theme);
+       UpdateTitleBarTheming();
    }
    ```
 
-   If your shell sets the backdrop or listens for theme changes somewhere else, make the same two changes there.
+   If your app sets `RequestedTheme` somewhere else, make the call there. Always pass the theme the user picked, never
+   `ActualTheme`, and don't call it from `ActualThemeChanged`. Uno reads the system theme from the property this sets, so
+   a resolved Light or Dark stops the app from following the system: with the theme on "System", switching macOS between
+   light and dark would do nothing until a restart. `ElementTheme.Default` clears it.
 
 ## Verify
 
-`dotnet build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop` succeeds. On a Mac, run the desktop head, switch the
-app to the theme opposite to the system's: the title bar follows. Scrolling a long page and switching pages leaves no
-trails.
+`dotnet build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop` succeeds. On a Mac, run the desktop head:
+
+- Switch the app to the theme opposite to the system's: the title bar follows.
+- Switch the app back to "System", then switch macOS between light and dark: the whole app follows, without a restart.
+- Scroll a long page and switch pages: neither leaves trails.
