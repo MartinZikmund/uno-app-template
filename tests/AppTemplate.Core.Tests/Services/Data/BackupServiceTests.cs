@@ -110,6 +110,7 @@ public class BackupServiceTests
     [DataRow("""{ "date": "31/01/2026", "title": "t", "createdAt": "2026-01-01T00:00:00Z" }""")]
     [DataRow("""{ "date": "2026-01-01", "title": "", "createdAt": "2026-01-01T00:00:00Z" }""")]
     [DataRow("""{ "date": "2026-01-01", "title": "t", "createdAt": "yesterday" }""")]
+    [DataRow("null")]
     public async Task ImportAsync_AnyInvalidRow_RejectsWholeFileBeforeWriting(string badEntry)
     {
         await _data.SaveEntryAsync(Entry("existing"));
@@ -133,9 +134,11 @@ public class BackupServiceTests
     }
 
     [TestMethod]
-    public async Task ImportAsync_UnknownTheme_RejectsWholeFile()
+    [DataRow("Purple")]
+    [DataRow("1")]
+    public async Task ImportAsync_UnknownTheme_RejectsWholeFile(string theme)
     {
-        string json = """{ "version": 1, "settings": { "theme": "Purple" }, "entries": [] }""";
+        string json = $$"""{ "version": 1, "settings": { "theme": "{{theme}}" }, "entries": [] }""";
 
         (await CreateService().ImportAsync(json)).Error.Should().Be(BackupImportError.InvalidData);
     }
