@@ -595,9 +595,14 @@
         {
           "condition": "(!displayRequest)",
           "exclude": [
+            "docs/keep-screen-on.md",
             "docs/serial-disposable.md",
-            "src/AppTemplate/Services/IDisplayRequestManager.cs",
-            "src/AppTemplate/Services/DisplayRequestManager.cs"
+            "src/AppTemplate.Core/Services/IDisplayRequestManager.cs",
+            "src/AppTemplate.Core/Services/DisplayRequestManager.cs",
+            "src/AppTemplate.Core/Services/IDisplayWakeLock.cs",
+            "src/AppTemplate/Services/DisplayWakeLock.cs",
+            "src/AppTemplate/Platforms/Desktop/DisplayWakeLock.cs",
+            "tests/AppTemplate.Core.Tests/Services/DisplayRequestManagerTests.cs"
           ]
         },
         {

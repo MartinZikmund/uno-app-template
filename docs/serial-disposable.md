@@ -6,16 +6,15 @@ for you: assigning its `Disposable` property disposes whatever it held before, a
 
 ## Example
 
-`IDisplayRequestManager` lives in the head project, so this view model does too. `ItemModel` is a placeholder for your own
-type.
+`ItemModel` is a placeholder for your own type. [Keeping the screen on](./keep-screen-on.md) covers
+`IDisplayRequestManager` itself.
 
 ```csharp
-using AppTemplate.Core.ViewModels;
-using AppTemplate.Services;
+using AppTemplate.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Uno.Disposables;
 
-namespace AppTemplate.ViewModels;
+namespace AppTemplate.Core.ViewModels;
 
 public partial class ItemListViewModel(IDisplayRequestManager displayRequestManager) : ViewModelBase
 {

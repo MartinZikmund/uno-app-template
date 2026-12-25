@@ -27,6 +27,9 @@ One page per topic. Keep it that way.
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
+<!--#if (displayRequest)-->
+- [keep-screen-on.md](./keep-screen-on.md) — keeping the screen on with `IDisplayRequestManager`, and where that isn't possible.
+<!--#endif-->
 - [localization.md](./localization.md) — adding strings and languages, and reading them from XAML, view models and converters.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".

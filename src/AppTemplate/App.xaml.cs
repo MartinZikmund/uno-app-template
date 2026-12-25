@@ -133,6 +133,7 @@ public partial class App : Application, IApplication
         services.AddSingleton<MZikmund.Toolkit.WinUI.Services.IPreferences, Preferences>();
         services.AddSingleton<IAppPreferences, AppPreferences>();
         //#if (displayRequest)
+        services.AddSingleton<IDisplayWakeLock, DisplayWakeLock>();
         services.AddSingleton<IDisplayRequestManager, DisplayRequestManager>();
         //#endif
         services.AddSingleton<IAppUpdater, Infrastructure.AppUpdater>();
