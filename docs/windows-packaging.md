@@ -152,6 +152,24 @@ The workarounds that earlier versions of this repo carried for Uno.WinUI 6 (`Dro
 `Save/RestoreNuGetUnoWinUIReferences`) are gone: Uno.WinUI 7.1 keeps NuGet's own Windows assemblies, and the
 Skia natives are pruned in the project instead.
 
+### What trimming needs from your code
+
+WinUI reaches some of the app's classes and lists through WinRT, where the trimmer can't see them. Debug builds
+aren't trimmed, so these mistakes only show in Release:
+
+- **Make converters, markup extensions and template selectors `partial`.** The same goes for any other class that
+  implements a WinUI interface. Without it the app can crash as soon as WinUI calls the class. The build fails with
+  `CsWinRT1028` when you forget. `src/Directory.Build.targets` turns that check on.
+  An incremental build right after the error can pass, because the file isn't compiled again. A clean build, like the
+  one in CI, always reports it.
+- **`ObservableCollection` needs the second entry in `TrimmerRoots.xml`.** Without it, a list bound with `{x:Bind}`
+  crashes the app (`0xc000027b`) and one bound with `{Binding}` stays empty.
+- **`AllowUnsafeBlocks` is for generated code.** CsWinRT uses it to prepare the lists you bind with `{x:Bind}` at build
+  time instead of through reflection. Without it the build warns with `CsWinRT1030`.
+
+You can ignore `CsWinRT1032`, the warning about collection expressions typed as `IReadOnlyList<T>`. `TrimMode=partial`
+leaves the app's own assemblies untouched, so those lists work. With full trimming they can come out empty.
+
 ## Signing
 
 | Channel | Signing | Why |

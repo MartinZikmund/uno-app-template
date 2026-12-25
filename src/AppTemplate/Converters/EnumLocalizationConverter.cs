@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Data;
 
 namespace AppTemplate.Converters;
 
-public sealed class EnumLocalizationConverter : IValueConverter
+public sealed partial class EnumLocalizationConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
     {

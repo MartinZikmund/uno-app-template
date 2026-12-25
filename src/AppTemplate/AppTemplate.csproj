@@ -149,6 +149,9 @@
         <!-- Uno.Sdk 7.0.22 still bundles the runtime into the MSIX; a later SDK defaults this to false for MSIX heads. Drop then. -->
         <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
 
+        <!-- Lets CsWinRT generate the code that passes the app's collections to WinUI, which it otherwise does by reflection. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
         <!-- Full trimming strips what XAML reaches through WinRT: the Localize extension, converters and {Binding} sources. -->
         <TrimMode>partial</TrimMode>
     </PropertyGroup>
