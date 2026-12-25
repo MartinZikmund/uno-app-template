@@ -40,7 +40,7 @@ replacing `AppTemplate` with your app's name.
    `ErrorDialogService` needs `IDialogService`. If your app has no dialog services, copy and register
    [Services/Dialogs](https://github.com/MartinZikmund/uno-app-template/tree/main/src/AppTemplate/Services/Dialogs) too.
 
-3. In `src/AppTemplate/App.xaml.cs`, add `using AppTemplate.Services.Logging;` and `using Serilog;`, then start logging
+3. In `src/AppTemplate/App.xaml.cs`, add `using AppTemplate.Services.Logging;`, then start logging
    in the constructor:
 
    ```csharp
@@ -82,8 +82,10 @@ replacing `AppTemplate` with your app's name.
    ```
 
    ```csharp
-   logBuilder.AddSerilog(_fileLogger, dispose: false);
+   logBuilder.AddFileLog(_fileLogger);
    ```
+
+   Don't use Serilog's `AddSerilog` here. It lets every debug message into the file, whatever the host's levels are.
 
 6. Copy `CanOpenLogsFolder`, `OpenLogsFolderCommand` and the three new constructor parameters from
    [SettingsViewModel.cs](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate.Core/ViewModels/SettingsViewModel.cs).

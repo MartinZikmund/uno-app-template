@@ -17,9 +17,6 @@ using AppTemplate.Services.Rating;
 //#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
-//#if (fileLogging)
-using Serilog;
-//#endif
 using Uno.Resizetizer;
 
 namespace AppTemplate;
@@ -192,7 +189,7 @@ public partial class App : Application, IApplication
                     LogLevel.Warning)
             .CoreLogLevel(LogLevel.Warning);
         //#if (fileLogging)
-        logBuilder.AddSerilog(_fileLogger, dispose: false);
+        logBuilder.AddFileLog(_fileLogger);
         //#endif
     }
 }
