@@ -6,7 +6,7 @@ namespace Template.GenerationTests;
 public class SharingTests
 {
     private static readonly string[] _files =
-        ["IShareService", "ShareService", "ISharePlatform", "SharePlatform", "ShareContent", "ShareResult", "ShareServiceTests", "sharing"];
+        ["IShareService", "ShareService", "ISharePlatform", "SharePlatform", "ShareContent", "ShareResult", "ShareContentTests", "ShareServiceTests", "sharing"];
 
     [TestMethod]
     public void ShareOn_AddsItsFilesAndPage()
