@@ -18,6 +18,23 @@ public class OutputTests
     private static readonly Regex _marker = new(@"(//|<!--\s*|^\s*)#(if \(|else\b|endif\b)", RegexOptions.Multiline);
 
     [TestMethod]
+    public void DeleteBuildOutput_RemovesOnlyBinAndObj()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(TemplateFixture.WorkRoot, "delete-build-output")).FullName;
+        foreach (var folder in new[] { "src/App/bin/Debug/bin", "src/App/obj", "tests/App.Tests/bin", "src/App/binaries" })
+        {
+            Directory.CreateDirectory(Path.Combine(root, folder));
+            File.WriteAllText(Path.Combine(root, folder, "file.txt"), "");
+        }
+
+        TemplateFixture.DeleteBuildOutput(root);
+
+        Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))
+            .Should().Equal("src/App/binaries/file.txt");
+    }
+
+    [TestMethod]
     public void Default_ContainsEveryPlatformAndFeature()
     {
         var app = TemplateFixture.Generate("default-output", "ContosoNotes");

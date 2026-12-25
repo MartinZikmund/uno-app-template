@@ -10,6 +10,10 @@ public class BuildTests
 {
     private const string _desktop = "net11.0-desktop";
 
+    // Without this, the matrix fills a CI runner's disk.
+    [TestCleanup]
+    public void DeleteBuildOutput() => TemplateFixture.DeleteBuildOutput(TemplateFixture.WorkRoot);
+
     private static void Build(GeneratedApp app, string framework)
     {
         var project = app.Path($"src/{app.Name}/{app.Name}.csproj");
