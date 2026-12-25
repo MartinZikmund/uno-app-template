@@ -22,6 +22,12 @@ class ParseTests(unittest.TestCase):
     def test_breaking_change_footer_marks_a_breaking_change(self):
         self.assertTrue(rn.parse(commit("fix: Rename the setting", "BREAKING CHANGE: the old key is ignored")).breaking)
 
+    def test_hyphenated_breaking_change_footer_marks_a_breaking_change(self):
+        self.assertTrue(rn.parse(commit("refactor: Rename the setting", "Why.\n\nBREAKING-CHANGE: the old key is ignored")).breaking)
+
+    def test_mentioning_a_breaking_change_in_prose_does_not_count(self):
+        self.assertFalse(rn.parse(commit("fix: Rename the setting", "This is not a BREAKING CHANGE: the old key still works")).breaking)
+
     def test_non_conventional_subject_is_skipped(self):
         self.assertIsNone(rn.parse(commit("Merge pull request #12 from someone/branch")))
 
