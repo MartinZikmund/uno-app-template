@@ -110,7 +110,7 @@ contrast, and key-based localization makes every string translatable by default.
 
 ## Technology Stack & Constraints
 
-- **Platform**: Uno Platform (WinUI) targeting .NET 10; pinned via `global.json`
+- **Platform**: Uno Platform (WinUI) targeting .NET 11; pinned via `global.json`
   (`Uno.Sdk`, `MSTest.Sdk`). Prerelease SDKs are disallowed unless `global.json`
   says otherwise.
 - **Solution layout** MUST follow the established structure:
