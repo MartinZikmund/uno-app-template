@@ -151,7 +151,7 @@ public class BuildTests
         Build(app, framework);
     }
 
-[TestMethod]
+    [TestMethod]
     public void DesktopDownload_OpensNoConsoleAndLeavesOutNativeSymbols()
     {
         var app = TemplateFixture.Generate("b-download", "Contoso", "--platforms", "desktop");
