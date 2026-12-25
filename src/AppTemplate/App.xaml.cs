@@ -8,6 +8,9 @@ using Microsoft.Extensions.Options;
 //#if (useDialogs)
 using AppTemplate.Services.Dialogs;
 //#endif
+//#if (fileLogging)
+using AppTemplate.Services.Logging;
+//#endif
 using AppTemplate.Services.Navigation;
 //#if (rating)
 using AppTemplate.Services.Rating;
@@ -41,12 +44,32 @@ public partial class App : Application, IApplication
     public App()
     {
         this.InitializeComponent();
+        //#if (fileLogging)
+        StartFileLogging();
+        //#endif
     }
 
     protected Window? MainWindow { get; private set; }
     protected IHost? Host { get; private set; }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
+    //#if (fileLogging)
+    {
+        try
+        {
+            await LaunchAsync(args);
+        }
+        catch (Exception ex)
+        {
+            Log.LogCritical(ex, "Application startup failed");
+
+            // A half-started app is worse than a crash, so let it surface.
+            throw;
+        }
+    }
+
+    private async Task LaunchAsync(LaunchActivatedEventArgs args)
+    //#endif
     {
         var builder = this.CreateBuilder(args)
             .Configure(host => host
@@ -113,6 +136,10 @@ public partial class App : Application, IApplication
         services.AddSingleton<IDisplayRequestManager, DisplayRequestManager>();
         //#endif
         services.AddSingleton<IAppUpdater, Infrastructure.AppUpdater>();
+        //#if (fileLogging)
+        services.AddSingleton<ILogFolderProvider>(new LogFolderProvider(_logFolder));
+        services.AddSingleton<IFolderLauncher, FolderLauncher>();
+        //#endif
         //#if (rating)
         services.AddScoped<IAppRatingService, AppRatingService>();
         //#endif
@@ -127,6 +154,9 @@ public partial class App : Application, IApplication
         services.AddScoped<IDialogCoordinator, DialogCoordinator>();
         services.AddScoped<IDialogService, DialogService>();
         services.AddScoped<IConfirmationDialogService, ConfirmationDialogService>();
+        //#if (fileLogging)
+        services.AddScoped<IErrorDialogService, ErrorDialogService>();
+        //#endif
         //#endif
         //#if (useLauncher)
         services.AddScoped<ILauncherService, LauncherService>();
@@ -158,5 +188,8 @@ public partial class App : Application, IApplication
                     LogLevel.Information :
                     LogLevel.Warning)
             .CoreLogLevel(LogLevel.Warning);
+        //#if (fileLogging)
+        logBuilder.AddFileLog(_fileLogger);
+        //#endif
     }
 }

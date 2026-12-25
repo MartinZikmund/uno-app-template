@@ -1,6 +1,7 @@
 using Template.SelfTests.Fakes;
 using AppTemplate.Core.Models;
 using AppTemplate.Core.ViewModels;
+using AppTemplate.Services.Logging;
 using AwesomeAssertions;
 
 namespace Template.SelfTests.WorktreeIdentity;
@@ -55,5 +56,8 @@ public class SettingsViewModelTests
             new FakeThemeManager(),
             new FakePreferences(),
             new FakeApplication { WorktreeName = worktreeName },
+            new FakeFolderLauncher(),
+            new LogFolderProvider("Logs"),
+            new FakeErrorDialogService(),
             new RepositoryLinks(null));
 }

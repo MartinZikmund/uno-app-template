@@ -13,6 +13,7 @@
     "rating": { "longName": "rating", "shortName": "" },
     "share": { "longName": "share", "shortName": "" },
     "displayRequest": { "longName": "display-request", "shortName": "" },
+    "fileLogging": { "longName": "file-logging", "shortName": "" },
     "czech": { "longName": "czech", "shortName": "" },
     "devAssets": { "longName": "dev-assets", "shortName": "" },
     "worktreeIdentity": { "longName": "worktree-identity", "shortName": "" },

@@ -16,6 +16,7 @@
     "rating": "__opt_rating__",
     "share": "__opt_share__",
     "displayRequest": "__opt_displayRequest__",
+    "fileLogging": "__opt_fileLogging__",
     "czech": "__opt_czech__",
     "devAssets": "__opt_devAssets__",
     "worktreeIdentity": "__opt_worktreeIdentity__",

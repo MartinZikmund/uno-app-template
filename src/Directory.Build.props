@@ -12,6 +12,9 @@
         <UnoFeatures>
             Hosting;
             Logging;
+            <!--#if (fileLogging)-->
+            LoggingSerilog;
+            <!--#endif-->
             Mvvm;
             Configuration;
             <!--#if (http)-->
