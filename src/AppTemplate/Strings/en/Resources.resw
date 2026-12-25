@@ -169,11 +169,8 @@
   <data name="Ok" xml:space="preserve">
     <value>OK</value>
   </data>
-  <data name="Yes" xml:space="preserve">
-    <value>Yes</value>
-  </data>
-  <data name="No" xml:space="preserve">
-    <value>No</value>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
   </data>
   <!--#endif-->
   <data name="ElementTheme_Default" xml:space="preserve">
@@ -194,6 +191,9 @@
   </data>
   <data name="RateAppMessage" xml:space="preserve">
     <value>If you enjoy using this app, would you mind taking a moment to rate it? Your feedback helps us improve!</value>
+  </data>
+  <data name="RateAppConfirm" xml:space="preserve">
+    <value>Rate the app</value>
   </data>
   <!--#endif-->
   <!--#if (fileLogging)-->

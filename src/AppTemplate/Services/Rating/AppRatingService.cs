@@ -36,7 +36,8 @@ public sealed class AppRatingService : IAppRatingService
 
         var result = await _confirmationDialogService.ShowAsync(
             Localizer.Instance.GetString("RateAppTitle"),
-            Localizer.Instance.GetString("RateAppMessage"));
+            Localizer.Instance.GetString("RateAppMessage"),
+            Localizer.Instance.GetString("RateAppConfirm"));
 
         if (result == ConfirmationResult.Confirmed)
         {
