@@ -36,6 +36,16 @@ public class MacBundleTests
     }
 
     [TestMethod]
+    public void MinimumMacOS_IsOneTheRuntimeSupports()
+    {
+        var project = XDocument.Load(Path.Combine(FindRepoRoot(), "src", "AppTemplate", "AppTemplate.csproj"));
+
+        var minimum = Version.Parse(project.Descendants("UnoMacOSMinimumSystemVersion").Single().Value);
+
+        minimum.Should().BeGreaterThanOrEqualTo(new Version(14, 0), ".NET 11 is built for macOS 14, and the App Store offers the app to anything from this version on");
+    }
+
+    [TestMethod]
     public void Entitlements_AreSandboxed()
     {
         var entitlements = ReadPlist("Entitlements.plist");
