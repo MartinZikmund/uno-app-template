@@ -1,11 +1,22 @@
 using AppTemplate.Core.Infrastructure;
+using AppTemplate.Core.Models;
 using AppTemplate.Core.Services;
+//#if (sqlite)
+#if !__TVOS__
 using AppTemplate.Core.Services.Data;
+#endif
+//#endif
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
+using AppTemplate.Models;
+using Microsoft.Extensions.Options;
+//#if (useDialogs)
 using AppTemplate.Services.Dialogs;
+//#endif
 using AppTemplate.Services.Navigation;
+//#if (rating)
 using AppTemplate.Services.Rating;
+//#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using Uno.Resizetizer;
@@ -27,9 +38,11 @@ public partial class App : Application, IApplication
         }
     }
 
+    //#if (worktreeIdentity)
     public string? WorktreeName =>
         string.IsNullOrEmpty(AppEnvironment.WorktreeName) ? null : AppEnvironment.WorktreeName;
 
+    //#endif
     public App()
     {
         this.InitializeComponent();
@@ -57,12 +70,14 @@ public partial class App : Application, IApplication
                     options.ValidateScopes = true;
                     options.ValidateOnBuild = true;
                 })
+                //#if (http)
                 .UseHttp((context, services) =>
                 {
 #if DEBUG
                     services.AddTransient<DelegatingHandler, DebugHttpHandler>();
 #endif
                 })
+                //#endif
                 .ConfigureServices(RegisterServices)
             );
 
@@ -96,14 +111,23 @@ public partial class App : Application, IApplication
     {
         // Singleton services
         services.AddSingleton<IApplication>(sp => Current);
+        services.AddSingleton(sp => new RepositoryLinks(sp.GetRequiredService<IOptions<AppConfig>>().Value.RepositoryUrl));
         services.AddSingleton<MZikmund.Toolkit.WinUI.Services.IPreferences, Preferences>();
         services.AddSingleton<IAppPreferences, AppPreferences>();
+        //#if (displayRequest)
         services.AddSingleton<IDisplayRequestManager, DisplayRequestManager>();
+        //#endif
         services.AddSingleton<IAppUpdater, Infrastructure.AppUpdater>();
+        //#if (sqlite)
+#if !__TVOS__
         services.AddSingleton<IDataService>(_ => new SqliteDataService(
             Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "app.db")));
         services.AddSingleton<IBackupService, BackupService>();
+#endif
+        //#endif
+        //#if (rating)
         services.AddScoped<IAppRatingService, AppRatingService>();
+        //#endif
 
         // Per-window scoped services
         services.AddScoped<IThemeManager, ThemeManager>();
@@ -111,11 +135,17 @@ public partial class App : Application, IApplication
         services.AddScoped<IWindowShellProvider>(sp => sp.GetRequiredService<WindowShellProvider>());
         services.AddScoped<IXamlRootProvider>(sp => sp.GetRequiredService<WindowShellProvider>());
         services.AddScoped<IFrameProvider, FrameProvider>();
+        //#if (useDialogs)
         services.AddScoped<IDialogCoordinator, DialogCoordinator>();
         services.AddScoped<IDialogService, DialogService>();
         services.AddScoped<IConfirmationDialogService, ConfirmationDialogService>();
+        //#endif
+        //#if (useLauncher)
         services.AddScoped<ILauncherService, LauncherService>();
+        //#endif
+        //#if (share)
         services.AddScoped<IShareService, ShareService>();
+        //#endif
         services.AddScoped<INavigationService>(sp =>
         {
             var service = new NavigationService(sp.GetRequiredService<IFrameProvider>());

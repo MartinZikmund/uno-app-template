@@ -2,12 +2,25 @@
 
     <PropertyGroup>
         <TargetFrameworks>
-            net10.0;
-            net10.0-android;
-            net10.0-ios;
-            net10.0-windows10.0.26100;
-            net10.0-desktop;
-            net10.0-browserwasm;
+            net11.0;
+            <!--#if (hasAndroid)-->
+            net11.0-android;
+            <!--#endif-->
+            <!--#if (hasIos)-->
+            net11.0-ios;
+            <!--#endif-->
+            <!--#if (hasTvos)-->
+            net11.0-tvos;
+            <!--#endif-->
+            <!--#if (hasWindows)-->
+            net11.0-windows10.0.26100;
+            <!--#endif-->
+            <!--#if (hasDesktop)-->
+            net11.0-desktop;
+            <!--#endif-->
+            <!--#if (hasWasm)-->
+            net11.0-browserwasm;
+            <!--#endif-->
         </TargetFrameworks>
 
         <UnoSingleProject>true</UnoSingleProject>
@@ -20,10 +33,21 @@
 
     <ItemGroup>
         <PackageReference Include="MZikmund.Toolkit.WinUI" />
-        <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />
-        <PackageReference Include="CommunityToolkit.WinUI.Converters" />
+    </ItemGroup>
+
+    <!--#if (sqlite)-->
+    <!--#if (hasTvos)-->
+    <!-- SourceGear.sqlite3 has no tvOS binary, so its P/Invokes would fail the native link. See docs/tvos.md. -->
+    <!--#endif-->
+    <ItemGroup Condition="'$(IsTvOS)' != 'true'">
         <PackageReference Include="sqlite-net-e" />
         <PackageReference Include="SourceGear.sqlite3" />
     </ItemGroup>
+    <!--#if (hasTvos)-->
+    <ItemGroup Condition="'$(IsTvOS)' == 'true'">
+        <Compile Remove="Services/Data/**" />
+    </ItemGroup>
+    <!--#endif-->
+    <!--#endif-->
 
 </Project>
