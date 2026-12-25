@@ -67,7 +67,10 @@ public partial class App
         string? appData = null;
         try
         {
-            appData = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+            // tvOS apps can only write to caches and temp.
+            appData = OperatingSystem.IsTvOS()
+                ? Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path
+                : Windows.Storage.ApplicationData.Current.LocalFolder.Path;
         }
         catch (Exception)
         {
