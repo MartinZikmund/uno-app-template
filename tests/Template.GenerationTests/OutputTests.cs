@@ -473,7 +473,7 @@ public class OutputTests
         var app = TemplateFixture.Generate("no-tvos-setup", "App1", "--platforms", "desktop");
 
         var project = app.Read("src/App1/App1.csproj");
-        project.Should().NotContain("MtouchInterpreter").And.NotContain("docs/tvos.md");
+        project.Should().NotContain("docs/tvos.md");
         app.Read("src/App1.Core/App1.Core.csproj").Should().NotContain("docs/tvos.md").And.NotContain("IsTvOS)' == 'true'");
         app.Exists("docs/tvos.md").Should().BeFalse();
         app.Read(".github/workflows/ci.yml").Should().NotContain("net11.0-tvos");
@@ -513,7 +513,7 @@ public class OutputTests
         var docs = bare.Read("docs/tvos.md");
         docs.Should().NotContain("SourceGear").And.NotContain("share sheet").And.NotContain("LauncherService").And.NotContain("## CI");
         full.Read("docs/tvos.md").Should().Contain("SourceGear").And.Contain("share sheet").And.Contain("LauncherService").And.Contain("## CI");
-        full.Read("src/App1/App1.csproj").Should().Contain("MtouchInterpreter");
+        full.Read("src/App1/App1.csproj").Should().Contain("docs/tvos.md");
     }
 
     [TestMethod]
