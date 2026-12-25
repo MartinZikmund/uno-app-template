@@ -54,6 +54,17 @@
         </PropertyGroup>
     </Target>
 
+    <!-- SkiaSharp and HarfBuzzSharp ship their native PDBs as runtime files, 124 MB of a win-x64 publish. The app's own
+         PDBs aren't native assets and stay, because the crash log gets its line numbers from them.
+         Remove once Uno.Sdk does this itself: https://github.com/unoplatform/uno/issues/24853 -->
+    <Target Name="ExcludeNativeSymbolsFromPublish"
+            Condition="'$(IsDesktop)' == 'true'"
+            AfterTargets="ComputeResolvedFilesToPublishList">
+        <ItemGroup>
+            <ResolvedFileToPublish Remove="@(ResolvedFileToPublish->WithMetadataValue('AssetType', 'native')->WithMetadataValue('Extension', '.pdb'))" />
+        </ItemGroup>
+    </Target>
+
     <!--#endif-->
     <!--#if (hasWindows)-->
     <!-- Once the app is trimmed, WinUI can't call a class that implements one of its interfaces, such as a converter or

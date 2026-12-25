@@ -4,7 +4,7 @@
   "display": "standalone",
   "name": "AppTemplate",
   "short_name": "AppTemplate",
-  "start_url": "/index.html",
+  "start_url": "./index.html",
   "theme_color": "#ffffff",
-  "scope": "/"
+  "scope": "./"
 }
