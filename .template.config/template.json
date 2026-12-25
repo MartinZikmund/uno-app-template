@@ -555,7 +555,9 @@
         {
           "condition": "(!useDialogs)",
           "exclude": [
-            "src/AppTemplate/Services/Dialogs/**"
+            "src/AppTemplate/Services/Dialogs/**",
+            "src/AppTemplate.Core/Services/Dialogs/**",
+            "tests/AppTemplate.Core.Tests/Services/Dialogs/**"
           ]
         },
         {
