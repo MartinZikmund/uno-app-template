@@ -25,6 +25,7 @@ One page per topic. Keep it that way.
 
 ## Architecture
 
+- [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
 
@@ -34,6 +35,9 @@ One page per topic. Keep it that way.
 - [deployment.md](./deployment.md) — hosting the WebAssembly head on Cloudflare Workers: production, PR previews, one-time setup.
 <!--#endif-->
 <!--#if (packaging)-->
+<!--#if (hasAndroid)-->
+- [google-play-publishing.md](./google-play-publishing.md) — first Google Play publish end to end: keys, service accounts, listing, in-app product, RevenueCat, every declaration, and the caveats.
+<!--#endif-->
 - [release-pipeline.md](./release-pipeline.md) — what each workflow builds and publishes, environments, secrets, fork behaviour.
 - [release-runbook.md](./release-runbook.md) — cutting a release, shipping a patch, halting a bad rollout.
 <!--#endif-->
