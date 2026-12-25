@@ -43,13 +43,13 @@ public class SettingsViewModelLogsTests
     }
 
     [TestMethod]
-    public async Task OpenLogsFolderCommand_WhenLaunchFails_ShowsErrorNamingTheFolder()
+    public async Task OpenLogsFolderCommand_WhenLaunchFails_ShowsAnErrorAndLeavesThePathToTheDialog()
     {
         _launcher.Setup(l => l.OpenAsync(LogFolder)).ReturnsAsync(false);
 
         await CreateViewModel().OpenLogsFolderCommand.ExecuteAsync(null);
 
-        _errorDialog.Verify(d => d.ShowAsync("OpenLogsFolder", $"OpenLogsFolderFailedFormat {LogFolder}", null), Times.Once);
+        _errorDialog.Verify(d => d.ShowAsync("OpenLogsFolder", "OpenLogsFolderFailed", null), Times.Once);
     }
 
     private SettingsViewModel CreateViewModel()
@@ -57,8 +57,6 @@ public class SettingsViewModelLogsTests
         Mock<IStringLocalizer> localizer = new();
         localizer.Setup(l => l[It.IsAny<string>()])
             .Returns((string name) => new LocalizedString(name, name));
-        localizer.Setup(l => l[It.IsAny<string>(), It.IsAny<object[]>()])
-            .Returns((string name, object[] args) => new LocalizedString(name, $"{name} {string.Join(' ', args)}"));
 
         return new SettingsViewModel(
             localizer.Object,
