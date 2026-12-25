@@ -39,6 +39,7 @@
                             $(RepoRoot)tests/Template.*/**;
                             $(RepoRoot)docs/superpowers/**;
                             $(RepoRoot)docs/upgrades/**;
+                            $(RepoRoot).template.config/template.json;
                             $(RepoRoot)template/overlay/.template-state.json;
                             $(RepoRoot)**/*.user" />
     <!-- The root only: NuGet appends RecursiveDir itself, and reads a PackagePath with no extension as a folder. -->
@@ -58,10 +59,16 @@
       <_StateText>$(_StateText.Replace('__TEMPLATE_VERSION__', '$(PackageVersion)'))</_StateText>
       <_UpgradeIdList>@(_UpgradeId, ', ')</_UpgradeIdList>
       <_StateText>$(_StateText.Replace('"__APPLIED_UPGRADES__"', '$(_UpgradeIdList)'))</_StateText>
+      <!-- Turns off the notice that an app made from an unpacked clone gets. -->
+      <_StampedConfig>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)stamped/template.json</_StampedConfig>
+      <_ConfigText>$([System.IO.File]::ReadAllText('$(RepoRoot).template.config/template.json'))</_ConfigText>
+      <_ConfigText>$(_ConfigText.Replace('"isPacked": { "type": "computed", "value": "(false)" }', '"isPacked": { "type": "computed", "value": "(true)" }'))</_ConfigText>
     </PropertyGroup>
     <WriteLinesToFile File="$(_StampedState)" Lines="$(_StateText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_StampedConfig)" Lines="$(_ConfigText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <None Include="$(_StampedState)" Pack="true" PackagePath="$(_TemplateContentRoot)template/overlay/.template-state.json" />
+      <None Include="$(_StampedConfig)" Pack="true" PackagePath="$(_TemplateContentRoot).template.config/template.json" />
     </ItemGroup>
   </Target>
 
