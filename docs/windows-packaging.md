@@ -65,6 +65,19 @@ The one thing given up is Partner Center crash symbolication. If you want it bac
 If you want it back, produce a per-architecture `.appxsym` and zip it together with the bundle into
 a `.msixupload`. That has not been tried on WinAppSDK 2.x.
 
+### What the workflow checks in the bundle
+
+A green build does not mean an installable package, so `_build-windows.yml` opens every `.msix` in the bundle and
+fails when:
+
+- it has no `Microsoft.WindowsAppRuntime` dependency. Such a package installs and then dies at startup with
+  `REGDB_E_CLASSNOTREG`. `winapp package` adds the dependency only when it runs from the project folder, which is
+  why the workflow hands it MSBuild's final `AppxManifest.xml` instead.
+- its manifest names an image the package does not hold. Partner Center rejects that on upload. This happened with
+  the splash screen: Uno.Resizetizer gives the splash images to MSBuild's MSIX packaging only, so a publish folder
+  has none ([uno.resizetizer#433](https://github.com/unoplatform/uno.resizetizer/issues/433)).
+  `IncludeUnoSplashScreenInPublish` in `src/Directory.Build.targets` adds them until that fix ships.
+
 ## Per-architecture publish
 
 ```powershell
