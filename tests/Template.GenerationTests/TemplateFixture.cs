@@ -12,7 +12,7 @@ public static class TemplateFixture
 
     public static string PackagePath { get; private set; } = "";
 
-    private static string Hive => Path.Combine(WorkRoot, "hive");
+    public static string Hive => Path.Combine(WorkRoot, "hive");
 
     [AssemblyInitialize]
     public static void PackAndInstall(TestContext _)

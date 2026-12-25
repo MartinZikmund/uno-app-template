@@ -178,6 +178,14 @@ static Command BuildUpgrade()
         }
 
         var state = TemplateState.Parse(await File.ReadAllTextAsync(statePath));
+        if (!state.IsFilledIn())
+        {
+            throw new CliException(
+                $"{TemplateState.FileName} isn't filled in, because this app was made from a clone of the template instead of its package. " +
+                "Set templateVersion to what 'nbgv get-version' says in that clone, and appliedUpgrades to the names of the notes in " +
+                "its docs/upgrades folder, without .md.");
+        }
+
         var catalog = Bundled.UpgradeNotes();
 
         if (parse.GetValue(show) is { } id)

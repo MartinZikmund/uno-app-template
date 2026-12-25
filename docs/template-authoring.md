@@ -92,6 +92,18 @@ dotnet pack tools/TemplatePack/MZikmund.UnoApp.Templates.csproj -o artifacts
 dotnet run --project tools/Wizard.Cli/MZikmund.UnoApp.Cli.csproj -- new MyApp --template-source artifacts/MZikmund.UnoApp.Templates.<version>.nupkg
 ```
 
+The same package works with plain `dotnet new`:
+
+```bash
+dotnet new install artifacts/MZikmund.UnoApp.Templates.<version>.nupkg
+dotnet new mzuno-app -n MyApp
+```
+
+Don't run `dotnet new install` on the repository folder. Packing is what puts the version and the upgrade notes into
+`.template-state.json`, so the app would keep the placeholders and `mzuno-app upgrade` couldn't use them. The engine also
+picks up the template from every worktree inside the folder, such as those in `.claude/worktrees`, and may generate the app
+from one of those. If you did install the folder, `dotnet new uninstall <folder>` removes it.
+
 To work on the visual wizard, publish it and point the tool at the result:
 
 ```bash

@@ -29,6 +29,9 @@ public sealed record TemplateState(
         && System.Version.TryParse(other.Split('-')[0], out var right)
         && left < right;
 
+    /// <summary>False for an app made from a clone of the template: packing is what replaces the placeholders.</summary>
+    public bool IsFilledIn() => TemplateVersion != "__TEMPLATE_VERSION__";
+
     public bool HasOption(string option) =>
         Options.TryGetValue(option, out var value) && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 
