@@ -71,6 +71,13 @@ for arch in "$RESOURCES/.arm64" "$RESOURCES/.x64"; do
   done
 done
 
+# Uno's starter can't start .NET 11, so build one that can. See starter.m.
+INFO="$APP/Contents/Info.plist"
+xcrun clang -fobjc-arc -Wall -Werror -arch arm64 -arch x86_64 \
+  "-mmacosx-version-min=$(plutil -extract LSMinimumSystemVersion raw "$INFO")" \
+  -framework Foundation "-L$APP/Contents/MacOS" -lcoreclr -Wl,-rpath,@executable_path/ \
+  "$ROOT/build/macos/starter.m" -o "$APP/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$INFO")"
+
 if [ -z "$PROFILE" ]; then
   (cd "$OUT" && ditto -c -k --keepParent "$APP_NAME" "AppTemplate.app.zip")
   echo "No provisioning profile, so the bundle is unsigned. Wrote $OUT/AppTemplate.app.zip"
