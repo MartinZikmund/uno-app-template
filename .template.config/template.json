@@ -549,7 +549,9 @@
         {
           "condition": "(!http)",
           "exclude": [
-            "src/AppTemplate/Services/Http/**"
+            "src/AppTemplate.Core/Services/Http/**",
+            "src/AppTemplate/Services/Http/**",
+            "tests/AppTemplate.Core.Tests/Services/Http/**"
           ]
         },
         {
