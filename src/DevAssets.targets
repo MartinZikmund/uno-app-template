@@ -37,8 +37,7 @@
             BeforeTargets="UnoResizetizeCollectItems"
             Condition="'$(AppChannel)' == 'Dev' and '$(GenerateDevAssets)' != 'false'">
 
-        <ComposeDevAsset Condition="'@(UnoIcon)' != ''"
-                         Assets="@(UnoIcon)"
+        <ComposeDevAsset Assets="@(UnoIcon)"
                          Kind="Icon"
                          Label="$(DevBadgeLabel)"
                          TargetPlatform="$(TargetPlatformIdentifier)"
@@ -47,8 +46,7 @@
             <Output TaskParameter="Result" ItemName="_DevAssetIcon" />
         </ComposeDevAsset>
 
-        <ComposeDevAsset Condition="'@(UnoSplashScreen)' != ''"
-                         Assets="@(UnoSplashScreen)"
+        <ComposeDevAsset Assets="@(UnoSplashScreen)"
                          Kind="Splash"
                          Label="$(DevBadgeLabel)"
                          TargetPlatform="$(TargetPlatformIdentifier)"
@@ -57,12 +55,12 @@
             <Output TaskParameter="Result" ItemName="_DevAssetSplash" />
         </ComposeDevAsset>
 
-        <ItemGroup Condition="'@(_DevAssetIcon)' != ''">
+        <ItemGroup>
             <UnoIcon Remove="@(UnoIcon)" />
             <UnoIcon Include="@(_DevAssetIcon)" />
         </ItemGroup>
 
-        <ItemGroup Condition="'@(_DevAssetSplash)' != ''">
+        <ItemGroup>
             <UnoSplashScreen Remove="@(UnoSplashScreen)" />
             <UnoSplashScreen Include="@(_DevAssetSplash)" />
         </ItemGroup>
