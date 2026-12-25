@@ -1,29 +1,27 @@
 # SQLite storage
 
-You want to keep the user's data in a local database, change its shape over time without
-breaking existing installs, and let people back it up and restore it. The template ships a small
-scaffold for exactly that, built on [sqlite-net](https://github.com/praeclarum/sqlite-net)
-(`sqlite-net-e` + `SourceGear.sqlite3`).
+Keep the user's data in a local database, change its shape over time without breaking existing
+installs, and let people back it up and restore it. It is built on
+[sqlite-net](https://github.com/praeclarum/sqlite-net) (`sqlite-net-e` + `SourceGear.sqlite3`).
 
-Everything lives in `src/AppTemplate.Core/Services/Data/`, so it is covered by unit tests that run
-against a real database file — no UI head needed.
+The code is in `src/AppTemplate.Core/Services/Data/`, so unit tests can run it against a real
+database file without a UI head.
 
 | Type | What it is |
 |---|---|
 | `IDataService` / `SqliteDataService` | Data access, migrations, transactions. |
 | `SchemaMigrations` | The schema history, keyed on `PRAGMA user_version`. |
 | `IsoDate` | The one place dates become text. |
-| `MassUnits` | Example of converting a canonical unit at the UI edge. |
 | `IBackupService` / `BackupService` | JSON export and all-or-nothing restore. |
 | `ExampleEntry` | **Placeholder.** One sample table so the rest has something to work on. |
 
-`ExampleEntry`, its `ExampleEntries` table, and the `*EntriesAsync` methods are there to be
-replaced. Rename or delete them once you have your own model.
+Replace `ExampleEntry`, its `ExampleEntries` table and the `*EntriesAsync` methods with your own
+model.
 
 ## Wiring
 
-Both services are singletons registered in `App.RegisterServices`. The database file is
-`app.db` in `ApplicationData.Current.LocalFolder`:
+Both services are singletons registered in `App.RegisterServices`. The database is `app.db` in
+`ApplicationData.Current.LocalFolder`:
 
 ```csharp
 services.AddSingleton<IDataService>(_ => new SqliteDataService(
@@ -31,16 +29,33 @@ services.AddSingleton<IDataService>(_ => new SqliteDataService(
 services.AddSingleton<IBackupService, BackupService>();
 ```
 
-Nothing opens the database at startup. The first call into `IDataService` runs
-`InitializeAsync()` (and with it any pending migrations). If you'd rather surface a migration
-failure before the first page shows, call `InitializeAsync()` yourself during launch.
+Nothing opens the database at startup. The first call into `IDataService` runs `InitializeAsync()`,
+which applies pending migrations. Call it yourself during launch if you want a migration failure to
+show up before the first page.
+<!--#if (tests)-->
 
-Tests construct the service directly with a temp path — see `TempDatabase` in
-`tests/AppTemplate.Core.Tests/Services/Data/`:
+Tests pass a temp path instead. See `TempDatabase` in `tests/AppTemplate.Core.Tests/Services/Data/`.
+<!--#endif-->
 
-```csharp
-await using SqliteDataService service = new(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.db"));
-```
+## Platforms
+<!--#if (hasTvos)-->
+
+**tvOS has no SQLite.** The packages and `Services/Data` are left out of that build, and the services
+aren't registered. Code that uses them must be inside `#if !__TVOS__`. See [tvos.md](./tvos.md).
+<!--#endif-->
+<!--#if (hasWasm)-->
+
+**WebAssembly** needs the `wasm-tools` workload to link SQLite. The database lives in the browser's
+memory, and Uno copies `LocalFolder` to IndexedDB:
+
+- Saved files load shortly after startup. `InitializeAsync` waits for that before it opens the
+  database.
+- Uno saves changes every 10 seconds and when the page unloads. A write made just before the tab is
+  closed or crashes can be lost.
+- Nothing is saved if IndexedDB is unavailable, as in some private browsing modes.
+- The data belongs to one browser and one site address. Clearing site data deletes it, so offer a
+  backup if it matters.
+<!--#endif-->
 
 ## Changing the schema
 
@@ -50,20 +65,17 @@ Append a step to `SchemaMigrations.All`, with the next version number:
 new(2, c => c.Execute("ALTER TABLE ExampleEntries ADD COLUMN Notes TEXT")),
 ```
 
-Rules:
-
 - **Never edit a migration that has shipped.** Existing databases already ran it.
-- **Write the schema in SQL**, not `CreateTable<T>()`. `CreateTable` silently adds missing
-  columns, so the database shape would depend on the code that happened to open it, not on its
-  version.
-- Each step **and its version bump commit in one transaction** (`user_version` lives in the
-  database header and rolls back with everything else). If the process is killed part way
-  through, the next launch sees the old version and the old schema, and simply tries again —
-  instead of re-running a half-recorded data migration on top of itself.
-- A database with a higher version than the app knows (the user downgraded) makes
-  `InitializeAsync` throw rather than guess.
+- **Write the schema in SQL**, not `CreateTable<T>()`. `CreateTable` adds missing columns on its own,
+  so the shape would depend on the code that opened the database, not on its version.
+- Each step **and its version bump commit in one transaction**. If the process dies part way, the next
+  launch sees the old version and the old schema, and tries again.
+- A database newer than the app (the user downgraded) makes `InitializeAsync` throw.
 
-## Transactions
+## Writing data
+
+`SaveEntryAsync` uses plain SQL. sqlite-net's `InsertAsync` and `UpdateAsync` find properties by
+reflection and raise trim warnings.
 
 ```csharp
 await dataService.RunInTransactionAsync(async () =>
@@ -76,42 +88,33 @@ await dataService.RunInTransactionAsync(async () =>
 Everything the body writes through the service commits together or not at all. A nested
 `RunInTransactionAsync` joins the outer one.
 
-sqlite-net locks the connection per statement, not per transaction. Without help, a write from
-somewhere else (say the UI saving while an import runs) would slip in between `BEGIN` and
-`COMMIT` and get thrown away by a rollback it had nothing to do with. `SqliteDataService` makes
-writes from outside the transaction wait until it ends. Every new write method should go through
-the private `WriteAsync` helper to get that behavior.
+sqlite-net locks per statement, not per transaction. So `SqliteDataService` makes writes from outside
+a transaction wait until it ends. Send every new write method through the private `WriteAsync` helper.
 
-Reads are not gated, so a read from elsewhere during a transaction can see its uncommitted rows.
+Reads don't wait. A read from elsewhere can see rows that aren't committed yet.
 
-## Dates and units
+## Dates
 
-- **Dates:** always go through `IsoDate` (`yyyy-MM-dd`, invariant culture; timestamps are
-  round-trip `"O"` format). A date formatted with the current culture can't be read back after
-  the user switches to a language with a different calendar or format — Persian, for one.
-- **Units:** store one canonical unit (here kilograms, in a column whose name says so) and
-  convert only where the value meets the user, with something like `MassUnits.ToDisplay` /
-  `FromDisplay`. Changing a unit preference then never needs to touch stored data.
+Always go through `IsoDate`: `yyyy-MM-dd` for dates and the `"O"` format for timestamps, both in the
+invariant culture. A date written with the current culture can't be read back after the user switches
+to a language with a different calendar.
 
 ## Backup and restore
 
-`IBackupService.ExportAsync()` returns a full snapshot as indented JSON: every entry plus the
-settings worth carrying over (currently the theme). `ImportAsync(json)` replaces the current data
-with it:
+`IBackupService.ExportAsync()` returns every entry plus the theme as indented JSON.
+`ImportAsync(json)` replaces the current data with it:
 
-1. The file is parsed; a missing `version` means the file predates versioning and is read as
-   `BackupFormat.LegacyVersion`. Versions newer than `BackupFormat.CurrentVersion` are refused.
+1. A file without a `version` is read as `BackupFormat.LegacyVersion`. Versions newer than
+   `BackupFormat.CurrentVersion` are refused.
 2. **Everything is validated before anything is written.** One bad row rejects the whole file.
-3. Settings are applied **before** data, so anything that reads them while the data lands sees
-   the backup's.
-4. Data is replaced inside one transaction. If writing fails, the data rolls back and the
-   previous settings are put back by hand (they aren't in the database).
+3. Settings are applied before data.
+4. Data is replaced in one transaction. If writing fails, the data rolls back and the previous
+   settings are restored.
 
-The result is a `BackupImportResult` with a `BackupImportError` code instead of a message, so the
-UI can show a localized string.
+The result carries a `BackupImportError` code, so the UI can show a localized message.
 
 When the format changes, bump `BackupFormat.CurrentVersion` and convert older files in
 `BackupService.ImportAsync` after the version check.
 
-Serialization goes through the source-generated `BackupJsonContext` — see
-[json-aot-serialization.md](./json-aot-serialization.md) for why.
+Serialization uses the source-generated `BackupJsonContext`. See
+[json-aot-serialization.md](./json-aot-serialization.md).
