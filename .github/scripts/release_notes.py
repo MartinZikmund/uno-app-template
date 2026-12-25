@@ -173,6 +173,14 @@ def ai_notes(app_name: str, version: str, entries: list[Entry], languages: list[
     return json.loads(text)
 
 
+def usable_notes(notes: dict, languages: list[str]) -> dict[str, dict[str, str]]:
+    """The answer for the configured languages; raises if a text is missing, empty or not a string."""
+    result = {lang: {store: notes[lang][store] for store in STORE_LIMITS} for lang in languages}
+    if not all(isinstance(text, str) and text.strip() for stores in result.values() for text in stores.values()):
+        raise ValueError("the answer has an empty or non-text entry")
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", required=True)
@@ -190,7 +198,7 @@ def main() -> int:
     notes: dict[str, dict[str, str]] = {}
     if os.environ.get("ANTHROPIC_API_KEY"):
         try:
-            notes = ai_notes(args.app_name, args.version, user_facing, languages)
+            notes = usable_notes(ai_notes(args.app_name, args.version, user_facing, languages), languages)
             source = f"Claude ({MODEL})"
         except Exception as error:  # The release must not fail over its notes.
             print(f"::warning::Claude could not write the store notes ({error}); using the commit list instead.")
