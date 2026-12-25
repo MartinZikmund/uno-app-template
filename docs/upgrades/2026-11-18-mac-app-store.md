@@ -49,7 +49,8 @@ By hand, from the template at https://github.com/MartinZikmund/uno-app-template/
    <!-- The Mac App Store bundle. See docs/mac-app-store.md. -->
    <PropertyGroup Condition="'$(IsDesktop)' == 'true'">
        <UnoMacOSCustomInfoPlist>$(MSBuildThisFileDirectory)Platforms/Desktop/macOS/Info.plist</UnoMacOSCustomInfoPlist>
-       <UnoMacOSMinimumSystemVersion>12.0</UnoMacOSMinimumSystemVersion>
+       <!-- What the .NET 11 runtime is built for -->
+       <UnoMacOSMinimumSystemVersion>14.0</UnoMacOSMinimumSystemVersion>
    </PropertyGroup>
 
    <PropertyGroup>

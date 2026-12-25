@@ -71,11 +71,12 @@ for arch in "$RESOURCES/.arm64" "$RESOURCES/.x64"; do
   done
 done
 
-# Uno's starter can't start .NET 11, so build one that can. See starter.m.
+# Uno's starter can't start .NET 11, so build one that can. See starter.m. The linker warns when the runtime needs a newer
+# macOS than UnoMacOSMinimumSystemVersion, and the App Store would offer the app to Macs it can't run on, so that's fatal.
 INFO="$APP/Contents/Info.plist"
 xcrun clang -fobjc-arc -Wall -Werror -arch arm64 -arch x86_64 \
   "-mmacosx-version-min=$(plutil -extract LSMinimumSystemVersion raw "$INFO")" \
-  -framework Foundation "-L$APP/Contents/MacOS" -lcoreclr -Wl,-rpath,@executable_path/ \
+  -framework Foundation "-L$APP/Contents/MacOS" -lcoreclr -Wl,-rpath,@executable_path/,-fatal_warnings \
   "$ROOT/build/macos/starter.m" -o "$APP/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$INFO")"
 
 if [ -z "$PROFILE" ]; then
