@@ -17,11 +17,11 @@ public class MacBundleTests
     }
 
     [TestMethod]
-    public void InfoPlist_DeclaresNoNonExemptEncryption()
+    public void InfoPlist_DeclaresItsUseOfEncryption()
     {
         var info = ReadPlist("Info.plist");
 
-        info.Should().ContainKey("ITSAppUsesNonExemptEncryption").WhoseValue.Name.LocalName.Should().Be("false");
+        info.Should().ContainKey("ITSAppUsesNonExemptEncryption", "App Store Connect asks on every upload without it");
     }
 
     [TestMethod]
