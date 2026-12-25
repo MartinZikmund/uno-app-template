@@ -87,7 +87,7 @@ Give the Windows head its Store name for Prod:
 Don't put the `CN=…` value in `ApplicationPublisher`. The generator prefixes that property with `O=`, giving `O=CN=…`, and also uses it for `PublisherDisplayName`, so Partner Center would reject the package. Generate the manifest for both channels and compare it with your current Store identity before releasing:
 
 ```pwsh
-dotnet msbuild src/YourApp/YourApp.csproj -t:UnoGeneratePackageAppxManifest -p:TargetFramework=net10.0-windows10.0.26100 -p:AppChannel=Prod
+dotnet msbuild src/YourApp/YourApp.csproj -t:UnoGeneratePackageAppxManifest -p:TargetFramework=net11.0-windows10.0.26100 -p:AppChannel=Prod
 ```
 
 The output is under `obj/**/unoresizetizer/m/Package.appxmanifest`.
