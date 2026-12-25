@@ -303,6 +303,15 @@ public class OutputTests
     }
 
     [TestMethod]
+    public void HttpOff_DropsTheLogFormatterAndItsTests()
+    {
+        var app = TemplateFixture.Generate("http-formatter", "App1", "--http", "false");
+
+        app.Exists("src/App1.Core/Services/Http").Should().BeFalse();
+        app.Exists("tests/App1.Core.Tests/Services/Http").Should().BeFalse();
+    }
+
+    [TestMethod]
     public void IdeFiles_ListOnlyThePlatformsTheAppHas()
     {
         var app = TemplateFixture.Generate("ide-files", "App1", "--platforms", "windows");
