@@ -132,19 +132,22 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
             throw new ArgumentException("The entry needs a title.", nameof(entry));
         }
 
+        // Plain SQL: sqlite-net's InsertAsync and UpdateAsync aren't trim-safe.
+        string date = IsoDate.ToStorage(entry.Date);
+        string createdAt = IsoDate.TimestampToStorage(entry.CreatedAt);
         return WriteAsync(async () =>
         {
-            ExampleEntryEntity row = ToEntity(entry);
-            if (row.Id == 0)
+            if (entry.Id == 0)
             {
-                await _connection.InsertAsync(row);
-            }
-            else
-            {
-                await _connection.UpdateAsync(row);
+                return await _connection.ExecuteScalarAsync<int>(
+                    "INSERT INTO ExampleEntries (Date, Title, CreatedAt) VALUES (?, ?, ?) RETURNING Id",
+                    date, entry.Title, createdAt);
             }
 
-            return row.Id;
+            await _connection.ExecuteAsync(
+                "UPDATE ExampleEntries SET Date = ?, Title = ?, CreatedAt = ? WHERE Id = ?",
+                date, entry.Title, createdAt, entry.Id);
+            return entry.Id;
         });
     }
 
@@ -190,13 +193,5 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
         Date = IsoDate.Parse(row.Date),
         Title = row.Title,
         CreatedAt = IsoDate.ParseTimestamp(row.CreatedAt),
-    };
-
-    private static ExampleEntryEntity ToEntity(ExampleEntry entry) => new()
-    {
-        Id = entry.Id,
-        Date = IsoDate.ToStorage(entry.Date),
-        Title = entry.Title,
-        CreatedAt = IsoDate.TimestampToStorage(entry.CreatedAt),
     };
 }

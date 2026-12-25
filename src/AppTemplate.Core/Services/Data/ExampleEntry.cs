@@ -24,7 +24,6 @@ public static class ExampleEntryRules
 [Table("ExampleEntries")]
 internal sealed class ExampleEntryEntity
 {
-    [PrimaryKey, AutoIncrement]
     public int Id { get; set; }
 
     public string Date { get; set; } = "";
