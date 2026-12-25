@@ -31,6 +31,7 @@ NO_CHANGES_NOTE = "Bug fixes and improvements."
 MODEL = "claude-opus-5-5"
 
 _CONVENTIONAL = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]+)\))?(?P<bang>!)?:\s*(?P<description>.+)$")
+_BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE:", re.MULTILINE)
 _VERSION_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 
 
@@ -54,7 +55,7 @@ def parse(commit: Commit) -> Entry | None:
     match = _CONVENTIONAL.match(commit.subject.strip())
     if not match:
         return None
-    breaking = bool(match["bang"]) or "BREAKING CHANGE" in commit.body
+    breaking = bool(match["bang"]) or bool(_BREAKING_FOOTER.search(commit.body))
     return Entry(match["type"], match["scope"], match["description"].strip(), breaking, commit.sha[:7])
 
 
