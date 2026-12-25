@@ -1,6 +1,6 @@
 using System.Globalization;
 using AppTemplate.Core.Services.Data;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace AppTemplate.Core.Tests.Services.Data;
 

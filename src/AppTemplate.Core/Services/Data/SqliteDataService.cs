@@ -127,9 +127,9 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
 
     public Task<int> SaveEntryAsync(ExampleEntry entry)
     {
-        if (!ExampleEntryRules.IsValid(entry.Title, entry.MassKilograms))
+        if (!ExampleEntryRules.IsValid(entry.Title))
         {
-            throw new ArgumentException("The entry needs a title and a finite, non-negative mass.", nameof(entry));
+            throw new ArgumentException("The entry needs a title.", nameof(entry));
         }
 
         return WriteAsync(async () =>
@@ -189,7 +189,6 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
         Id = row.Id,
         Date = IsoDate.Parse(row.Date),
         Title = row.Title,
-        MassKilograms = row.MassKilograms,
         CreatedAt = IsoDate.ParseTimestamp(row.CreatedAt),
     };
 
@@ -198,7 +197,6 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
         Id = entry.Id,
         Date = IsoDate.ToStorage(entry.Date),
         Title = entry.Title,
-        MassKilograms = entry.MassKilograms,
         CreatedAt = IsoDate.TimestampToStorage(entry.CreatedAt),
     };
 }

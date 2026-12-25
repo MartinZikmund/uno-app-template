@@ -18,7 +18,6 @@ public static class SchemaMigrations
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Date TEXT NOT NULL,
                 Title TEXT NOT NULL,
-                MassKilograms REAL NOT NULL,
                 CreatedAt TEXT NOT NULL
             )
             """)),

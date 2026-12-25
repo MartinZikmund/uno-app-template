@@ -11,17 +11,13 @@ public sealed partial record ExampleEntry
 
     public string Title { get; init; } = "";
 
-    /// <summary>Canonical unit; see <see cref="MassUnits"/> for display conversion.</summary>
-    public double MassKilograms { get; init; }
-
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 }
 
 /// <summary>The rules every stored entry must meet, so whatever can be saved can also be backed up and restored.</summary>
 public static class ExampleEntryRules
 {
-    public static bool IsValid(string? title, double massKilograms) =>
-        !string.IsNullOrWhiteSpace(title) && double.IsFinite(massKilograms) && massKilograms >= 0;
+    public static bool IsValid(string? title) => !string.IsNullOrWhiteSpace(title);
 }
 
 /// <summary>Row shape of the sample table. Dates are ISO text, written via <see cref="IsoDate"/>.</summary>
@@ -34,8 +30,6 @@ internal sealed class ExampleEntryEntity
     public string Date { get; set; } = "";
 
     public string Title { get; set; } = "";
-
-    public double MassKilograms { get; set; }
 
     public string CreatedAt { get; set; } = "";
 }

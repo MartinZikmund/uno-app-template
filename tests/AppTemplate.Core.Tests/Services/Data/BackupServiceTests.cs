@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using AppTemplate.Core.Services.Data;
-using AppTemplate.Core.Tests.Fakes;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.UI.Xaml;
 
 namespace AppTemplate.Core.Tests.Services.Data;
@@ -34,7 +33,6 @@ public class BackupServiceTests
     {
         Date = new(2026, 3, day),
         Title = title,
-        MassKilograms = day,
         CreatedAt = new(2026, 3, day, 10, 0, 0, DateTimeKind.Utc),
     };
 
@@ -70,7 +68,7 @@ public class BackupServiceTests
     public async Task ImportAsync_ReplacesExistingData()
     {
         await _data.SaveEntryAsync(Entry("old"));
-        string json = """{ "version": 1, "entries": [ { "date": "2026-01-01", "title": "new", "massKilograms": 1, "createdAt": "2026-01-01T00:00:00Z" } ] }""";
+        string json = """{ "version": 1, "entries": [ { "date": "2026-01-01", "title": "new", "createdAt": "2026-01-01T00:00:00Z" } ] }""";
 
         await CreateService().ImportAsync(json);
 
@@ -80,7 +78,7 @@ public class BackupServiceTests
     [TestMethod]
     public async Task ImportAsync_NoVersion_IsReadAsLegacy()
     {
-        string json = """{ "entries": [ { "date": "2026-01-01", "title": "legacy", "massKilograms": 1, "createdAt": "2026-01-01T00:00:00Z" } ] }""";
+        string json = """{ "entries": [ { "date": "2026-01-01", "title": "legacy", "createdAt": "2026-01-01T00:00:00Z" } ] }""";
 
         BackupImportResult result = await CreateService().ImportAsync(json);
 
@@ -109,10 +107,9 @@ public class BackupServiceTests
         (await CreateService().ImportAsync(json)).Error.Should().Be(BackupImportError.InvalidFormat);
 
     [TestMethod]
-    [DataRow("""{ "date": "31/01/2026", "title": "t", "massKilograms": 1, "createdAt": "2026-01-01T00:00:00Z" }""")]
-    [DataRow("""{ "date": "2026-01-01", "title": "", "massKilograms": 1, "createdAt": "2026-01-01T00:00:00Z" }""")]
-    [DataRow("""{ "date": "2026-01-01", "title": "t", "massKilograms": -1, "createdAt": "2026-01-01T00:00:00Z" }""")]
-    [DataRow("""{ "date": "2026-01-01", "title": "t", "massKilograms": 1, "createdAt": "yesterday" }""")]
+    [DataRow("""{ "date": "31/01/2026", "title": "t", "createdAt": "2026-01-01T00:00:00Z" }""")]
+    [DataRow("""{ "date": "2026-01-01", "title": "", "createdAt": "2026-01-01T00:00:00Z" }""")]
+    [DataRow("""{ "date": "2026-01-01", "title": "t", "createdAt": "yesterday" }""")]
     public async Task ImportAsync_AnyInvalidRow_RejectsWholeFileBeforeWriting(string badEntry)
     {
         await _data.SaveEntryAsync(Entry("existing"));
@@ -122,7 +119,7 @@ public class BackupServiceTests
               "version": 1,
               "settings": { "theme": "Light" },
               "entries": [
-                { "date": "2026-01-01", "title": "good", "massKilograms": 1, "createdAt": "2026-01-01T00:00:00Z" },
+                { "date": "2026-01-01", "title": "good", "createdAt": "2026-01-01T00:00:00Z" },
                 {{badEntry}}
               ]
             }
@@ -148,7 +145,7 @@ public class BackupServiceTests
     {
         _preferences.Theme = ElementTheme.Dark;
         RecordingDataService recording = new(_data, onSave: () => _preferences.Theme);
-        string json = """{ "version": 1, "settings": { "theme": "Light" }, "entries": [ { "date": "2026-01-01", "title": "t", "massKilograms": 1, "createdAt": "2026-01-01T00:00:00Z" } ] }""";
+        string json = """{ "version": 1, "settings": { "theme": "Light" }, "entries": [ { "date": "2026-01-01", "title": "t", "createdAt": "2026-01-01T00:00:00Z" } ] }""";
 
         await CreateService(recording).ImportAsync(json);
 
@@ -176,8 +173,8 @@ public class BackupServiceTests
               "version": 1,
               "settings": { "theme": "Light" },
               "entries": [
-                { "date": "2026-01-01", "title": "first", "massKilograms": 1, "createdAt": "2026-01-01T00:00:00Z" },
-                { "date": "2026-01-02", "title": "second", "massKilograms": 1, "createdAt": "2026-01-02T00:00:00Z" }
+                { "date": "2026-01-01", "title": "first", "createdAt": "2026-01-01T00:00:00Z" },
+                { "date": "2026-01-02", "title": "second", "createdAt": "2026-01-02T00:00:00Z" }
               ]
             }
             """;

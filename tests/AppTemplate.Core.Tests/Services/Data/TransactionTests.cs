@@ -1,5 +1,5 @@
 using AppTemplate.Core.Services.Data;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace AppTemplate.Core.Tests.Services.Data;
 
@@ -25,7 +25,7 @@ public class TransactionTests
     }
 
     private static ExampleEntry Entry(string title) =>
-        new() { Date = new(2026, 1, 1), Title = title, MassKilograms = 1 };
+        new() { Date = new(2026, 1, 1), Title = title };
 
     [TestMethod]
     public async Task RunInTransactionAsync_BodySucceeds_CommitsEveryWrite()

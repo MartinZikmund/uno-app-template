@@ -39,8 +39,6 @@ public sealed class BackupEntry
 
     public string? Title { get; set; }
 
-    public double MassKilograms { get; set; }
-
     public string? CreatedAt { get; set; }
 }
 

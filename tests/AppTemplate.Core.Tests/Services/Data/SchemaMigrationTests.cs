@@ -1,5 +1,5 @@
 using AppTemplate.Core.Services.Data;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace AppTemplate.Core.Tests.Services.Data;
 
@@ -48,7 +48,7 @@ public class SchemaMigrationTests
     {
         await using (SqliteDataService v1 = new(_db.Path, [.. SchemaMigrations.All.Where(m => m.Version == 1)]))
         {
-            await v1.SaveEntryAsync(new ExampleEntry { Date = new(2026, 4, 1), Title = "Kept", MassKilograms = 2 });
+            await v1.SaveEntryAsync(new ExampleEntry { Date = new(2026, 4, 1), Title = "Kept" });
         }
 
         SchemaMigration[] upgraded =

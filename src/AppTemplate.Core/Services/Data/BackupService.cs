@@ -21,7 +21,6 @@ public sealed class BackupService(IDataService dataService, IAppPreferences pref
                 {
                     Date = IsoDate.ToStorage(e.Date),
                     Title = e.Title,
-                    MassKilograms = e.MassKilograms,
                     CreatedAt = IsoDate.TimestampToStorage(e.CreatedAt),
                 }),
             ],
@@ -119,13 +118,13 @@ public sealed class BackupService(IDataService dataService, IAppPreferences pref
     {
         entry = null;
         if (!IsoDate.TryParse(row.Date, out DateOnly date)
-            || !ExampleEntryRules.IsValid(row.Title, row.MassKilograms)
+            || !ExampleEntryRules.IsValid(row.Title)
             || !IsoDate.TryParseTimestamp(row.CreatedAt, out DateTime createdAt))
         {
             return false;
         }
 
-        entry = new() { Date = date, Title = row.Title!, MassKilograms = row.MassKilograms, CreatedAt = createdAt };
+        entry = new() { Date = date, Title = row.Title!, CreatedAt = createdAt };
         return true;
     }
 }

@@ -1,6 +1,6 @@
 using System.Globalization;
 using AppTemplate.Core.Services.Data;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace AppTemplate.Core.Tests.Services.Data;
 
@@ -31,7 +31,6 @@ public class SqliteDataServiceTests
         {
             Date = new(2026, 2, 28),
             Title = "Sample",
-            MassKilograms = 12.5,
             CreatedAt = new(2026, 2, 28, 8, 30, 0, DateTimeKind.Utc),
         };
 
@@ -51,14 +50,11 @@ public class SqliteDataServiceTests
     }
 
     [TestMethod]
-    [DataRow("", 1.0)]
-    [DataRow("  ", 1.0)]
-    [DataRow("t", -1.0)]
-    [DataRow("t", double.NaN)]
-    [DataRow("t", double.PositiveInfinity)]
-    public async Task SaveEntryAsync_InvalidEntry_Throws(string title, double mass)
+    [DataRow("")]
+    [DataRow("  ")]
+    public async Task SaveEntryAsync_InvalidEntry_Throws(string title)
     {
-        Func<Task> act = () => _service.SaveEntryAsync(new() { Date = new(2026, 1, 1), Title = title, MassKilograms = mass });
+        Func<Task> act = () => _service.SaveEntryAsync(new() { Date = new(2026, 1, 1), Title = title });
 
         await act.Should().ThrowAsync<ArgumentException>();
         (await _service.GetEntriesAsync()).Should().BeEmpty();
