@@ -1,5 +1,10 @@
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
+//#if (fileLogging)
+using AppTemplate.Services;
+using AppTemplate.Services.Dialogs;
+using AppTemplate.Services.Logging;
+//#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using MZikmund.Toolkit.WinUI.Services;
@@ -13,6 +18,11 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IThemeManager _themeManager;
     private readonly IPreferences _preferences;
     private readonly IApplication _application;
+    //#if (fileLogging)
+    private readonly IFolderLauncher _folderLauncher;
+    private readonly ILogFolderProvider _logFolder;
+    private readonly IErrorDialogService _errorDialog;
+    //#endif
     private bool _isInitializing;
 
     public SettingsViewModel(
@@ -21,6 +31,11 @@ public partial class SettingsViewModel : ViewModelBase
         IThemeManager themeManager,
         IPreferences preferences,
         IApplication application,
+        //#if (fileLogging)
+        IFolderLauncher folderLauncher,
+        ILogFolderProvider logFolder,
+        IErrorDialogService errorDialog,
+        //#endif
         RepositoryLinks repositoryLinks)
     {
         _localizer = localizer;
@@ -28,6 +43,11 @@ public partial class SettingsViewModel : ViewModelBase
         _themeManager = themeManager;
         _preferences = preferences;
         _application = application;
+        //#if (fileLogging)
+        _folderLauncher = folderLauncher;
+        _logFolder = logFolder;
+        _errorDialog = errorDialog;
+        //#endif
         RepositoryLinks = repositoryLinks;
         PageTitle = _localizer["Settings"];
     }
@@ -78,6 +98,21 @@ public partial class SettingsViewModel : ViewModelBase
         _application.WorktreeName is { Length: > 0 } worktree
             ? _localizer["WorktreeFormat", worktree].Value
             : null;
+
+    //#endif
+    //#if (fileLogging)
+    public bool CanOpenLogsFolder => _folderLauncher.IsSupported;
+
+    [RelayCommand]
+    private async Task OpenLogsFolderAsync()
+    {
+        if (!await _folderLauncher.OpenAsync(_logFolder.FolderPath))
+        {
+            await _errorDialog.ShowAsync(
+                _localizer["OpenLogsFolder"],
+                _localizer["OpenLogsFolderFailed"]);
+        }
+    }
 
     //#endif
     public bool IsDebug =>

@@ -62,6 +62,23 @@
                     </StackPanel>
                 </toolkit:SettingsCard>
 
+                <!--  #if (fileLogging)  -->
+                <toolkit:SettingsCard
+                    AutomationProperties.AutomationId="OpenLogsFolderCard"
+                    Command="{x:Bind ViewModel.OpenLogsFolderCommand}"
+                    Description="{markup:Localize Key=OpenLogsFolderDescription}"
+                    Header="{markup:Localize Key=OpenLogsFolder}"
+                    IsClickEnabled="True"
+                    Visibility="{x:Bind ViewModel.CanOpenLogsFolder}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE838;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <toolkit:SettingsCard.ActionIcon>
+                        <FontIcon Glyph="&#xE8A7;" />
+                    </toolkit:SettingsCard.ActionIcon>
+                </toolkit:SettingsCard>
+                <!--  #endif  -->
+
                 <!--  Feedback section: hidden unless AppConfig:RepositoryUrl is set  -->
                 <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasRepositoryLinks}">
                     <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{markup:Localize Key=FeedbackAndContributing}" />

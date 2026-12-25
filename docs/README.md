@@ -28,6 +28,9 @@ One page per topic. Keep it that way.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
 - [localization.md](./localization.md) — adding strings and languages, and reading them from XAML, view models and converters.
+<!--#if (fileLogging)-->
+- [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
+<!--#endif-->
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->

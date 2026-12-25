@@ -200,6 +200,14 @@
       "defaultValue": "true",
       "replaces": "__opt_displayRequest__"
     },
+    "fileLogging": {
+      "type": "parameter",
+      "datatype": "bool",
+      "displayName": "File logging",
+      "description": "A rolling log file, crash logging, an error dialog and \"Open logs folder\" in Settings. Includes dialogs.",
+      "defaultValue": "true",
+      "replaces": "__opt_fileLogging__"
+    },
     "czech": {
       "type": "parameter",
       "datatype": "bool",
@@ -289,7 +297,7 @@
       "replaces": "__opt_community__"
     },
 
-    "useDialogs": { "type": "computed", "value": "(dialogs || rating)" },
+    "useDialogs": { "type": "computed", "value": "(dialogs || rating || fileLogging)" },
     "useLauncher": { "type": "computed", "value": "(launcher || rating)" },
     "useAgents": { "type": "computed", "value": "(agents || specKit)" },
     "useXamlStyleCi": { "type": "computed", "value": "(ci && xamlStyler)" },
@@ -569,6 +577,20 @@
           "condition": "(!rating)",
           "exclude": [
             "src/AppTemplate/Services/Rating/**"
+          ]
+        },
+        {
+          "condition": "(!fileLogging)",
+          "exclude": [
+            "src/AppTemplate/App.Logging.cs",
+            "src/AppTemplate/Services/FolderLauncher.cs",
+            "src/AppTemplate/Services/Dialogs/ErrorDialogService.cs",
+            "src/AppTemplate.Core/Services/IFolderLauncher.cs",
+            "src/AppTemplate.Core/Services/Dialogs/IErrorDialogService.cs",
+            "src/AppTemplate.Core/Services/Logging/**",
+            "tests/AppTemplate.Core.Tests/Services/Logging/**",
+            "tests/AppTemplate.Core.Tests/ViewModels/SettingsViewModelLogsTests.cs",
+            "docs/logging.md"
           ]
         },
         {

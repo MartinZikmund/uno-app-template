@@ -22,6 +22,7 @@ public class WizardSelectionTests
     {
         var selection = NewSelection();
         selection.SetFeature("rating", false);
+        selection.SetFeature("fileLogging", false);
         selection.SetFeature("dialogs", false);
         selection.SetFeature("launcher", false);
 
@@ -39,7 +40,7 @@ public class WizardSelectionTests
         selection.SetFeature("dialogs", false).Should().BeFalse();
 
         selection.IsEnabled("dialogs").Should().BeTrue();
-        selection.RequiredBy("dialogs").Should().ContainSingle().Which.Should().Be("rating");
+        selection.RequiredBy("dialogs").Should().BeEquivalentTo("rating", "fileLogging");
     }
 
     [TestMethod]
@@ -47,6 +48,7 @@ public class WizardSelectionTests
     {
         var selection = NewSelection();
         selection.SetFeature("rating", false);
+        selection.SetFeature("fileLogging", false);
 
         selection.SetFeature("dialogs", false).Should().BeTrue();
 
@@ -65,7 +67,7 @@ public class WizardSelectionTests
     public void SetFeatures_DropsBothARequirementAndItsDependent()
     {
         var selection = NewSelection();
-        var wanted = selection.Features.Except(["rating", "dialogs"]).ToList();
+        var wanted = selection.Features.Except(["rating", "fileLogging", "dialogs"]).ToList();
 
         var kept = selection.SetFeatures(wanted);
 

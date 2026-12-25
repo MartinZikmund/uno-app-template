@@ -14,6 +14,7 @@
     { "id": "rating", "isVisible": true },
     { "id": "share", "isVisible": true },
     { "id": "displayRequest", "isVisible": true },
+    { "id": "fileLogging", "isVisible": true },
     { "id": "czech", "isVisible": true },
     { "id": "devAssets", "isVisible": true },
     { "id": "worktreeIdentity", "isVisible": true },
