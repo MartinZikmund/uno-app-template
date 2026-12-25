@@ -14,6 +14,13 @@ internal sealed class TemplateRunner
 
     public TemplateRunner(string source)
     {
+        if (Directory.Exists(source))
+        {
+            throw new CliException(
+                $"{source} is a folder. Only a packed template knows its version and upgrade notes, so pack it and pass the .nupkg: " +
+                "dotnet pack tools/TemplatePack/MZikmund.UnoApp.Templates.csproj -o artifacts");
+        }
+
         _source = source;
         var key = File.Exists(source) ? $"{Path.GetFullPath(source)}|{File.GetLastWriteTimeUtc(source):O}" : source;
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];

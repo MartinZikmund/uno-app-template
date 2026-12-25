@@ -302,7 +302,8 @@
     "useAgents": { "type": "computed", "value": "(agents || specKit)" },
     "useXamlStyleCi": { "type": "computed", "value": "(ci && xamlStyler)" },
     "useAndroidInternetTest": { "type": "computed", "value": "(tests && hasAndroid && http)" },
-    "useMacAppStore": { "type": "computed", "value": "(macAppStore && hasDesktop)" }
+    "useMacAppStore": { "type": "computed", "value": "(macAppStore && hasDesktop)" },
+    "isPacked": { "type": "computed", "value": "(false)" }
   },
   "forms": {
     "alnum": { "identifier": "replace", "pattern": "[^A-Za-z0-9]", "replacement": "" },
@@ -755,5 +756,15 @@
       "condition": "(!xamlStyler && (ci || packaging))"
     }
   ],
-  "postActions": []
+  "postActions": [
+    {
+      "condition": "(!isPacked)",
+      "description": "This app came from a clone of the template, so its .template-state.json isn't filled in and 'mzuno-app upgrade' can't use it.",
+      "manualInstructions": [
+        { "text": "Pack the template, then create the app again from the package. See docs/template-authoring.md in the clone." }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "continueOnError": true
+    }
+  ]
 }
