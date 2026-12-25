@@ -14,10 +14,10 @@ public sealed partial class SettingsView : SettingsViewBase
     }
 
     private async void OnReportProblemClick(object sender, RoutedEventArgs e) =>
-        await LaunchAsync(ViewModel.RepositoryLinks.ReportProblemUri);
+        await LaunchAsync(ViewModel!.RepositoryLinks.ReportProblemUri);
 
     private async void OnSourceCodeClick(object sender, RoutedEventArgs e) =>
-        await LaunchAsync(ViewModel.RepositoryLinks.RepositoryUri);
+        await LaunchAsync(ViewModel!.RepositoryLinks.RepositoryUri);
 
     private static async Task LaunchAsync(Uri? uri)
     {

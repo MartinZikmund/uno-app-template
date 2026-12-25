@@ -14,7 +14,9 @@ public sealed class NavigationService : INavigationService
     private readonly IFrameProvider _frameProvider;
     private readonly Dictionary<Type, Type> _viewModelToViewMap = new();
     private bool _initialized;
+#if HAS_UNO
     private bool _backRequestedSubscribed;
+#endif
 
     public NavigationService(IFrameProvider frameProvider)
     {
@@ -138,9 +140,11 @@ public sealed class NavigationService : INavigationService
             NavigationTransition.Suppress => new SuppressNavigationTransitionInfo(),
             _ => new SlideNavigationTransitionInfo
             {
+#if !HAS_UNO // Uno doesn't implement Effect
                 Effect = isForward
                     ? SlideNavigationTransitionEffect.FromRight
                     : SlideNavigationTransitionEffect.FromLeft,
+#endif
             },
         };
     }
