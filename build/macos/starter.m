@@ -3,13 +3,9 @@
 // It replaces the one from Uno.Sdk.Extras, which can't start .NET 11. That runtime looks for System.Private.CoreLib.dll
 // only beside libcoreclr.dylib, or in the folder the starter names. A universal bundle has two of them, in
 // Contents/Resources/.arm64 and .x64, so the starter has to name the right one. Uno's doesn't, and the app quits at once.
+//
+// package-app-store.sh compiles it once per architecture and defines ARCHITECTURE as "arm64" or "x64".
 #import <Foundation/Foundation.h>
-
-#if defined(__arm64__)
-#define ARCHITECTURE "arm64"
-#else
-#define ARCHITECTURE "x64"
-#endif
 
 // The .NET SDK ships no headers for these. They're from coreclrhost.h and host_runtime_contract.h in dotnet/runtime.
 extern int coreclr_initialize(const char *exePath, const char *appDomainFriendlyName, int propertyCount,

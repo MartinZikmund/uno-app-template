@@ -75,6 +75,7 @@ done
 # macOS than UnoMacOSMinimumSystemVersion, and the App Store would offer the app to Macs it can't run on, so that's fatal.
 INFO="$APP/Contents/Info.plist"
 xcrun clang -fobjc-arc -Wall -Werror -arch arm64 -arch x86_64 \
+  -Xarch_arm64 '-DARCHITECTURE="arm64"' -Xarch_x86_64 '-DARCHITECTURE="x64"' \
   "-mmacosx-version-min=$(plutil -extract LSMinimumSystemVersion raw "$INFO")" \
   -framework Foundation "-L$APP/Contents/MacOS" -lcoreclr -Wl,-rpath,@executable_path/,-fatal_warnings \
   "$ROOT/build/macos/starter.m" -o "$APP/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$INFO")"
