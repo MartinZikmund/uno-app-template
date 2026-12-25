@@ -43,7 +43,7 @@ public class PreviewSiteTests
         manifest.ShortName.Should().Be(expected.ShortName);
         manifest.Platforms.Select(p => p.Id).Should().Equal(expected.Platforms.Select(p => p.Id));
         manifest.Features.Select(f => f.Id).Should().Equal(expected.Features.Select(f => f.Id));
-        manifest.Requires["rating"].Should().BeEquivalentTo(expected.Requires["rating"]);
+        manifest.Requires["fileLogging"].Should().BeEquivalentTo(expected.Requires["fileLogging"]);
     }
 
     [TestMethod]

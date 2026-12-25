@@ -43,7 +43,7 @@ public class OutputTests
         app.Exists("src/ContosoNotes/ContosoNotes.csproj").Should().BeTrue();
         app.Exists("src/ContosoNotes.Core/ContosoNotes.Core.csproj").Should().BeTrue();
         app.Exists("tests/ContosoNotes.Core.Tests/ContosoNotes.Core.Tests.csproj").Should().BeTrue();
-        app.Exists("src/ContosoNotes/Services/Rating/AppRatingService.cs").Should().BeTrue();
+        app.Exists("src/ContosoNotes.Core/Services/Rating/AppRatingService.cs").Should().BeTrue();
         app.Exists("src/ContosoNotes/Platforms/Android/AndroidManifest.xml").Should().BeTrue();
         app.Exists("src/WorktreeIdentity.props").Should().BeTrue();
         app.Exists("AGENTS.md").Should().BeTrue();
@@ -220,7 +220,7 @@ public class OutputTests
     [DataRow("sqlite", null, "sqlite-net-e", "src/Directory.Packages.props")]
     [DataRow("dialogs", null, null, null)]
     [DataRow("launcher", null, null, null)]
-    [DataRow("rating", "src/App1/Services/Rating/AppRatingService.cs", "OfferUserRating", "src/App1/Services/Settings/AppPreferences.cs")]
+    [DataRow("rating", "src/App1.Core/Services/Rating/AppRatingService.cs", "OfferUserRating", "src/App1/Services/Settings/AppPreferences.cs")]
     [DataRow("share", "src/App1/Services/ShareService.cs", "IShareService", "src/App1/App.xaml.cs")]
     [DataRow("display-request", "src/App1.Core/Services/DisplayRequestManager.cs", "IDisplayRequestManager", "src/App1/App.xaml.cs")]
     [DataRow("file-logging", "src/App1/Services/FolderLauncher.cs", "Serilog", "src/App1/App.xaml.cs")]
@@ -307,7 +307,7 @@ public class OutputTests
     [TestMethod]
     public void FileLoggingOn_KeepsDialogsEvenWhenTurnedOff()
     {
-        var app = TemplateFixture.Generate("file-logging-deps", "App1", "--rating", "false", "--dialogs", "false");
+        var app = TemplateFixture.Generate("file-logging-deps", "App1", "--dialogs", "false");
 
         app.Exists("src/App1/Services/Dialogs/DialogService.cs").Should().BeTrue();
         app.Exists("src/App1/Services/Dialogs/ErrorDialogService.cs").Should().BeTrue();
@@ -356,24 +356,15 @@ public class OutputTests
     }
 
     [TestMethod]
-    public void RatingOn_KeepsDialogsAndLauncherEvenWhenTurnedOff()
+    public void FileLoggingOff_DropsDialogsWhenTurnedOff()
     {
-        var app = TemplateFixture.Generate("rating-deps", "App1", "--dialogs", "false", "--launcher", "false");
-
-        app.Exists("src/App1/Services/Dialogs/DialogService.cs").Should().BeTrue();
-        app.Exists("src/App1/Services/LauncherService.cs").Should().BeTrue();
-    }
-
-    [TestMethod]
-    public void RatingOff_DropsDialogsAndLauncherWhenTurnedOff()
-    {
-        var app = TemplateFixture.Generate("rating-nodeps", "App1", "--rating", "false", "--dialogs", "false", "--launcher", "false", "--file-logging", "false");
+        var app = TemplateFixture.Generate("file-logging-nodeps", "App1", "--dialogs", "false", "--launcher", "false", "--file-logging", "false");
 
         app.Exists("src/App1/Services/Dialogs").Should().BeFalse();
         app.Exists("src/App1.Core/Services/Dialogs").Should().BeFalse();
         app.Exists("tests/App1.Core.Tests/Services/Dialogs").Should().BeFalse();
         app.Exists("src/App1/Services/LauncherService.cs").Should().BeFalse();
-        app.Read("src/App1/Strings/en/Resources.resw").Should().NotContain("RateAppTitle").And.NotContain("name=\"Cancel\"");
+        app.Read("src/App1/Strings/en/Resources.resw").Should().NotContain("name=\"Cancel\"");
     }
 
     [TestMethod]

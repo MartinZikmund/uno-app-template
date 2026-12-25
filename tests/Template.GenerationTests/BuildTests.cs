@@ -130,9 +130,10 @@ public class BuildTests
     }
 
     [TestMethod]
-    public void DialogsOnlyWithoutRating_Builds()
+    public void RatingWithoutDialogsOrLauncher_Builds()
     {
-        var app = TemplateFixture.Generate("b-dialogs", "Contoso", "--platforms", "desktop", "--rating", "false", "--launcher", "false");
+        var app = TemplateFixture.Generate(
+            "b-rating-only", "Contoso", "--platforms", "desktop", "--dialogs", "false", "--launcher", "false", "--file-logging", "false");
         GitInit(app);
 
         Build(app, _desktop);
