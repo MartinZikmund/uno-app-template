@@ -148,6 +148,15 @@ public class WorkflowTests
     }
 
     [TestMethod]
+    public void Release_ASdkThatWontInstallDoesNotFailIt()
+    {
+        var app = TemplateFixture.Generate("wf-notes-sdk", "App1");
+
+        app.Read(".github/workflows/release.yml").Should().MatchRegex(
+            @"name: Install the Anthropic SDK\s+if: [^\r\n]+\s+continue-on-error: true");
+    }
+
+    [TestMethod]
     public void CiOff_KeepsWhatThePipelineNeeds()
     {
         var app = TemplateFixture.Generate("wf-ci-off", "App1", "--ci", "false");
