@@ -20,6 +20,9 @@ A file is limited to 5 MB and the last 5 files are kept. The log rolls on size, 
 `app.log` comes `app_001.log`, then `app_002.log`. The highest number is the newest. The limits are in
 `LogPaths.cs` in the Core project.
 
+In the sandboxed Mac App Store build, the macOS folder is inside the app's container, which the app can write
+to.
+
 If a head can't write the file, the app still starts and runs without it.
 
 On WebAssembly, don't create anything under `ApplicationData.Current.LocalFolder` or `RoamingFolder` in
