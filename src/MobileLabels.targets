@@ -86,15 +86,16 @@
     </PropertyGroup>
 
     <Target Name="ApplyMobileLabelIos">
+        <ItemGroup>
+            <_MobileLabelIosSrc Include="@(BundleResource->WithMetadataValue('Filename', 'InfoPlist')->WithMetadataValue('Extension', '.strings'))" />
+        </ItemGroup>
+
         <PropertyGroup>
+            <_MobileLabelIosFiles>@(_MobileLabelIosSrc)</_MobileLabelIosFiles>
             <_MobileLabelsApplied>true</_MobileLabelsApplied>
         </PropertyGroup>
 
-        <ItemGroup>
-            <_MobileLabelIosSrc Include="@(BundleResource)" Condition="'%(Filename)%(Extension)' == 'InfoPlist.strings'" />
-        </ItemGroup>
-
-        <WriteLinesToFile Condition="'%(_MobileLabelIosSrc.Identity)' != ''"
+        <WriteLinesToFile Condition="'$(_MobileLabelIosFiles)' != ''"
                           File="$(IntermediateOutputPath)wtres/%(_MobileLabelIosSrc.Link)"
                           Lines="$([System.Text.RegularExpressions.Regex]::Replace($([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(_MobileLabelIosSrc.FullPath)')), '(&quot;CFBundleDisplayName&quot;\s*=\s*&quot;)([^&quot;]*)(&quot;)', '$(_MobileLabelReplacement)')), '(&quot;CFBundleName&quot;\s*=\s*&quot;)([^&quot;]*)(&quot;)', '$(_IosShortNameReplacement)'))"
                           Overwrite="true"
