@@ -29,6 +29,9 @@ STORE_LIMITS = {"play": 500, "msstore": 1500, "appstore": 4000}
 SECTIONS = [("breaking", "Breaking changes"), ("feat", "Features"), ("fix", "Fixes"), ("perf", "Performance")]
 NO_CHANGES_NOTE = "Bug fixes and improvements."
 MODEL = "claude-opus-5-5"
+# Both attempts have to fit in the release-notes job's 10 minutes.
+API_TIMEOUT_SECONDS = 180
+API_RETRIES = 1
 
 _CONVENTIONAL = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]+)\))?(?P<bang>!)?:\s*(?P<description>.+)$")
 _BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE:", re.MULTILINE)
@@ -158,7 +161,7 @@ def ai_notes(app_name: str, version: str, entries: list[Entry], languages: list[
         f"Commits:\n{changes}"
     )
 
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(timeout=API_TIMEOUT_SECONDS, max_retries=API_RETRIES)
     response = client.beta.messages.create(
         model=MODEL,
         max_tokens=16000,
