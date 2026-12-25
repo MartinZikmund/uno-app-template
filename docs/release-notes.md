@@ -25,7 +25,17 @@ store/en-US/appstore.txt
 summary.md
 ```
 
-Paste the store text into Play Console, Partner Center and App Store Connect when you approve each submission.
+Paste the Google Play and App Store text into Play Console and App Store Connect when you approve each release.
+
+**Microsoft Store:** don't paste it into the draft submission the run created. Once you edit an API-created submission
+in the Partner Center UI, the API can't commit it anymore, so the `commit-msstore` job fails
+(see the [runbook](./release-runbook.md)). Instead:
+
+1. Approve `commit-msstore` and let the release get through certification, then finalize its rollout.
+2. Start a new submission in Partner Center, paste `msstore.txt` and submit it.
+3. Let it publish before the next release, because a pending submission blocks the next draft.
+
+If the run skipped the Store draft and you upload the bundle by hand, paste the text into that submission.
 
 ## Letting Claude write the store text
 
