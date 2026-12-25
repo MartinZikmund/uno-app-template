@@ -20,14 +20,16 @@ model.
 
 ## Wiring
 
-Both services are singletons registered in `App.RegisterServices`. The database is `app.db` in
+Both services are singletons registered in `App.RegisterServices`. The database is `AppTemplate.db` in
 `ApplicationData.Current.LocalFolder`:
 
 ```csharp
 services.AddSingleton<IDataService>(_ => new SqliteDataService(
-    Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "app.db")));
+    Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "AppTemplate.db")));
 services.AddSingleton<IBackupService, BackupService>();
 ```
+
+Keep the file name once you've released the app. With another name it starts with an empty database.
 
 Nothing opens the database at startup. The first call into `IDataService` runs `InitializeAsync()`,
 which applies pending migrations. Call it yourself during launch if you want a migration failure to
@@ -55,6 +57,9 @@ memory, and Uno copies `LocalFolder` to IndexedDB:
 - Nothing is saved if IndexedDB is unavailable, as in some private browsing modes.
 - The data belongs to one browser and one site address. Clearing site data deletes it, so offer a
   backup if it matters.
+- Apps in different folders of one domain share `LocalFolder`. The app's own file name keeps it from
+  opening another app's database, but apps open at the same time can still overwrite each other's
+  files. A domain or subdomain for each app avoids that.
 <!--#endif-->
 
 ## Changing the schema
