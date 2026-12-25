@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using AwesomeAssertions;
 
 namespace Template.GenerationTests;
@@ -112,6 +113,20 @@ public class OutputTests
 
         offenders.Should().BeEmpty();
         csOffenders.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Default_MapsTheToolkitUnoPackagesToTheirFeed()
+    {
+        // The CommunityToolkit.Uno.* packages aren't on nuget.org yet, so an app can't restore without this.
+        var app = TemplateFixture.Generate("default-nugetconfig", "App1");
+
+        app.Exists("nuget.config").Should().BeTrue();
+        var config = XDocument.Parse(app.Read("nuget.config"));
+        var mappings = config.Descendants("packageSource")
+            .ToDictionary(s => (string)s.Attribute("key")!, s => s.Elements("package").Select(p => (string)p.Attribute("pattern")!).ToArray());
+        mappings["nuget.org"].Should().Equal("*");
+        mappings["CommunityToolkit-MainLatest"].Should().Equal("CommunityToolkit.Uno.*");
     }
 
     [TestMethod]
