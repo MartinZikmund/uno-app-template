@@ -14,6 +14,16 @@ public static class LogPaths
 
     public const int RetainedFileCountLimit = 5;
 
+    // Browser: creating the local folder before Uno mounts it stops the app's storage from persisting.
+    // tvOS: only caches and temp are writable.
+    public static string ChooseAppDataPath(
+        bool isBrowser,
+        bool isTvOS,
+        Func<string> localFolder,
+        Func<string> cacheFolder,
+        Func<string> tempFolder) =>
+        isBrowser ? tempFolder() : isTvOS ? cacheFolder() : localFolder();
+
     public static string GetFolder(string appDataPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appDataPath);

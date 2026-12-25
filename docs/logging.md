@@ -14,13 +14,16 @@ in `src/Directory.Build.props`. The file is `Logs/app.log` under the app's data 
 | Desktop on macOS and Linux | `Logs` inside `ApplicationData.Current.LocalFolder` | Yes |
 | Android, iOS | `Logs` inside the app's private local folder | No |
 | tvOS | `Logs` inside the app's caches folder. The system may delete it | No |
-| WebAssembly | `Logs` inside the browser's in-page file system. Don't expect it to survive a reload | No |
+| WebAssembly | `Logs` inside the temporary folder, in memory. It's gone after a reload | No |
 
 A file is limited to 5 MB and the last 5 files are kept. The log rolls on size, not date. After
 `app.log` comes `app_001.log`, then `app_002.log`. The highest number is the newest. The limits are in
 `LogPaths.cs` in the Core project.
 
 If a head can't write the file, the app still starts and runs without it.
+
+On WebAssembly, don't create anything under `ApplicationData.Current.LocalFolder` or `RoamingFolder` in
+the `App` constructor. Uno mounts them afterwards, and fails if they already exist.
 
 ## What gets logged
 
