@@ -8,7 +8,8 @@ platforms: []
 ## Why
 
 CommunityToolkit 9.0 is built against Uno 7, so the source copy in `src/AppTemplate/ThirdParty/CommunityToolkit` is no
-longer needed.
+longer needed. 9.0 also has the upstream fix for clickable `SettingsCard`s that screen readers and UI tests couldn't press
+([CommunityToolkit/Windows#911](https://github.com/CommunityToolkit/Windows/issues/911)).
 
 9.0 also splits the packages by UI framework:
 
