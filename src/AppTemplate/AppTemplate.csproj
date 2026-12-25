@@ -154,6 +154,9 @@
 
         <!-- Full trimming strips what XAML reaches through WinRT: the Localize extension, converters and {Binding} sources. -->
         <TrimMode>partial</TrimMode>
+
+        <!-- Uno.Sdk asks for a publish profile named after the platform. A plain `dotnet build` is AnyCPU, which has none. -->
+        <NoWarn Condition="'$(Platform)' == 'AnyCPU'">$(NoWarn);NETSDK1198</NoWarn>
     </PropertyGroup>
 
     <!-- Without these roots the trimmed app crashes at launch (0xc000027b). -->
