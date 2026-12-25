@@ -27,7 +27,9 @@ One page per topic. Keep it that way.
 
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
-- [logging.md](./logging.md) — the on-device file log, global crash handlers, error dialogs, and "Open logs folder".
+<!--#if (fileLogging)-->
+- [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
+<!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
 
 ## Release

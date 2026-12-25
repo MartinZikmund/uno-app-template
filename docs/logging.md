@@ -1,51 +1,60 @@
-# Logging & crash handling
+# Logging and crash handling
 
-You want failures to leave a trail on the device, and you want users to be able to hand you that
-trail with a bug report. This page covers where the log goes, what gets caught automatically, and
-how to show an error that points at the log.
+Failures leave a trail on the device, and users can attach it to a bug report.
 
-## Where the log lives
+## Where the log is
 
-The app writes a rolling file log with [Serilog](https://serilog.net/) (the `LoggingSerilog` Uno
-feature in `src/Directory.Build.props`):
+The app writes the log with [Serilog](https://serilog.net/), through the `LoggingSerilog` Uno feature
+in `src/Directory.Build.props`. The file is `Logs/app.log` under the app's data folder:
 
-| Head | Folder |
-| --- | --- |
-| Windows (packaged) | `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalState\Logs` |
-| Desktop (Skia) | `ApplicationData.Current.LocalFolder` + `Logs` — on Windows `%LOCALAPPDATA%\<Publisher>\<ApplicationId>\LocalState\Logs` |
-| Android / iOS / WebAssembly | the app's private local folder + `Logs` (not reachable by users) |
+| Head | Folder | Can the user open it? |
+| --- | --- | --- |
+| Windows (packaged) | `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalState\Logs` | Yes |
+| Desktop on Windows | `%LOCALAPPDATA%\<Publisher>\<ApplicationId>\LocalState\Logs` | Yes |
+| Desktop on macOS and Linux | `Logs` inside `ApplicationData.Current.LocalFolder` | Yes |
+| Android, iOS | `Logs` inside the app's private local folder | No |
+| tvOS | `Logs` inside the app's caches folder. The system may delete it | No |
+| WebAssembly | `Logs` inside the browser's in-page file system. Don't expect it to survive a reload | No |
 
-The file is `app.log`. It rolls on **size, not date** (5 MB per file, last 5 files kept), so the
-name never carries a timestamp. Once `app.log` fills up, Serilog continues in `app_001.log`,
-`app_002.log`, … — the highest number is the newest. Constants live in
-`AppTemplate.Core/Services/Logging/LogPaths.cs`.
+A file is limited to 5 MB and the last 5 files are kept. The log rolls on size, not date. After
+`app.log` comes `app_001.log`, then `app_002.log`. The highest number is the newest. The limits are in
+`LogPaths.cs` in the Core project.
 
-## How it's wired
+If a head can't write the file, the app still starts and runs without it.
 
-`App`'s constructor builds the Serilog logger **before** the host exists, because the global
-exception handlers are registered right there and can fire before `OnLaunched` has built anything.
-The host then receives that same logger (`ConfigureLogging` → `AddSerilog(_fileLogger)`), so there's
-a single handle on the file and everything that goes through `ILogger<T>` lands in it, filtered by
-the host's minimum level (Information in Development, Warning otherwise). Uno's own internal
-logging goes there too.
+## What gets logged
 
-Global handlers (all in `App.RegisterGlobalExceptionHandlers`), none of which mark the exception
-handled — the point is diagnosis, not hiding faults:
+`App`'s constructor creates the logger before the host exists, so startup crashes are recorded. The
+host then uses the same logger. Everything that goes through `ILogger<T>` is filtered by the host's
+minimum level: Information in Debug builds, Warning otherwise. Uno's own warnings and errors go there
+too. The code is in `App.Logging.cs`.
 
-- `Application.UnhandledException` — UI-thread exceptions.
-- `AppDomain.CurrentDomain.UnhandledException` — anything that's about to take the process down.
-- `TaskScheduler.UnobservedTaskException` — faulted tasks nobody awaited.
-- `AndroidEnvironment.UnhandledExceptionRaiser` — Android only.
+These handlers record crashes. None of them marks the exception handled.
 
-> On Uno's Skia heads, an exception thrown in a dispatcher callback (for example after an `await` in
-> an `async void` handler) is logged by Uno's dispatcher instead of raising
-> `Application.UnhandledException` ([unoplatform/uno#6569](https://github.com/unoplatform/uno/issues/6569)).
-> It still reaches the log file, but it's one more reason every `async void` handler should catch
-> and log — see [`.claude/rules/error-handling.md`](../.claude/rules/error-handling.md).
+- `Application.UnhandledException`: UI thread exceptions.
+- `AppDomain.CurrentDomain.UnhandledException`: exceptions that take the process down.
+- `TaskScheduler.UnobservedTaskException`: failed tasks that nobody awaited.
+- `AndroidEnvironment.UnhandledExceptionRaiser`: Android only.
+
+On Uno's Skia heads, an exception after an `await` in an `async void` handler doesn't raise
+`Application.UnhandledException`
+([unoplatform/uno#6569](https://github.com/unoplatform/uno/issues/6569)). Uno logs it, so it still
+reaches the file. Catch and log in every `async void` handler anyway.
+<!--#if (useAgents)-->
+See [the error handling rule](../.claude/rules/error-handling.md).
+<!--#endif-->
+
+## Personal data
+
+Nothing is sent anywhere. The log stays on the device until the user attaches it to a report.
+
+The app's own messages leave out file paths, because they usually contain the user's account name.
+Exception messages and stack traces are written as thrown, though, and they can contain paths or other
+data. Say so when you ask users for logs, and don't log secrets or personal data yourself.
 
 ## Showing an error to the user
 
-Inject `IErrorDialogService` (defined in Core, so view models can use it):
+Inject `IErrorDialogService`. It is defined in Core, so view models can use it.
 
 ```csharp
 using AppTemplate.Services.Dialogs;
@@ -61,16 +70,15 @@ catch (Exception ex)
 }
 ```
 
-(`SaveAsync` and the two string keys are placeholders — add your own.) The dialog shows your
-message, then the exception message, then — on Windows, macOS and Linux — where the logs are, with
-an **Open logs folder** button. Composition lives in `ErrorMessage.Compose` (Core, unit-tested).
+`SaveAsync` and the two string keys are placeholders. The dialog shows your message and the exception
+message. On Windows, macOS and Linux it also shows where the logs are, with an **Open logs folder**
+button. That path is only shown on screen.
 
 ## Opening the logs folder
 
-`IFolderLauncher` (Core) opens a folder in the system file manager. `IsSupported` is `false` on
-Android, iOS and WebAssembly, where app data is private; gate UI on it. The Windows head uses
-`Launcher.LaunchFolderPathAsync`; Skia desktop shells out to the OS (`explorer` / `open` /
-`xdg-open`). The log folder path comes from `ILogFolderProvider`.
+`IFolderLauncher` opens a folder in the system file manager. `IsSupported` is `false` where users
+can't reach the app's data, so hide your UI based on it. The Windows head uses
+`Launcher.LaunchFolderPathAsync`. The desktop head asks the operating system to open the folder.
+`ILogFolderProvider` gives the path.
 
-Settings → About has an **Open logs folder** card that does exactly this; it's hidden where the
-launcher isn't supported.
+Settings has an **Open logs folder** card under About. It's hidden where opening isn't supported.
