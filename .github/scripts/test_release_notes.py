@@ -110,6 +110,14 @@ class StoreNotesTests(unittest.TestCase):
         self.assertEqual(rn.STORE_LIMITS, {"play": 500, "msstore": 1500, "appstore": 4000})
 
 
+class GitTests(unittest.TestCase):
+    def test_reads_git_output_as_utf8_whatever_the_locale(self):
+        with mock.patch.object(rn.subprocess, "run") as run:
+            rn._git("log")
+
+        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
+
+
 class PreviousTagTests(unittest.TestCase):
     def test_picks_the_highest_version_below_the_current_one(self):
         tags = ["v0.1.5", "v0.3.60", "v0.2.42", "v0.10.1", "not-a-version"]
