@@ -5,7 +5,6 @@ One page per topic. Keep it that way.
 ## Building & tooling
 
 - [building.md](./building.md) — target frameworks, per-platform prerequisites, build and run commands.
-- [community-toolkit-copy.md](./community-toolkit-copy.md) — the temporary source copy of the CommunityToolkit pieces the app uses, until the toolkit supports Uno 7.
 <!--#if (devAssets)-->
 - [dev-assets.md](./dev-assets.md) — the Dev-channel icon and splash, badged at build time from your prod artwork.
 <!--#endif-->

@@ -361,8 +361,6 @@ public class OutputTests
         project.Should().NotContain("TrimmerRootDescriptor");
         project.Should().NotContain("PrunePackageReference");
         project.Should().NotContain("WindowsAppSDKSelfContained");
-        app.Read("src/App1/ThirdParty/CommunityToolkit/README.md").Should().NotContain("TrimmerRoots");
-        app.Read("docs/community-toolkit-copy.md").Should().NotContain("TrimmerRoots");
     }
 
     [TestMethod]
@@ -375,7 +373,6 @@ public class OutputTests
         project.Should().Contain("TrimmerRootDescriptor");
         project.Should().Contain("PrunePackageReference");
         project.Should().Contain("WindowsAppSDKSelfContained");
-        app.Read("docs/community-toolkit-copy.md").Should().Contain("windows-packaging.md");
     }
 
     [TestMethod]
