@@ -50,8 +50,8 @@ memory, and Uno copies `LocalFolder` to IndexedDB:
 
 - Saved files load shortly after startup. `InitializeAsync` waits for that before it opens the
   database.
-- Uno saves changes every 10 seconds and when the page unloads. A write made just before the tab is
-  closed or crashes can be lost.
+- Uno saves changes every 10 seconds. It also tries when the page closes or reloads, but the browser
+  doesn't wait for that, so the last 10 seconds of changes can be lost.
 - Nothing is saved if IndexedDB is unavailable, as in some private browsing modes.
 - The data belongs to one browser and one site address. Clearing site data deletes it, so offer a
   backup if it matters.
