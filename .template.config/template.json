@@ -475,7 +475,8 @@
         {
           "condition": "(!hasIos && !useMacAppStore)",
           "exclude": [
-            ".github/scripts/asc_op.py"
+            ".github/scripts/asc_op.py",
+            ".github/scripts/test_asc_op.py"
           ]
         },
         {
