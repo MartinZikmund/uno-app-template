@@ -135,6 +135,9 @@ These all came up while building this, and the generation tests guard against ea
 
 - **Plain `#if DEBUG` gets evaluated and stripped** under the engine's default C# rules, silently dropping the Debug
   branch. `template.json` restricts C# to `//#if` for this reason.
+- **An MSBuild `Condition` without a `$(...)` counts as the template's own.** The engine compares `'%(Extension)' == '.pdb'`
+  as plain text, finds it false and drops the element, and the generated app builds as if it was never there. When the text
+  comes out true, only the condition goes. Filter with an item function instead, as `ExcludeNativeSymbolsFromPublish` does.
 - **NuGet reads an extensionless `PackagePath` as a folder.** `_headers` became a folder with the file buried inside, so
   the pack gives every file a folder path and a test looks for nesting. `LICENSE` once did the same, so it stays out of the
   pack and the overlay carries a copy.

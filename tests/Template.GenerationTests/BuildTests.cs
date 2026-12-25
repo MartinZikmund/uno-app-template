@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AwesomeAssertions;
 
 namespace Template.GenerationTests;
@@ -148,6 +149,34 @@ public class BuildTests
         GitInit(app);
 
         Build(app, framework);
+    }
+
+    [TestMethod]
+    public void DesktopDownload_OpensNoConsoleAndLeavesOutNativeSymbols()
+    {
+        var app = TemplateFixture.Generate("b-download", "Contoso", "--platforms", "desktop");
+        var result = app.Path("publish.json");
+
+        // Resolves what a publish would copy, without compiling the app.
+        TemplateFixture.Run(
+            "dotnet",
+            [
+                "msbuild", app.Path("src/Contoso/Contoso.csproj"), "-restore", "-t:ComputeResolvedFilesToPublishList",
+                "-p:Configuration=Release", $"-p:TargetFramework={_desktop}", "-p:RuntimeIdentifier=win-x64",
+                "-getProperty:OutputType", "-getItem:ResolvedFileToPublish", $"-getResultOutputFile:{result}",
+            ],
+            app.Root);
+
+        using var json = JsonDocument.Parse(File.ReadAllText(result));
+        json.RootElement.GetProperty("Properties").GetProperty("OutputType").GetString()
+            .Should().Be("WinExe", "Exe opens a console window next to the app on Windows");
+
+        var files = json.RootElement.GetProperty("Items").GetProperty("ResolvedFileToPublish").EnumerateArray()
+            .Select(item => item.GetProperty("RelativePath").GetString())
+            .ToList();
+        files.Should().Contain(["libSkiaSharp.dll", "libHarfBuzzSharp.dll"], "the app loads them");
+        files.Should().Contain("Contoso.pdb", "it puts line numbers in the crash log");
+        files.Should().NotContain(["libSkiaSharp.pdb", "libHarfBuzzSharp.pdb"], "they're 124 MB that only a native debugger reads");
     }
 
     [TestMethod]
