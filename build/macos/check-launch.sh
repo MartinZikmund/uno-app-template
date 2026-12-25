@@ -1,5 +1,5 @@
 #!/bin/bash
-# Starts the packaged app and fails if it quits within 30 seconds, or 2 minutes under Rosetta, which first has to translate
+# Starts the packaged app and fails if it quits within 30 seconds, or a minute under Rosetta, which first has to translate
 # the whole runtime.
 #
 # An App Store signature only runs once the store has installed the app, so this signs a copy ad hoc. That needs no
@@ -20,8 +20,8 @@ COPY="$WORK/$(basename "$APP")"
 ditto "$APP" "$COPY"
 rm -f "$COPY/Contents/embedded.provisionprofile"
 # Its own id, so it can't touch the data of a real install.
-ID=$(plutil -extract CFBundleIdentifier raw "$COPY/Contents/Info.plist")
-plutil -replace CFBundleIdentifier -string "$ID.launchcheck" "$COPY/Contents/Info.plist"
+ID="$(plutil -extract CFBundleIdentifier raw "$COPY/Contents/Info.plist").launchcheck"
+plutil -replace CFBundleIdentifier -string "$ID" "$COPY/Contents/Info.plist"
 
 # An ad-hoc signature has no team, and the hardened runtime then refuses the app's own libraries.
 # https://github.com/unoplatform/uno/issues/24664
@@ -45,7 +45,7 @@ JS
 
 check() {
   local arch=$1 log="$WORK/$1.log" code=0 limit=30 pid
-  [ "$arch" = "$(uname -m)" ] || limit=120
+  [ "$arch" = "$(uname -m)" ] || limit=60
   arch "-$arch" "$EXECUTABLE" > "$log" 2>&1 &
   pid=$!
   for ((second = 1; second <= limit; second++)); do
@@ -78,4 +78,6 @@ for arch in $(lipo -archs "$EXECUTABLE"); do
   fi
 done
 [ "$started" -gt 0 ] || { echo "::error::This Mac can run no part of the app" >&2; exit 1; }
+# macOS gives every sandboxed app a container of its own.
+[ -d "$HOME/Library/Containers/$ID" ] || { echo "::error::The app ran outside the sandbox" >&2; exit 1; }
 exit "$failed"
