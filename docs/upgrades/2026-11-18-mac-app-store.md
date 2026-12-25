@@ -28,9 +28,10 @@ By hand, from the template at https://github.com/MartinZikmund/uno-app-template/
 
 1. Copy these, and rename `AppTemplate` in them to your app's name:
    - `src/AppTemplate/Platforms/Desktop/macOS/` (`Info.plist`, `Entitlements.plist`, `AppIcon/`)
-   - `build/macos/package-app-store.sh` and `build/macos/export-icon.cs`
+   - `build/macos/` (`package-app-store.sh`, `starter.m`, `check-launch.sh` and `export-icon.cs`)
    - `.github/workflows/_build-macos.yml`, if the app has the release workflows
-   - `.github/scripts/asc_op.py`, if the app has no iOS head and so doesn't have it yet
+   - `.github/scripts/asc_op.py` and `test_asc_op.py`, if the app has the release workflows. An app with an iOS head has the
+     first one already, but the older version tells you to cancel the iOS review when a Mac one is in the way
    - `tests/AppTemplate.Core.Tests/Packaging/MacBundleTests.cs`, if the app has the unit tests
 
    Then edit `Info.plist`: pick your App Store category, list the languages in `Strings/`, and fix the copyright. In
@@ -98,5 +99,8 @@ By hand, from the template at https://github.com/MartinZikmund/uno-app-template/
 ## Verify
 
 On a Mac, `bash build/macos/package-app-store.sh` writes `artifacts/macos/AppTemplate.app.zip`, a universal bundle whose
-`Info.plist` has your version. With the profile as its argument and both certificates in the keychain, it writes a signed
+`Info.plist` has your version, and `bash build/macos/check-launch.sh "artifacts/macos/<app name>.app"` starts it. Without a
+Mac, run `build-main.yml` with `only` set to `macos`: it does both.
+
+With the profile as the packaging script's argument and both certificates in the keychain, it writes a signed
 `artifacts/macos/AppTemplate.pkg`, and `xcrun altool --validate-app -t macos -f artifacts/macos/AppTemplate.pkg` passes.

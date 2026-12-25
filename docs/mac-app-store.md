@@ -11,6 +11,8 @@ shared (universal purchase).
 | `src/AppTemplate/Platforms/Desktop/macOS/Entitlements.plist` | The sandbox and what the app may do inside it |
 | `src/AppTemplate/Platforms/Desktop/macOS/AppIcon/` | The Mac icon, rendered by `build/macos/export-icon.cs` |
 | `build/macos/package-app-store.sh` | Builds, merges, signs and packages. Runs on a Mac, locally or on CI |
+| `build/macos/starter.m` | The bundle's executable, which loads the .NET runtime. The script compiles it for both architectures |
+| `build/macos/check-launch.sh` | Starts the packaged app and fails if it quits |
 <!--#if (packaging)-->
 
 `.github/workflows/_build-macos.yml` runs the script on CI. See [On CI](#on-ci).
@@ -67,17 +69,30 @@ xcrun altool --upload-app -t macos -f artifacts/macos/AppTemplate.pkg --apiKey <
 ```
 
 `--validate-app` runs App Store Connect's checks without uploading. Without a profile, the script stops at an unsigned
-universal bundle in `artifacts/macos/AppTemplate.app.zip`, which is enough to check a build. An App Store-signed bundle
-won't start outside the App Store, so try the app with `dotnet run -f net11.0-desktop` instead.
+universal bundle in `artifacts/macos/AppTemplate.app.zip`, which is enough to check a build.
+
+An App Store-signed bundle won't start outside the App Store. To see whether the packaged app starts, signed or not:
+
+```bash
+bash build/macos/check-launch.sh "artifacts/macos/<app name>.app"
+```
+
+It runs a copy signed ad hoc, so it needs no certificate, and the sandbox, the hardened runtime and your entitlements
+apply as they will in the store. On Apple silicon it starts both halves, the Intel one under Rosetta if that's installed.
+On an Intel Mac it can only start the Intel half.
 
 The script:
 
 1. publishes the desktop head for `osx-arm64` and `osx-x64` as app bundles, in the Prod channel unless `APP_CHANNEL` says
    otherwise,
 2. merges them into one universal bundle,
-3. embeds the provisioning profile,
-4. signs the bundle with `Entitlements.plist` plus the application and team identifiers from the profile,
-5. wraps it in an installer package signed for the App Store.
+3. replaces the bundle's executable with `starter.m`, because Uno's can't start .NET 11,
+4. embeds the provisioning profile,
+5. signs the bundle with `Entitlements.plist` plus the application and team identifiers from the profile,
+6. wraps it in an installer package signed for the App Store.
+
+The app needs macOS 14, because the .NET 11 runtime does. When a newer .NET raises that, step 3 fails until
+`UnoMacOSMinimumSystemVersion` in the project follows.
 
 The version is `X.Y.Z` from Nerdbank.GitVersioning, or `APP_VERSION` when set. CI sets it, the same version the other
 stores get. See [versioning.md](./versioning.md).
@@ -89,6 +104,10 @@ stores get. See [versioning.md](./versioning.md).
 |---|---|---|
 | `main` | an unsigned universal `.app` zip, Dev channel | nowhere: the profile is for the Prod bundle id |
 | `release/vX.Y` | a signed `.pkg`, Prod channel | App Store Connect automatically, then App Review after an approval |
+
+On both branches the job also starts the app with `check-launch.sh`, needs no secret for it, and fails before anything is
+uploaded if the app quits. The runner is an Apple silicon Mac, so the Intel half runs under Rosetta, not on an Intel Mac.
+The run's `*-macos-launch` artifact has screenshots, because an app can also stay open without showing anything.
 
 The upload (`publish-mac-testflight`) and the review submission (`submit-mac-appstore`) use the iOS jobs' `testflight` and
 `appstore-production` environments and their App Store Connect key, so a repository that ships iOS needs only the macOS
@@ -126,6 +145,8 @@ These are all Uno Platform gaps. Each workaround links its issue, so it can go o
 | The bundle gets no version without NBGV's help | `SetMacOSBundleVersion` in `src/Directory.Build.targets` | [uno#24662](https://github.com/unoplatform/uno/issues/24662) |
 | Publishing a multi-targeted project needs only the desktop target, self-contained at restore | the script | [uno#24663](https://github.com/unoplatform/uno/issues/24663) |
 | The merge target is only imported while publishing, and breaks on spaces | the script | [uno#24665](https://github.com/unoplatform/uno/issues/24665) |
+| The bundle's executable can't start .NET 11: it doesn't tell the runtime where `System.Private.CoreLib.dll` is | `starter.m` | not reported yet |
+| An ad-hoc signed bundle doesn't start with the hardened runtime | `check-launch.sh` turns library validation off for its copy | [uno#24664](https://github.com/unoplatform/uno/issues/24664) |
 | A universal bundle can't load `ms-appx:///` images | the script links `Assets` into each architecture | [uno#24666](https://github.com/unoplatform/uno/issues/24666) |
 | No App Store signing or packaging in Uno's tooling | the script | [uno#24668](https://github.com/unoplatform/uno/issues/24668) |
 | The title bar follows the system appearance, not the app theme | `MacAppearance.cs` in Core, called by `ThemeManager` | [uno#24667](https://github.com/unoplatform/uno/issues/24667) |
