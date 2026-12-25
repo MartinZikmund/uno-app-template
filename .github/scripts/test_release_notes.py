@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -116,6 +118,20 @@ class GitTests(unittest.TestCase):
             rn._git("log")
 
         self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
+
+
+class ApiTests(unittest.TestCase):
+    def test_gives_up_before_the_job_times_out(self):
+        sdk = mock.MagicMock()
+        response = sdk.Anthropic.return_value.beta.messages.create.return_value
+        response.stop_reason = "end_turn"
+        response.content = [mock.Mock(type="text", text=json.dumps({}))]
+
+        with mock.patch.dict(sys.modules, {"anthropic": sdk}):
+            rn.ai_notes("App", "1.0.0", [], ["en-US"])
+
+        options = sdk.Anthropic.call_args.kwargs
+        self.assertLess(options["timeout"] * (options["max_retries"] + 1), 600)
 
 
 class PreviousTagTests(unittest.TestCase):
