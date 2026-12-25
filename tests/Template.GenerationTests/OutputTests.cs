@@ -234,6 +234,39 @@ public class OutputTests
     }
 
     [TestMethod]
+    public void SqliteOff_RemovesTheStorage()
+    {
+        var app = TemplateFixture.Generate("no-storage", "App1", "--sqlite", "false");
+
+        app.Exists("src/App1.Core/Services/Data").Should().BeFalse();
+        app.Exists("tests/App1.Core.Tests/Services/Data").Should().BeFalse();
+        app.Exists("docs/sqlite-storage.md").Should().BeFalse();
+        app.Read("docs/README.md").Should().NotContain("sqlite-storage.md");
+        app.Read("src/App1/App.xaml.cs").Should().NotContain("Services.Data").And.NotContain("IDataService").And.NotContain("IBackupService");
+    }
+
+    [TestMethod]
+    public void SqliteOn_AddsTheStorageAndKeepsItOutOfTvos()
+    {
+        var app = TemplateFixture.Generate("storage", "App1", "--platforms", "tvos", "--platforms", "desktop");
+
+        app.Exists("src/App1.Core/Services/Data/SqliteDataService.cs").Should().BeTrue();
+        app.Exists("tests/App1.Core.Tests/Services/Data/SqliteDataServiceTests.cs").Should().BeTrue();
+        app.Read("docs/README.md").Should().Contain("sqlite-storage.md");
+        app.Read("src/App1.Core/App1.Core.csproj").Should().Contain("<Compile Remove=\"Services/Data/**\" />");
+        app.Read("src/App1/App.xaml.cs").Should().MatchRegex(@"#if !__TVOS__\s+services\.AddSingleton<IDataService>");
+    }
+
+    [TestMethod]
+    public void SqliteWithoutTests_LeavesNoStorageTests()
+    {
+        var app = TemplateFixture.Generate("storage-no-tests", "App1", "--tests", "false");
+
+        app.Exists("src/App1.Core/Services/Data/SqliteDataService.cs").Should().BeTrue();
+        app.Exists("tests").Should().BeFalse();
+    }
+
+    [TestMethod]
     public void CzechOff_RemovesItFromTheIosLocalizationList()
     {
         var app = TemplateFixture.Generate("czech-plist", "App1", "--czech", "false");
@@ -338,7 +371,7 @@ public class OutputTests
 
         var project = app.Read("src/App1/App1.csproj");
         project.Should().NotContain("MtouchInterpreter").And.NotContain("docs/tvos.md");
-        app.Read("src/App1.Core/App1.Core.csproj").Should().NotContain("docs/tvos.md");
+        app.Read("src/App1.Core/App1.Core.csproj").Should().NotContain("docs/tvos.md").And.NotContain("IsTvOS)' == 'true'");
         app.Exists("docs/tvos.md").Should().BeFalse();
         app.Read(".github/workflows/ci.yml").Should().NotContain("net11.0-tvos");
     }
@@ -426,6 +459,8 @@ public class OutputTests
     [DataRow("tvos-bare", new[] { "--platforms", "tvos", "--worktree-identity", "false", "--dev-assets", "false", "--ci", "false", "--packaging", "false" })]
     [DataRow("nopackaging", new[] { "--packaging", "false" })]
     [DataRow("noci", new[] { "--ci", "false" })]
+    [DataRow("nosqlite", new[] { "--sqlite", "false" })]
+    [DataRow("notests", new[] { "--tests", "false" })]
     public void MarkdownLinks_ResolveInsideTheApp(string scenario, string[] options)
     {
         var app = TemplateFixture.Generate($"links-{scenario}", "App1", options);

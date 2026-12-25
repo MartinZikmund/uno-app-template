@@ -55,6 +55,18 @@ public class BuildTests
     }
 
     [TestMethod]
+    public void RatingOff_TheAppsOwnTestsStillPass()
+    {
+        // The storage tests fake IAppPreferences, which changes with the rating feature.
+        var app = TemplateFixture.Generate("b-tests-norating", "Contoso", "--platforms", "desktop", "--rating", "false");
+        GitInit(app);
+
+        var test = TemplateFixture.Run("dotnet", ["test", app.Path("tests/Contoso.Core.Tests/Contoso.Core.Tests.csproj")], app.Root);
+
+        test.Should().Contain("succeeded:").And.NotContain("failed: 1");
+    }
+
+    [TestMethod]
     public void AgentsAndAndroidOff_TheAppsOwnTestsStillPass()
     {
         // Tests that look for an optional file to find the root, or that get excluded with one platform's, show up here.
