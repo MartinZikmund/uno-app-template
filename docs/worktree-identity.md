@@ -235,7 +235,8 @@ Three rules that are cheap to honour now and expensive to retrofit:
    cancels the worktree suffix and every worktree installs over the same package. The package name
    belongs in `ApplicationId`, never in the tracked manifest. A Store `Publisher` is the exception:
    keep it in the tracked manifest, because the generator would turn `ApplicationPublisher` into
-   `O=CN=…`. See [versioning-migration.md](./versioning-migration.md).
+   `O=CN=…`. See the
+   [migration guide](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/versioning-migration.md).
 
 ## See also
 

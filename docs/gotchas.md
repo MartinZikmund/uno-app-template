@@ -28,18 +28,6 @@ Despite the name, it is not a minimum. Set it to 4 and every item is 4px tall, c
 inside. Leave it unset and let the item template decide the height. The same goes for `MinItemWidth` if
 you rely on content sizing. Source: [daily-plants#80](https://github.com/MartinZikmund/daily-plants/pull/80).
 
-## `WindowActivationState` is a different type per head
-
-On WinAppSDK it is `Microsoft.UI.Xaml.WindowActivationState`; on Uno heads it is
-`Windows.UI.Core.CoreWindowActivationState`. No single comparison compiles on both, and `#if` blocks
-in C# are a maintenance tax. Don't read the state: make the activation handler idempotent and run it on
-every activation. Source: [daily-plants#69](https://github.com/MartinZikmund/daily-plants/pull/69).
-
-```csharp
-// illustrative: cheap no-op when nothing changed, so no state check needed
-window.Activated += async (_, _) => await viewModel.RefreshIfDateChangedAsync();
-```
-
 ## Don't cache "today"
 
 A page that captures `DateTime.Today` once keeps it forever. Leave the app open past midnight and it
@@ -90,7 +78,5 @@ that live content isn't available, instead of showing a spinner forever. Source:
 ## Some Android failures only show in Release
 
 Debug builds on Android add the `INTERNET` permission for you (for the debugger), so a manifest that
-forgot it works fine until a Release build can't reach the network. Test network features in Release
-too. Declaring the permission in the template's manifest is tracked in
-[#102](https://github.com/MartinZikmund/uno-app-template/issues/102) /
-[#115](https://github.com/MartinZikmund/uno-app-template/pull/115); until that lands, add it yourself.
+forgot it works fine until a Release build can't reach the network. The app's `AndroidManifest.xml`
+declares it, but other permissions can hide the same way. Test features that need one in Release too.

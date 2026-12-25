@@ -69,6 +69,33 @@ string json = JsonSerializer.Serialize(model, AppTemplateJsonContext.Default.Exa
 ExampleModel? value = JsonSerializer.Deserialize(json, AppTemplateJsonContext.Default.ExampleModel);
 ```
 
+## One context per external API
+
+`AppTemplateJsonContext` is for the app's own models. When the app starts talking to an external API, give that API its
+own context next to its client code instead of adding its types here:
+
+- **Options stay separate.** An API that uses camelCase or snake_case needs a naming policy the app's own files
+  shouldn't inherit, and options apply to a whole context.
+- **Changes stay local.** When the API changes a field, nothing the app stores is affected.
+
+The names below are placeholders, the template ships no API client:
+
+```csharp
+using System.Text.Json.Serialization;
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(WeatherForecast))]
+[JsonSerializable(typeof(WeatherForecast[]))]
+public partial class WeatherJsonContext : JsonSerializerContext
+{
+}
+```
+
+If a client library asks for `JsonSerializerOptions`, pass `WeatherJsonContext.Default.Options`. Building new options and
+only adding the context as a resolver silently drops the naming policy.
+
 ## Preferences
 
 `Preferences.GetComplex` / `SetComplex` resolve types through `AppTemplateJsonContext`, plus

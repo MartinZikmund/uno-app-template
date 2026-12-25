@@ -45,4 +45,4 @@ description: Project layout, MVVM, DI, navigation, and localization conventions
 - In XAML: `{markup:Localize Key=MyKey}`. In code: inject `IStringLocalizer` (constructor) or use `Localizer.Instance["MyKey"]`.
 
 ## Cross-head gotchas
-- Before writing touch handling, list templates, activation/clock logic, or network features, skim [`docs/gotchas.md`](../../docs/gotchas.md) — behaviours that differ between WinUI, Skia, Android and WASM.
+- Before writing touch handling, list templates, date logic, or network features, skim [`docs/gotchas.md`](../../docs/gotchas.md) — behaviours that differ between WinUI, Skia, Android and WASM.
