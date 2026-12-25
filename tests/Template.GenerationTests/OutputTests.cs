@@ -338,7 +338,11 @@ public class OutputTests
         var app = TemplateFixture.Generate("mac-no-ios", "App1", "--platforms", "desktop");
 
         app.Exists("build/macos/package-app-store.sh").Should().BeTrue();
+        app.Read(".github/workflows/_build-macos.yml").Should().Contain("build/macos/check-launch.sh");
+        app.Read("build/macos/check-launch.sh").Should().Contain("src/App1/Platforms/Desktop/macOS/Entitlements.plist");
+        app.Exists("build/macos/starter.m").Should().BeTrue("the packaging script compiles it");
         app.Exists(".github/scripts/asc_op.py").Should().BeTrue("the macOS review submission runs it");
+        app.Exists(".github/scripts/test_asc_op.py").Should().BeTrue();
         app.Read(".github/workflows/release.yml").Should().Contain("submit-mac-appstore").And.NotContain("submit-appstore:");
         app.Read(".github/workflows/store-ops.yml").Should().Contain("- macappstore-pause").And.NotContain("- appstore-pause");
         app.Read("src/App1/App1.csproj").Should().Contain("UnoMacOSCustomInfoPlist");
@@ -354,6 +358,8 @@ public class OutputTests
         app.Exists("build/macos").Should().BeFalse();
         app.Exists(".github/workflows/_build-macos.yml").Should().BeFalse();
         app.Exists(".github/scripts/asc_op.py").Should().BeFalse();
+        app.Exists(".github/scripts/test_asc_op.py").Should().BeFalse("it tests a script the app doesn't have");
+        app.Exists("tests/App1.Core.Tests/Infrastructure/MacAppearanceTests.cs").Should().BeFalse();
         app.Exists("docs/mac-app-store.md").Should().BeFalse();
         app.Read(".github/workflows/release.yml").Should().NotContain("macos").And.NotContain("#if");
         app.Read("src/App1/App1.csproj").Should().NotContain("UnoMacOS");
