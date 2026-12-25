@@ -18,6 +18,9 @@ database file without a UI head.
 Replace `ExampleEntry`, its `ExampleEntries` table and the `*EntriesAsync` methods with your own
 model.
 
+To show entries in a list, keep the collection in a view model, not in the page. On Windows, a public
+`ObservableCollection` of records in a page doesn't compile. See [gotchas.md](./gotchas.md).
+
 ## Wiring
 
 Both services are singletons registered in `App.RegisterServices`. The database is `AppTemplate.db` in

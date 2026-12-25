@@ -28,6 +28,21 @@ Despite the name, it is not a minimum. Set it to 4 and every item is 4px tall, c
 inside. Leave it unset and let the item template decide the height. The same goes for `MinItemWidth` if
 you rely on content sizing. Source: [daily-plants#80](https://github.com/MartinZikmund/daily-plants/pull/80).
 
+## A public list of records in a page doesn't compile on Windows
+
+If a page or control has a public `ObservableCollection<T>`, `List<T>` or `IList<T>`, WinUI's XAML
+compiler generates setters for the properties of `T`, even when no XAML uses the list. The properties of
+a record are usually `init`, so the Windows build fails in `XamlTypeInfo.g.cs` with `CS8852`. A class
+with `init` properties fails too, and `required` properties fail with `CS9035`. The same code compiles
+for desktop.
+
+Keep the list in the view model. `ItemsSource="{x:Bind ViewModel.Entries}"` compiles, and so does
+`x:DataType` on the record. If the list has to be in the page or control, make it private or
+`IReadOnlyList<T>`. `{x:Bind}` accepts both.
+
+Source: [microsoft-ui-xaml#5315](https://github.com/microsoft/microsoft-ui-xaml/issues/5315). It is
+closed, but Windows App SDK 2.7.2 still has the problem.
+
 ## Don't cache "today"
 
 A page that captures `DateTime.Today` once keeps it forever. Leave the app open past midnight and it
