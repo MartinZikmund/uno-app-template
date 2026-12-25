@@ -110,14 +110,16 @@ public sealed class BackupService(IDataService dataService, IAppPreferences pref
 
     private static bool TryParseTheme(string name, [NotNullWhen(true)] out ElementTheme? theme)
     {
-        theme = Enum.TryParse(name, out ElementTheme parsed) && Enum.IsDefined(parsed) ? parsed : null;
+        // Enum.TryParse also takes numbers, so compare against the name.
+        theme = Enum.TryParse(name, out ElementTheme parsed) && parsed.ToString() == name ? parsed : null;
         return theme is not null;
     }
 
-    private static bool TryParseEntry(BackupEntry row, [NotNullWhen(true)] out ExampleEntry? entry)
+    private static bool TryParseEntry(BackupEntry? row, [NotNullWhen(true)] out ExampleEntry? entry)
     {
         entry = null;
-        if (!IsoDate.TryParse(row.Date, out DateOnly date)
+        if (row is null
+            || !IsoDate.TryParse(row.Date, out DateOnly date)
             || !ExampleEntryRules.IsValid(row.Title)
             || !IsoDate.TryParseTimestamp(row.CreatedAt, out DateTime createdAt))
         {
