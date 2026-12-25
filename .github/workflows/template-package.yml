@@ -98,7 +98,10 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-ChildItem artifacts/MZikmund.UnoApp.Cli.*.nupkg).BaseName -replace '^MZikmund\.UnoApp\.Cli\.', ''
-          dotnet tool install MZikmund.UnoApp.Cli --tool-path "$env:RUNNER_TEMP/tool" --add-source artifacts --version $version
+          $packages = Resolve-Path artifacts
+          Set-Location $env:RUNNER_TEMP   # the repository's nuget.config maps its sources, which rules out --add-source
+          dotnet tool install MZikmund.UnoApp.Cli --tool-path "$env:RUNNER_TEMP/tool" --add-source $packages --version $version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $app = Join-Path $env:RUNNER_TEMP 'SmokeApp'
           & "$env:RUNNER_TEMP/tool/mzuno-app" new SmokeApp -o $app --yes --platforms desktop --no-git
           if ($LASTEXITCODE -ne 0) { exit 1 }
