@@ -70,7 +70,14 @@ internal sealed class SharePlatform : ISharePlatform
 
         _pending = null;
         args.Request.Data.Properties.Title = content.Title;
-        args.Request.Data.SetText(content.Text);
+#if HAS_UNO
+        // Uno sends both the text and the link, so the address would arrive twice. On Windows the target picks one.
+        if (!content.TextRepeatsLink)
+#endif
+        {
+            args.Request.Data.SetText(content.Text);
+        }
+
         if (content.Link is not null)
         {
             args.Request.Data.SetWebLink(content.Link);

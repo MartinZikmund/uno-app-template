@@ -608,6 +608,7 @@
             "src/AppTemplate.Core/Services/ShareContent.cs",
             "src/AppTemplate.Core/Services/ShareResult.cs",
             "src/AppTemplate/Services/SharePlatform.cs",
+            "tests/AppTemplate.Core.Tests/Services/ShareContentTests.cs",
             "tests/AppTemplate.Core.Tests/Services/ShareServiceTests.cs"
           ]
         },

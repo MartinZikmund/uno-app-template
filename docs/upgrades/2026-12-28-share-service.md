@@ -7,7 +7,7 @@ platforms: []
 
 ## Why
 
-Three things about `IShareService` were wrong or missing:
+Four things about `IShareService` were wrong or missing:
 
 - **It didn't work in the Windows Release app.** The service declared the share sheet's COM interface itself, and trimming
   switches off what that needs. Every share threw `NotSupportedException`, and no share sheet opened. Debug builds aren't
@@ -16,6 +16,8 @@ Three things about `IShareService` were wrong or missing:
   copied to the clipboard where there is one, and the service returns `Opened`, `Copied` or `Failed`, so you can tell the
   user.
 - **It only took links.** `ShareTextAsync` shares plain text.
+- **A link was sent twice on Android, iOS and the web.** The service sets the address both as text and as a link. Windows
+  treats those as alternatives, but Uno sends both. Now the text is left out there when it's only the link's own address.
 
 The interface also moved to `AppTemplate.Core`, so view models there can use it and its decisions have tests.
 
@@ -39,7 +41,8 @@ If you already added text sharing or a clipboard fallback of your own, compare b
    - [`src/AppTemplate.Core/Services/ISharePlatform.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate.Core/Services/ISharePlatform.cs)
    - [`src/AppTemplate.Core/Services/ShareContent.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate.Core/Services/ShareContent.cs)
    - [`src/AppTemplate/Services/SharePlatform.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate/Services/SharePlatform.cs)
-   - [`tests/AppTemplate.Core.Tests/Services/ShareServiceTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Services/ShareServiceTests.cs),
+   - [`tests/AppTemplate.Core.Tests/Services/ShareServiceTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Services/ShareServiceTests.cs)
+     and [`ShareContentTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Services/ShareContentTests.cs),
      if you have the tests project
    - [`docs/sharing.md`](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/sharing.md), and its line in
      `docs/README.md`
@@ -96,6 +99,8 @@ If you already added text sharing or a clipboard fallback of your own, compare b
    // ...
    DataTransferManagerInterop.ShowShareUIForWindow(hwnd);
    ```
+
+   Where your code calls both `SetText` and `SetWebLink`, take over the `#if HAS_UNO` condition from `SharePlatform.cs`.
 
 ## Verify
 
