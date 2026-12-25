@@ -327,6 +327,8 @@ public class OutputTests
         var app = TemplateFixture.Generate("rating-nodeps", "App1", "--rating", "false", "--dialogs", "false", "--launcher", "false", "--file-logging", "false");
 
         app.Exists("src/App1/Services/Dialogs").Should().BeFalse();
+        app.Exists("src/App1.Core/Services/Dialogs").Should().BeFalse();
+        app.Exists("tests/App1.Core.Tests/Services/Dialogs").Should().BeFalse();
         app.Exists("src/App1/Services/LauncherService.cs").Should().BeFalse();
         app.Read("src/App1/Strings/en/Resources.resw").Should().NotContain("RateAppTitle").And.NotContain("name=\"Yes\"");
     }
