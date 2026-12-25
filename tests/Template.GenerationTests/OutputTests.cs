@@ -561,6 +561,24 @@ public class OutputTests
     }
 
     [TestMethod]
+    public void WebManifest_OpensTheAppAtTheRootAndInASubfolder()
+    {
+        var app = TemplateFixture.Generate("web-manifest", "App1", "--platforms", "wasm");
+        using var manifest = JsonDocument.Parse(app.Read("src/App1/Platforms/WebAssembly/manifest.webmanifest"));
+        var startUrl = manifest.RootElement.GetProperty("start_url").GetString()!;
+        var scope = manifest.RootElement.GetProperty("scope").GetString()!;
+
+        foreach (var site in new[] { "https://example.com/", "https://example.com/some-folder/" })
+        {
+            Uri manifestUrl = new($"{site}manifest.webmanifest");
+            new Uri(manifestUrl, startUrl).AbsoluteUri.Should().Be($"{site}index.html", "browsers know an installed app by this address, so an update with another one becomes a second app");
+            new Uri(manifestUrl, scope).AbsoluteUri.Should().Be(site);
+        }
+
+        manifest.RootElement.TryGetProperty("id", out _).Should().BeFalse("it ignores the folder, so apps in different folders of one domain would count as the same app");
+    }
+
+    [TestMethod]
     [DataRow("default", new string[0])]
     [DataRow("off", new[] { "--agents", "false", "--spec-kit", "false", "--worktree-identity", "false", "--dev-assets", "false", "--file-logging", "false", "--xaml-styler", "false", "--tests", "false", "--ci", "false", "--packaging", "false", "--community", "false" })]
     [DataRow("windows", new[] { "--platforms", "windows" })]
