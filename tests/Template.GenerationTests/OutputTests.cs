@@ -208,6 +208,7 @@ public class OutputTests
     [DataRow("rating", "src/App1/Services/Rating/AppRatingService.cs", "OfferUserRating", "src/App1/Services/Settings/AppPreferences.cs")]
     [DataRow("share", "src/App1/Services/ShareService.cs", "IShareService", "src/App1/App.xaml.cs")]
     [DataRow("display-request", "src/App1/Services/DisplayRequestManager.cs", "IDisplayRequestManager", "src/App1/App.xaml.cs")]
+    [DataRow("file-logging", "src/App1/Services/FolderLauncher.cs", "Serilog", "src/App1/App.xaml.cs")]
     [DataRow("czech", "src/App1/Strings/cs/Resources.resw", "\"cs\"", "src/App1/appsettings.json")]
     [DataRow("dev-assets", "src/DevAssets.targets", "DevAssets.targets", "src/Directory.Build.targets")]
     [DataRow("worktree-identity", "src/WorktreeIdentity.targets", "WorktreeName", "src/App1/WindowShell.xaml.cs")]
@@ -231,6 +232,36 @@ public class OutputTests
         {
             app.Read(textFile!).Should().NotContain(removedText);
         }
+    }
+
+    [TestMethod]
+    public void FileLoggingOff_LeavesNothingInSharedFiles()
+    {
+        var app = TemplateFixture.Generate("file-logging-leftovers", "App1", "--file-logging", "false");
+
+        app.Read("src/Directory.Build.props").Should().NotContain("LoggingSerilog");
+        app.Read("src/App1/App.xaml.cs").Should().NotContain("LaunchAsync").And.NotContain("LogFolder");
+        app.Read("src/App1/Views/SettingsView.xaml").Should().NotContain("OpenLogsFolder");
+        app.Read("src/App1.Core/ViewModels/SettingsViewModel.cs").Should().NotContain("LogsFolder");
+        foreach (var language in new[] { "en", "cs" })
+        {
+            app.Read($"src/App1/Strings/{language}/Resources.resw").Should()
+                .NotContain("OpenLogsFolder").And.NotContain("ErrorDialog").And.NotContain("name=\"Close\"");
+        }
+
+        app.Exists("src/App1/App.Logging.cs").Should().BeFalse();
+        app.Exists("src/App1.Core/Services/Logging").Should().BeFalse();
+        app.Exists("docs/logging.md").Should().BeFalse();
+        app.Read("docs/README.md").Should().NotContain("logging.md");
+    }
+
+    [TestMethod]
+    public void FileLoggingOn_KeepsDialogsEvenWhenTurnedOff()
+    {
+        var app = TemplateFixture.Generate("file-logging-deps", "App1", "--rating", "false", "--dialogs", "false");
+
+        app.Exists("src/App1/Services/Dialogs/DialogService.cs").Should().BeTrue();
+        app.Exists("src/App1/Services/Dialogs/ErrorDialogService.cs").Should().BeTrue();
     }
 
     [TestMethod]
@@ -268,7 +299,7 @@ public class OutputTests
     [TestMethod]
     public void RatingOff_DropsDialogsAndLauncherWhenTurnedOff()
     {
-        var app = TemplateFixture.Generate("rating-nodeps", "App1", "--rating", "false", "--dialogs", "false", "--launcher", "false");
+        var app = TemplateFixture.Generate("rating-nodeps", "App1", "--rating", "false", "--dialogs", "false", "--launcher", "false", "--file-logging", "false");
 
         app.Exists("src/App1/Services/Dialogs").Should().BeFalse();
         app.Exists("src/App1/Services/LauncherService.cs").Should().BeFalse();
@@ -417,7 +448,7 @@ public class OutputTests
 
     [TestMethod]
     [DataRow("default", new string[0])]
-    [DataRow("off", new[] { "--agents", "false", "--spec-kit", "false", "--worktree-identity", "false", "--dev-assets", "false", "--xaml-styler", "false", "--tests", "false", "--ci", "false", "--packaging", "false", "--community", "false" })]
+    [DataRow("off", new[] { "--agents", "false", "--spec-kit", "false", "--worktree-identity", "false", "--dev-assets", "false", "--file-logging", "false", "--xaml-styler", "false", "--tests", "false", "--ci", "false", "--packaging", "false", "--community", "false" })]
     [DataRow("windows", new[] { "--platforms", "windows" })]
     [DataRow("wasm", new[] { "--platforms", "wasm" })]
     [DataRow("desktop", new[] { "--platforms", "desktop" })]
