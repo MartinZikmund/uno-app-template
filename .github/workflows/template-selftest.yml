@@ -14,6 +14,10 @@ on:
       - "src/AppTemplate/Assets/Icons/**"
       - "src/AppTemplate/Assets/Splash/**"
       - "tests/Template.SelfTests/**"
+      - "tools/Wizard.Core/**"
+      - ".template.config/**"
+      - "template/overlay/**"
+      - "docs/upgrades/**"
       - "src/AppTemplate.Core/**"
       - "scripts/verify-dev-assets.ps1"
       - "src/Directory.Build.props"
@@ -35,6 +39,10 @@ on:
       - "src/AppTemplate/Assets/Icons/**"
       - "src/AppTemplate/Assets/Splash/**"
       - "tests/Template.SelfTests/**"
+      - "tools/Wizard.Core/**"
+      - ".template.config/**"
+      - "template/overlay/**"
+      - "docs/upgrades/**"
       - "src/AppTemplate.Core/**"
       - "scripts/verify-dev-assets.ps1"
       - "src/Directory.Build.props"
@@ -60,14 +68,14 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       # A CI checkout is a plain clone, so this covers the main-checkout side (I1-I3, kill switch).
       - name: Verify from the clone
@@ -89,14 +97,18 @@ jobs:
     timeout-minutes: 15
     steps:
       # Full history: the self-tests build AppTemplate.Core, and Nerdbank.GitVersioning needs it to compute the version.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
+
+      # Restoring AppTemplate.Core evaluates every TFM, so every head's workload has to be there.
+      - name: Restore workloads
+        run: dotnet workload restore src/AppTemplate.slnx
 
       - name: Unit tests
         shell: pwsh
@@ -108,16 +120,20 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
-      # Desktop head only: it needs no workload and renders the same icon and splash outputs as the Windows head.
+      # Restoring the project evaluates every TFM, so every head's workload has to be there.
+      - name: Restore workloads
+        run: dotnet workload restore src/AppTemplate.slnx
+
+      # Desktop head only: it renders the same icon and splash outputs as the Windows head.
       - name: Verify rendered assets
         shell: pwsh
         run: ./scripts/verify-dev-assets.ps1

@@ -16,6 +16,7 @@ The badge copies the in-app `DevChannelBadge` from the title bar: a gold (`#FFB9
 | Android launcher | lifted into the 66dp safe zone that every launcher mask keeps |
 | Android 12+ splash | bottom-centre of the logo, clear of the circle the system crops the splash to |
 | iOS home screen | lifted clear of the rounded corners |
+| tvOS home screen | lifted inside the parallax safe zone |
 | Splash on Windows, Desktop, WebAssembly, iOS | bottom-centre of the logo |
 
 At 16–24px the word is unreadable, but the gold bar still marks the build.
@@ -31,7 +32,10 @@ mistaken for a local build. The in-app title-bar badge (`DevChannelBadge`) follo
 through `AppEnvironment.IsCiBuild`, which the build sets whenever the icon's label is CI. Prod builds get no badge either way.
 
 The worktree name is deliberately **not** on the icon: at taskbar sizes it would be 1–3px tall. Worktrees show their name
-as text instead. See [worktree-identity.md](./worktree-identity.md).
+as text instead.
+<!--#if (worktreeIdentity)-->
+See [worktree-identity.md](./worktree-identity.md).
+<!--#endif-->
 
 ## How it works
 
@@ -81,6 +85,7 @@ With generation left on, a Dev-specific foreground gets badged too.
 
 A cosmetic badge never fails the build.
 
+<!--#if (false)-->
 ## Verifying
 
 ```powershell
@@ -103,6 +108,7 @@ change. Apps created from the template delete both; `src/DevAssets.*` keeps work
 | D6 | `GenerateDevAssets=false` renders exactly what Prod renders |
 | D7 | A CI build (`CI=true`) draws the blue CI badge |
 
+<!--#endif-->
 ## Limitations
 
 - **iOS is covered by unit tests only.** The iOS head can't be built on Windows. Resizetizer's Apple icon generator appears
@@ -115,5 +121,9 @@ change. Apps created from the template delete both; `src/DevAssets.*` keeps work
 ## See also
 
 - [versioning.md](./versioning.md): the Dev/Prod `AppChannel` model this hooks into.
+<!--#if (worktreeIdentity)-->
 - [worktree-identity.md](./worktree-identity.md): why the worktree name stays out of the icon.
+<!--#endif-->
+<!--#if (false)-->
 - [Design spec](./superpowers/specs/2026-09-22-dev-assets-design.md): the decisions and the spike behind them.
+<!--#endif-->

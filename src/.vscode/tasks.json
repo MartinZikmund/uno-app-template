@@ -1,6 +1,7 @@
 {
   "version": "2.0.0",
   "tasks": [
+    //#if (hasWasm)
     {
       "label": "build-wasm",
       "command": "dotnet",
@@ -9,7 +10,7 @@
         "build",
         "${workspaceFolder}/AppTemplate/AppTemplate.csproj",
         "/property:GenerateFullPaths=true",
-        "/property:TargetFramework=net10.0-browserwasm",
+        "/property:TargetFramework=net11.0-browserwasm",
         "/consoleloggerparameters:NoSummary"
       ],
       "problemMatcher": "$msCompile"
@@ -22,11 +23,13 @@
         "publish",
         "${workspaceFolder}/AppTemplate/AppTemplate.csproj",
         "/property:GenerateFullPaths=true",
-        "/property:TargetFramework=net10.0-browserwasm",
+        "/property:TargetFramework=net11.0-browserwasm",
         "/consoleloggerparameters:NoSummary"
       ],
       "problemMatcher": "$msCompile"
     },
+    //#endif
+    //#if (hasDesktop)
     {
       "label": "build-desktop",
       "command": "dotnet",
@@ -35,7 +38,7 @@
         "build",
         "${workspaceFolder}/AppTemplate/AppTemplate.csproj",
         "/property:GenerateFullPaths=true",
-        "/property:TargetFramework=net10.0-desktop",
+        "/property:TargetFramework=net11.0-desktop",
         "/consoleloggerparameters:NoSummary"
       ],
       "problemMatcher": "$msCompile"
@@ -48,10 +51,11 @@
         "publish",
         "${workspaceFolder}/AppTemplate/AppTemplate.csproj",
         "/property:GenerateFullPaths=true",
-        "/property:TargetFramework=net10.0-desktop",
+        "/property:TargetFramework=net11.0-desktop",
         "/consoleloggerparameters:NoSummary"
       ],
       "problemMatcher": "$msCompile"
     }
+    //#endif
   ]
 }

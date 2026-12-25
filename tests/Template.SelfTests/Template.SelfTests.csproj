@@ -7,15 +7,22 @@
   -->
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- UNOB0029 does not recognize MSTest.Sdk (MTP) test projects as test projects. -->
+    <UnoDisableUNOB0029Validation>true</UnoDisableUNOB0029Validation>
   </PropertyGroup>
 
   <!-- The worktree label on the About page (SettingsViewModel.WorktreeLabel). -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\AppTemplate.Core\AppTemplate.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The wizard's shared logic (tools/Wizard.Core). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\tools\Wizard.Core\Wizard.Core.csproj" />
   </ItemGroup>
 
   <!-- The Dev-asset composer is an MSBuild inline task (src/DevAssets.targets); compile the same source to test it. -->
@@ -25,9 +32,8 @@
 
   <!-- Versions match tests/AppTemplate.Core.Tests (tests live outside the CPM scope). -->
   <ItemGroup>
-    <PackageReference Include="FluentAssertions" Version="8.7.1" />
-    <!-- 18.9.x: the last MSBuild line that ships a net10.0 build (18.10 moved to net11.0). -->
-    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.9.6" />
+    <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
   </ItemGroup>
 
   <ItemGroup>
