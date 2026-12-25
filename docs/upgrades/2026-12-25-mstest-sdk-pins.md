@@ -28,8 +28,16 @@ Apps with the test project. Skip this if `tests/AppTemplate.Core.Tests/AppTempla
    <PackageReference Update="MSTest.TestFramework" Version="4.2.3" />
    ```
 
-2. In `global.json`, set `"MSTest.Sdk"` to `"4.5.3"` or later.
+2. In the same file, add this to the first `<PropertyGroup>`. Without it, the tests stop building on Linux, including in
+   CI, with `error MSB3024: Could not copy the file ... because the destination is a folder`. It works around
+   [unoplatform/uno#24443](https://github.com/unoplatform/uno/issues/24443):
+
+   ```xml
+   <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+   ```
+
+3. In `global.json`, set `"MSTest.Sdk"` to `"4.5.3"` or later.
 
 ## Verify
 
-`dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj` passes.
+`dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj` passes, locally and in CI.
