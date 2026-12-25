@@ -1,5 +1,6 @@
 #!/bin/bash
-# Starts the packaged app and fails if it quits within 30 seconds.
+# Starts the packaged app and fails if it quits within 30 seconds, or 2 minutes under Rosetta, which first has to translate
+# the whole runtime.
 #
 # An App Store signature only runs once the store has installed the app, so this signs a copy ad hoc. That needs no
 # certificate, and the copy still gets the hardened runtime and the app's own entitlements, the sandbox included.
@@ -10,7 +11,6 @@ set -euo pipefail
 
 APP=${1:?Usage: check-launch.sh <app bundle> [folder for screenshots]}
 SCREENSHOTS=${2:-}
-WAIT=30
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=$(mktemp -d)
@@ -44,10 +44,11 @@ JS
 }
 
 check() {
-  local arch=$1 log="$WORK/$1.log" code=0 pid
+  local arch=$1 log="$WORK/$1.log" code=0 limit=30 pid
+  [ "$arch" = "$(uname -m)" ] || limit=120
   arch "-$arch" "$EXECUTABLE" > "$log" 2>&1 &
   pid=$!
-  for ((second = 1; second <= WAIT; second++)); do
+  for ((second = 1; second <= limit; second++)); do
     sleep 1
     if ! kill -0 "$pid" 2>/dev/null; then
       wait "$pid" || code=$?
@@ -55,12 +56,13 @@ check() {
       tail -n 40 "$log"
       return 1
     fi
+    if [ -n "$SCREENSHOTS" ] && ((second % 30 == 0)); then
+      mkdir -p "$SCREENSHOTS"
+      screencapture -x "$SCREENSHOTS/$arch-$second-s.png" || echo "::warning::$arch: no screenshot"
+    fi
   done
-  echo "$arch: still running after $WAIT s, windows on screen: $(windows "$pid")"
-  if [ -n "$SCREENSHOTS" ]; then
-    mkdir -p "$SCREENSHOTS"
-    screencapture -x "$SCREENSHOTS/launch-$arch.png" || echo "::warning::$arch: no screenshot"
-  fi
+  echo "$arch: still running after $limit s, windows on screen: $(windows "$pid")"
+  tail -n 20 "$log"
   kill "$pid"
   wait "$pid" 2>/dev/null || true
 }
