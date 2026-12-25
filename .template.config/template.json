@@ -118,6 +118,19 @@
       "defaultValue": "your-org/your-repo",
       "replaces": "__opt_githubRepo__"
     },
+    "repositoryUrlSetting": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          { "type": "const", "value": "\"RepositoryUrl\": \"https://github.com/" },
+          { "type": "ref", "value": "githubRepo" },
+          { "type": "const", "value": "\"" }
+        ],
+        "separator": ""
+      },
+      "replaces": "\"RepositoryUrl\": \"https://github.com/MartinZikmund/uno-app-template\""
+    },
     "githubDiscussions": {
       "type": "generated",
       "generator": "join",
@@ -445,6 +458,7 @@
         {
           "condition": "(!hasAndroid)",
           "exclude": [
+            "docs/google-play-publishing.md",
             "src/AppTemplate/Platforms/Android/**",
             ".github/workflows/_build-android.yml",
             ".github/scripts/play_track_op.py"
@@ -453,6 +467,7 @@
         {
           "condition": "(!hasIos)",
           "exclude": [
+            "docs/app-store-publishing.md",
             "src/AppTemplate/Platforms/iOS/**",
             ".github/workflows/_build-ios.yml"
           ]
@@ -474,7 +489,8 @@
         {
           "condition": "(!hasIos && !hasTvos)",
           "exclude": [
-            ".github/actions/select-xcode/**"
+            ".github/actions/select-xcode/**",
+            "tests/AppTemplate.Core.Tests/Packaging/PrivacyManifestTests.cs"
           ]
         },
         {
@@ -635,7 +651,10 @@
             ".github/actions/prepare-wasm-assets/**",
             "wrangler.jsonc",
             "src/AppTemplate/Platforms/WebAssembly/wwwroot/_headers",
+            "docs/app-store-publishing.md",
             "docs/deployment.md",
+            "docs/google-play-publishing.md",
+            "docs/release-notes.md",
             "docs/release-pipeline.md",
             "docs/release-runbook.md",
             "tests/AppTemplate.Core.Tests/Packaging/StoreWorkflowTests.cs",

@@ -13,6 +13,9 @@
     <Nullable>enable</Nullable>
     <!-- UNOB0029 does not recognize MSTest.Sdk (MTP) test projects as test projects. -->
     <UnoDisableUNOB0029Validation>true</UnoDisableUNOB0029Validation>
+    <!-- Uno copies MSTest's translations into a folder named like the test executable, which breaks the build on Linux:
+         https://github.com/unoplatform/uno/issues/24443 -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <!-- The worktree label on the About page (SettingsViewModel.WorktreeLabel). -->
@@ -33,14 +36,7 @@
   <!-- Versions match tests/AppTemplate.Core.Tests (tests live outside the CPM scope). -->
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
-    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Update="Microsoft.Testing.Extensions.CodeCoverage" Version="18.7.0" />
-    <PackageReference Update="Microsoft.Testing.Extensions.TrxReport" Version="2.2.3" />
-    <PackageReference Update="MSTest.TestAdapter" Version="4.2.3" />
-    <PackageReference Update="MSTest.TestFramework" Version="4.2.3" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
   </ItemGroup>
 
 </Project>
