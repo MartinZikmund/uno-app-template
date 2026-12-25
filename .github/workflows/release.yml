@@ -83,6 +83,7 @@ jobs:
           fetch-depth: 0
       - name: Install the Anthropic SDK
         if: env.ANTHROPIC_API_KEY != ''
+        continue-on-error: true   # the script falls back to the commit list without it
         run: python3 -m pip install --break-system-packages anthropic
       - name: Write the release notes
         run: |
