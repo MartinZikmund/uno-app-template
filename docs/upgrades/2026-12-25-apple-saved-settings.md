@@ -56,6 +56,11 @@ shipped since, TestFlight included:
    Your app can then repair the data when that key exists, and remove the key when it's done. Anything saved since the Uno
    7 build may already be in the new form, so don't convert everything blindly.
 
+   Uno also saves `ApplicationLanguages.PrimaryLanguageOverride`, as `__Uno.PrimaryLanguageOverride`, and reads it before
+   your own settings. If your app sets it at every start, that build stored your fallback language there, which wins over
+   the old value: dates and numbers stay wrong for the whole first start after the fix. Before `MigrateSettings()`, remove
+   that key from the new place if the old place has your app's own language choice and the new place doesn't.
+
 2. In `src/AppTemplate/Platforms/iOS/Main.iOS.cs`, and in `src/AppTemplate/Platforms/tvOS/Main.tvOS.cs` if you have it:
 
    ```diff
