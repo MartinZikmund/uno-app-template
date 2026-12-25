@@ -115,6 +115,16 @@
     </ItemGroup>
     <!--#endif-->
 
+    <!--#if (rating)-->
+    <!--#if (hasAndroid)-->
+    <!-- Google Play's rating prompt. Uno's GooglePlay feature wraps the same API, but in Uno 7.0 it brings Play Core
+         1.10.3, which Play Console flags as incompatible: https://github.com/unoplatform/uno/issues/24948 -->
+    <ItemGroup Condition="'$(IsAndroid)' == 'true'">
+        <PackageReference Include="Xamarin.Google.Android.Play.Review" />
+    </ItemGroup>
+    <!--#endif-->
+    <!--#endif-->
+
     <ItemGroup>
         <ProjectReference Include="..\AppTemplate.Core\AppTemplate.Core.csproj" />
     </ItemGroup>

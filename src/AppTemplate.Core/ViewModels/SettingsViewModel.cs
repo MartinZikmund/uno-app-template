@@ -8,6 +8,9 @@ using AppTemplate.Services.Logging;
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using MZikmund.Toolkit.WinUI.Services;
+//#if (rating)
+using IAppRatingService = AppTemplate.Services.Rating.IAppRatingService; // The toolkit has one too.
+//#endif
 
 namespace AppTemplate.Core.ViewModels;
 
@@ -23,6 +26,9 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly ILogFolderProvider _logFolder;
     private readonly IErrorDialogService _errorDialog;
     //#endif
+    //#if (rating)
+    private readonly IAppRatingService _rating;
+    //#endif
     private bool _isInitializing;
 
     public SettingsViewModel(
@@ -36,6 +42,9 @@ public partial class SettingsViewModel : ViewModelBase
         ILogFolderProvider logFolder,
         IErrorDialogService errorDialog,
         //#endif
+        //#if (rating)
+        IAppRatingService rating,
+        //#endif
         RepositoryLinks repositoryLinks)
     {
         _localizer = localizer;
@@ -47,6 +56,9 @@ public partial class SettingsViewModel : ViewModelBase
         _folderLauncher = folderLauncher;
         _logFolder = logFolder;
         _errorDialog = errorDialog;
+        //#endif
+        //#if (rating)
+        _rating = rating;
         //#endif
         RepositoryLinks = repositoryLinks;
         PageTitle = _localizer["Settings"];
@@ -113,6 +125,13 @@ public partial class SettingsViewModel : ViewModelBase
                 _localizer["OpenLogsFolderFailed"]);
         }
     }
+
+    //#endif
+    //#if (rating)
+    public bool CanRateApp => _rating.HasReviewPage;
+
+    [RelayCommand]
+    private Task RateAppAsync() => _rating.OpenReviewPageAsync();
 
     //#endif
     public bool IsDebug =>

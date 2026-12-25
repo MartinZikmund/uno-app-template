@@ -186,14 +186,11 @@
     <value>Home</value>
   </data>
   <!--#if (rating)-->
-  <data name="RateAppTitle" xml:space="preserve">
-    <value>Enjoying the app?</value>
+  <data name="RateApp" xml:space="preserve">
+    <value>Rate this app</value>
   </data>
-  <data name="RateAppMessage" xml:space="preserve">
-    <value>If you enjoy using this app, would you mind taking a moment to rate it? Your feedback helps us improve!</value>
-  </data>
-  <data name="RateAppConfirm" xml:space="preserve">
-    <value>Rate the app</value>
+  <data name="RateAppDescription" xml:space="preserve">
+    <value>Write a review in the store</value>
   </data>
   <!--#endif-->
   <!--#if (fileLogging)-->

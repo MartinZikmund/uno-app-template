@@ -58,14 +58,14 @@ way the wizards do: a `&` or a quote in `--title` or `--publisher` produces file
 
 After `dotnet new install`, the template appears in **Create a new project**. Search for "Uno App" or filter by the
 "Uno Platform" tag. The options show up as a form on the "Additional information" page. It's a flat list, so it doesn't
-explain dependencies. Switching off **Dialog services** while **App rating prompt** is on just keeps the dialogs,
-because rating needs them.
+explain dependencies. Switching off **Dialog services** while **File logging** is on just keeps the dialogs,
+because the log's error dialog needs them.
 
 ## What depends on what
 
 | Feature | Also includes |
 |---|---|
-| App rating prompt | Dialog services, Launcher service |
+| File logging | Dialog services |
 | Spec Kit | Coding agent guidance |
 
 The wizards show this as you pick. Plain `dotnet new` applies the same rule without comment.

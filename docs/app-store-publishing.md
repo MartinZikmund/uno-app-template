@@ -226,7 +226,10 @@ The notes are what a reviewer reads first, and for an app aimed at families they
 covered:
 
 - **The parental gate**, in words, and **every** link out of the app it guards (videos, sharing). Don't list links the
-  app doesn't have: a leftover rating prompt that's never called isn't one.
+  app doesn't have.
+<!--#if (rating)-->
+  **Rate this app** in Settings is a link out too, once `AppStoreId` is [set](./app-rating.md).
+<!--#endif-->
 - **Any parent-chosen bypass** of the gate (Merry Countdown's opt-in "keep this corner unlocked", off by default), so
   the reviewer doesn't find it first.
 - **The in-app purchase path**: where it's offered, what it unlocks, where *Restore purchase* is, and the in-app name

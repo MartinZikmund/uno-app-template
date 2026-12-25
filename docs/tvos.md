@@ -44,10 +44,14 @@ The Dev badge stays inside the icon's parallax safe zone - see [dev-assets.md](.
 <!--#if (share)-->
 - **There is no share sheet.** `ShareService.ShareAsync` does nothing on tvOS.
 <!--#endif-->
-<!--#if (useLauncher)-->
+<!--#if (launcher)-->
 - **Opening links doesn't work yet.** `Launcher.LaunchUriAsync` returns `false` on tvOS
-  ([unoplatform/uno#24650](https://github.com/unoplatform/uno/issues/24650)), so `LauncherService` and
-  the rating prompt's store link do nothing.
+  ([unoplatform/uno#24650](https://github.com/unoplatform/uno/issues/24650)), so `LauncherService` does
+  nothing.
+<!--#endif-->
+<!--#if (rating)-->
+- **There's no rating.** StoreKit has no review prompt on tvOS, and links don't open, so the app shows
+  neither the prompt nor **Rate this app**. See [app-rating.md](./app-rating.md).
 <!--#endif-->
 - **Local storage is not durable.** Apple only guarantees small key-value storage, which is what
   `ApplicationData.Current.LocalSettings` uses. Files can be purged by the system, so keep anything
