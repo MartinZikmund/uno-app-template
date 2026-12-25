@@ -4,6 +4,7 @@ namespace AppTemplate.Core.Services.Data;
 
 public sealed class SqliteDataService : IDataService, IAsyncDisposable
 {
+    private readonly string _databasePath;
     private readonly SQLiteAsyncConnection _connection;
     private readonly IReadOnlyList<SchemaMigration> _migrations;
     private readonly SemaphoreSlim _initGate = new(1, 1);
@@ -26,6 +27,7 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
             Directory.CreateDirectory(directory);
         }
 
+        _databasePath = databasePath;
         _connection = new(databasePath);
         _migrations = migrations ?? SchemaMigrations.All;
     }
@@ -42,6 +44,7 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
         {
             if (!_initialized)
             {
+                await WaitForBrowserStorageAsync();
                 await MigrateAsync();
                 _initialized = true;
             }
@@ -49,6 +52,16 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
         finally
         {
             _initGate.Release();
+        }
+    }
+
+    // The browser loads saved files after startup. Opening the database earlier can lose it.
+    private async Task WaitForBrowserStorageAsync()
+    {
+        if (OperatingSystem.IsBrowser())
+        {
+            string folder = Path.GetDirectoryName(Path.GetFullPath(_databasePath))!;
+            await Windows.Storage.StorageFolder.GetFolderFromPathAsync(folder);
         }
     }
 
