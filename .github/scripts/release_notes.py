@@ -60,14 +60,15 @@ def parse(commit: Commit) -> Entry | None:
 
 
 def _user_facing(entries: list[Entry | None]) -> list[Entry]:
-    seen: set[str] = set()
+    seen: set[tuple[str, str | None, str, bool]] = set()
     result = []
     for entry in entries:
         if entry is None or not (entry.breaking or entry.type in ("feat", "fix", "perf")):
             continue
-        if entry.description.lower() in seen:
+        key = (entry.type, entry.scope, entry.description.lower(), entry.breaking)
+        if key in seen:
             continue
-        seen.add(entry.description.lower())
+        seen.add(key)
         result.append(entry)
     return result
 
@@ -95,7 +96,8 @@ def fallback_notes(entries: list[Entry | None]) -> str:
     ordered = [e for e in entries if e.type == "feat"] + [e for e in entries if e.type != "feat"]
     if not ordered:
         return NO_CHANGES_NOTE
-    return "\n".join(f"- {e.description[0].upper()}{e.description[1:]}" for e in ordered)
+    # The store text has no scopes, so the same description from two of them would read twice.
+    return "\n".join(dict.fromkeys(f"- {e.description[0].upper()}{e.description[1:]}" for e in ordered))
 
 
 def fit(text: str, limit: int) -> str:
