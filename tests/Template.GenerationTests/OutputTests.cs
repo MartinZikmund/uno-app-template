@@ -183,6 +183,7 @@ public class OutputTests
         csproj.Should().Contain("<ApplicationId>com.example.contosonotes2</ApplicationId>")
             .And.Contain("<ApplicationTitle>Contoso.Notes2</ApplicationTitle>");
         app.Read("src/MobileLabels.targets").Should().Contain(">Contoso<", "the iOS short name is the first seven characters");
+        app.Read("src/Contoso.Notes2/App.xaml.cs").Should().Contain("\"Contoso.Notes2.db\"", "web apps on one domain share their files");
     }
 
     [TestMethod]
