@@ -25,7 +25,12 @@ One page per topic. Keep it that way.
 ## Architecture
 
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
+- [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
+- [localization.md](./localization.md) — adding strings and languages, and reading them from XAML, view models and converters.
+<!--#if (displayRequest)-->
+- [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
+<!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
 
 ## Release

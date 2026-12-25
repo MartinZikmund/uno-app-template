@@ -249,6 +249,15 @@ public class OutputTests
     }
 
     [TestMethod]
+    public void DisplayRequestOff_DropsTheSerialDisposablePage()
+    {
+        var app = TemplateFixture.Generate("serial-disposable-page", "App1", "--display-request", "false");
+
+        app.Exists("docs/serial-disposable.md").Should().BeFalse();
+        app.Read("docs/README.md").Should().NotContain("serial-disposable");
+    }
+
+    [TestMethod]
     public void CzechOff_RemovesItFromTheIosLocalizationList()
     {
         var app = TemplateFixture.Generate("czech-plist", "App1", "--czech", "false");
