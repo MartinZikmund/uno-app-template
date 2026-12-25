@@ -57,6 +57,17 @@ public abstract partial class ViewBase<TViewModel> : Page, IViewBase
         return true;
     }
 
+    private void ShowInShell()
+    {
+        // A view in a nested frame must not replace the title of the page around it.
+        if (ViewModel is not null
+            && FindWindowShell(Frame?.XamlRoot?.Content) is { } windowShell
+            && ReferenceEquals(windowShell.RootFrame.Content, this))
+        {
+            windowShell.ViewModel.ShowPage(ViewModel);
+        }
+    }
+
     private static WindowShell? FindWindowShell(UIElement? windowRoot)
     {
         if (windowRoot is WindowShell shell)
@@ -79,6 +90,7 @@ public abstract partial class ViewBase<TViewModel> : Page, IViewBase
         if (_isNavigationDeferred)
         {
             ViewModel.OnNavigatedTo(_pendingParameter);
+            ShowInShell();
             _pendingParameter = null;
             _isNavigationDeferred = false;
         }
@@ -96,6 +108,7 @@ public abstract partial class ViewBase<TViewModel> : Page, IViewBase
         if (TryEnsureViewModel())
         {
             ViewModel!.OnNavigatedTo(e.Parameter);
+            ShowInShell();
         }
         else
         {
@@ -108,6 +121,11 @@ public abstract partial class ViewBase<TViewModel> : Page, IViewBase
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
-        ViewModel?.OnNavigatedFrom();
+
+        if (ViewModel is not null)
+        {
+            ViewModel.OnNavigatedFrom();
+            FindWindowShell(Frame?.XamlRoot?.Content)?.ViewModel.LeavePage(ViewModel);
+        }
     }
 }
