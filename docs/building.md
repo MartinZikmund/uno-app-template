@@ -92,6 +92,18 @@ canonical; this is a summary.
 
 <!--#endif-->
 <!--#endif-->
+<!--#if (hasDesktop)-->
+## Desktop: Debug and Release differ on Windows
+
+- **Console.** A Debug build is a console program, so its output shows in the terminal, or in a console window of its own.
+  Uno.Sdk turns a Release build into a windowed one (`OutputType` becomes `WinExe`), so users never see a console. Don't
+  set `WinExe` in the project file, or Debug loses its console too.
+- **Symbols.** A publish leaves out the native `.pdb` files of SkiaSharp and HarfBuzzSharp, which are 124 MB for `win-x64`.
+  `ExcludeNativeSymbolsFromPublish` in `src/Directory.Build.targets` does that. The app's own `.pdb` files stay, because
+  .NET takes the line numbers in a stack trace from them. To debug a crash inside Skia, take `libSkiaSharp.pdb` from the
+  `SkiaSharp.NativeAssets.Win32` package of the same version, under `runtimes/<rid>/native`.
+
+<!--#endif-->
 <!--#if (tests)-->
 ## Tests
 
