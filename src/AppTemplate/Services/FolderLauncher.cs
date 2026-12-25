@@ -25,6 +25,12 @@ public sealed class FolderLauncher(ILogger<FolderLauncher> logger) : IFolderLaun
     // Launcher.LaunchFolderPathAsync isn't implemented on Skia desktop; the OS shell is.
     private Task<bool> OpenExistingAsync(string path)
     {
+        // IsSupported already rules these out; the platform analyzer can't see that.
+        if (OperatingSystem.IsIOS() || OperatingSystem.IsTvOS())
+        {
+            return Task.FromResult(false);
+        }
+
         try
         {
             using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
