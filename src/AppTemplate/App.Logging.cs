@@ -35,7 +35,8 @@ public partial class App
         _fileLogger = CreateFileLogger(_logFolder);
         _bootstrapLogger = new SerilogLoggerFactory(_fileLogger).CreateLogger<App>();
 
-        _bootstrapLogger.LogInformation("Starting, logging to {LogFolder}", _logFolder);
+        // No path here: it often contains the user's account name, and this file gets shared.
+        _bootstrapLogger.LogInformation("Starting");
 
         RegisterGlobalExceptionHandlers();
     }

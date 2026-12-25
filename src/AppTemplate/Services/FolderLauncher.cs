@@ -14,7 +14,7 @@ public sealed class FolderLauncher(ILogger<FolderLauncher> logger) : IFolderLaun
 
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
         {
-            logger.LogWarning("Not opening a folder that does not exist: {Path}", path);
+            logger.LogWarning("Not opening a folder that does not exist");
             return Task.FromResult(false);
         }
 
@@ -32,7 +32,7 @@ public sealed class FolderLauncher(ILogger<FolderLauncher> logger) : IFolderLaun
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not open folder {Path}", path);
+            LogOpenFailure(ex);
             return Task.FromResult(false);
         }
     }
@@ -45,9 +45,13 @@ public sealed class FolderLauncher(ILogger<FolderLauncher> logger) : IFolderLaun
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not open folder {Path}", path);
+            LogOpenFailure(ex);
             return false;
         }
     }
 #endif
+
+    // The exception's message can quote the path, which names the user. Log its type only.
+    private void LogOpenFailure(Exception ex) =>
+        logger.LogError("Could not open the folder ({ExceptionType})", ex.GetType().Name);
 }

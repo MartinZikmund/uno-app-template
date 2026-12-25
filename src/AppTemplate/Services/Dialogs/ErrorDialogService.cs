@@ -41,7 +41,7 @@ public sealed class ErrorDialogService(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not show the error dialog for: {Message}", message);
+            logger.LogError(ex, "Could not show the error dialog");
         }
     }
 
