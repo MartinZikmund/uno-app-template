@@ -330,7 +330,7 @@ public class OutputTests
         app.Exists("src/App1.Core/Services/Dialogs").Should().BeFalse();
         app.Exists("tests/App1.Core.Tests/Services/Dialogs").Should().BeFalse();
         app.Exists("src/App1/Services/LauncherService.cs").Should().BeFalse();
-        app.Read("src/App1/Strings/en/Resources.resw").Should().NotContain("RateAppTitle").And.NotContain("name=\"Yes\"");
+        app.Read("src/App1/Strings/en/Resources.resw").Should().NotContain("RateAppTitle").And.NotContain("name=\"Cancel\"");
     }
 
     [TestMethod]
