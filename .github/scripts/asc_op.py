@@ -59,6 +59,11 @@ def platform() -> str:
     return os.environ.get("APPSTORE_PLATFORM", "").strip() or "IOS"
 
 
+def cancel_action() -> str:
+    """The store-ops.yml action that cancels this platform's review. The other one would cancel the other app."""
+    return "macappstore-cancel-review" if platform() == "MAC_OS" else "appstore-cancel-review"
+
+
 def token() -> str:
     key = env("APPSTORE_API_PRIVATE_KEY").replace("\\n", "\n")
     now = int(time.time())
@@ -151,7 +156,7 @@ def main() -> None:
             sys.exit(
                 "::error::App Store Connect already has a submission in flight: "
                 f"{names}. Apple allows only one. Wait for it, or deliberately cancel with "
-                "store-ops.yml (action: appstore-cancel-review) - cancelling developer-rejects "
+                f"store-ops.yml (action: {cancel_action()}) - cancelling developer-rejects "
                 "the submission and returns you to the back of the review queue."
             )
         print("::notice::No blocking App Store version. Safe to submit.")

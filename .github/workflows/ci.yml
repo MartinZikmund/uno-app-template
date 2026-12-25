@@ -36,7 +36,7 @@ jobs:
           version-code-offset: ${{ vars.VERSION_CODE_OFFSET }}
 
       #if (packaging)
-      - name: Release notes script tests
+      - name: Release script tests
         run: python3 -m unittest discover -s .github/scripts
       #endif
 

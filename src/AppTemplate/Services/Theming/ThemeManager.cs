@@ -19,6 +19,9 @@ public sealed class ThemeManager : IThemeManager
     public void SetTheme(ElementTheme theme)
     {
         GetRootElement().RequestedTheme = theme;
+        //#if (hasDesktop)
+        Core.Infrastructure.MacAppearance.Apply(theme);
+        //#endif
         UpdateTitleBarTheming();
     }
 
