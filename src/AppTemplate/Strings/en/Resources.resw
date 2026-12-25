@@ -206,9 +206,8 @@
   <data name="OpenLogsFolderDescription" xml:space="preserve">
     <value>Log files help diagnose problems. Attach them when you report a bug.</value>
   </data>
-  <data name="OpenLogsFolderFailedFormat" xml:space="preserve">
-    <value>The logs folder could not be opened. You can find it at:&#10;{0}</value>
-    <comment>{0} is the full path of the logs folder.</comment>
+  <data name="OpenLogsFolderFailed" xml:space="preserve">
+    <value>The logs folder could not be opened.</value>
   </data>
   <data name="ErrorDialogLogHintFormat" xml:space="preserve">
     <value>If this keeps happening, please report it and attach the log files from:&#10;{0}</value>

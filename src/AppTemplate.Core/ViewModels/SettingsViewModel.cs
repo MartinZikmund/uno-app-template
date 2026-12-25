@@ -110,7 +110,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             await _errorDialog.ShowAsync(
                 _localizer["OpenLogsFolder"],
-                _localizer["OpenLogsFolderFailedFormat", _logFolder.FolderPath]);
+                _localizer["OpenLogsFolderFailed"]);
         }
     }
 

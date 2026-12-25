@@ -95,7 +95,7 @@ replacing `AppTemplate` with your app's name.
    [SettingsView.xaml](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate/Views/SettingsView.xaml).
 
 8. Add these strings from each of the template's `Resources.resw` files to yours: `Close`, `OpenLogsFolder`,
-   `OpenLogsFolderDescription`, `OpenLogsFolderFailedFormat` and `ErrorDialogLogHintFormat`. Keep your own `Close` if
+   `OpenLogsFolderDescription`, `OpenLogsFolderFailed` and `ErrorDialogLogHintFormat`. Keep your own `Close` if
    you already have one. Translate the values for any other language your app ships.
 
 ## Verify
