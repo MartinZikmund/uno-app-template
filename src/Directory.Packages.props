@@ -5,6 +5,13 @@
     <PackageVersion Include="MZikmund.Toolkit.WinUI" Version="1.0.0-dev.71" />
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.3.1" />
+    <!-- Community Toolkit: CommunityToolkit.WinUI.* for the Windows head, CommunityToolkit.Uno.* for the others -->
+    <!--#if (hasWindows)-->
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="9.0.261223-preview1" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Converters" Version="9.0.261223-preview1" />
+    <!--#endif-->
+    <PackageVersion Include="CommunityToolkit.Uno.Controls.SettingsControls" Version="9.0.261223-preview1" />
+    <PackageVersion Include="CommunityToolkit.Uno.Converters" Version="9.0.261223-preview1" />
     <!--#if (sqlite)-->
     <!-- SQLite -->
     <PackageVersion Include="sqlite-net-e" Version="1.11.285" />
