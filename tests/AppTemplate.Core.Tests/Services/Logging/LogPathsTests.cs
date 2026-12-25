@@ -38,6 +38,25 @@ public class LogPathsTests
     }
 
     [TestMethod]
+    [DataRow(true, false, "temp")]
+    [DataRow(false, true, "cache")]
+    [DataRow(false, false, "local")]
+    public void ChooseAppDataPath_PicksAFolderTheHeadCanUse(bool isBrowser, bool isTvOS, string expected)
+    {
+        List<string> asked = [];
+        string Folder(string name)
+        {
+            asked.Add(name);
+            return name;
+        }
+
+        var path = LogPaths.ChooseAppDataPath(isBrowser, isTvOS, () => Folder("local"), () => Folder("cache"), () => Folder("temp"));
+
+        path.Should().Be(expected);
+        asked.Should().Equal(expected);
+    }
+
+    [TestMethod]
     public void FileSizeLimit_KeepsTotalLogSizeBounded()
     {
         (LogPaths.FileSizeLimitBytes * LogPaths.RetainedFileCountLimit)
