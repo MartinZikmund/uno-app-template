@@ -55,8 +55,9 @@ The Dev badge stays inside the icon's parallax safe zone - see [dev-assets.md](.
 <!--#if (sqlite)-->
 - **SQLite isn't referenced.** `SourceGear.sqlite3` ships no tvOS binaries, and Apple's system SQLite
   lacks `sqlite3_enable_load_extension`, which SQLitePCLRaw binds to. So both csproj files leave
-  `sqlite-net-e` and `SourceGear.sqlite3` out on this head, and shared code using them must be
-  excluded from it or given another provider.
+  `sqlite-net-e` and `SourceGear.sqlite3` out on this head, and `AppTemplate.Core.csproj` leaves
+  `Services/Data` out too. The [storage services](./sqlite-storage.md) aren't registered, so wrap your
+  own uses in `#if !__TVOS__` or give tvOS another provider.
 <!--#endif-->
 - **No OSLog logging provider.** `Uno.Extensions.Logging.OSLog` has no tvOS build, so the SDK leaves it
   out on this head.

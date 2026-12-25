@@ -155,8 +155,8 @@
     "sqlite": {
       "type": "parameter",
       "datatype": "bool",
-      "displayName": "SQLite packages",
-      "description": "sqlite-net and the SQLite native bundle.",
+      "displayName": "SQLite storage",
+      "description": "A sqlite-net data service with schema migrations and backup. Not available on tvOS.",
       "defaultValue": "true",
       "replaces": "__opt_sqlite__"
     },
@@ -534,6 +534,14 @@
             "wrangler.jsonc",
             "docs/deployment.md",
             "tests/AppTemplate.Core.Tests/Packaging/CloudflareWorkflowTests.cs"
+          ]
+        },
+        {
+          "condition": "(!sqlite)",
+          "exclude": [
+            "src/AppTemplate.Core/Services/Data/**",
+            "tests/AppTemplate.Core.Tests/Services/Data/**",
+            "docs/sqlite-storage.md"
           ]
         },
         {

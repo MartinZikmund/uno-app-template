@@ -1,6 +1,11 @@
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
 using AppTemplate.Core.Services;
+//#if (sqlite)
+#if !__TVOS__
+using AppTemplate.Core.Services.Data;
+#endif
+//#endif
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Models;
@@ -136,6 +141,13 @@ public partial class App : Application, IApplication
         services.AddSingleton<IDisplayRequestManager, DisplayRequestManager>();
         //#endif
         services.AddSingleton<IAppUpdater, Infrastructure.AppUpdater>();
+        //#if (sqlite)
+#if !__TVOS__
+        services.AddSingleton<IDataService>(_ => new SqliteDataService(
+            Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "app.db")));
+        services.AddSingleton<IBackupService, BackupService>();
+#endif
+        //#endif
         //#if (fileLogging)
         services.AddSingleton<ILogFolderProvider>(new LogFolderProvider(_logFolder));
         services.AddSingleton<IFolderLauncher, FolderLauncher>();

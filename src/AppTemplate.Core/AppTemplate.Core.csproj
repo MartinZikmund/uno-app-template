@@ -43,6 +43,11 @@
         <PackageReference Include="sqlite-net-e" />
         <PackageReference Include="SourceGear.sqlite3" />
     </ItemGroup>
+    <!--#if (hasTvos)-->
+    <ItemGroup Condition="'$(IsTvOS)' == 'true'">
+        <Compile Remove="Services/Data/**" />
+    </ItemGroup>
+    <!--#endif-->
     <!--#endif-->
 
 </Project>
