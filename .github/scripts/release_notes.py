@@ -117,7 +117,7 @@ def previous_tag(version: str, tags: list[str]) -> str | None:
 
 
 def _git(*args: str) -> str:
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", *args], check=True, capture_output=True, encoding="utf-8", errors="replace").stdout
 
 
 def commits_since(tag: str | None) -> list[Commit]:
