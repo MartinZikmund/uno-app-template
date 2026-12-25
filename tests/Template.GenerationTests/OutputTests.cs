@@ -350,7 +350,7 @@ public class OutputTests
         var app = TemplateFixture.Generate("mac-no-desktop", "App1", "--platforms", "windows");
 
         app.Exists("src/App1/Platforms/Desktop").Should().BeFalse();
-        app.Exists("src/App1/Infrastructure/MacAppearance.cs").Should().BeFalse();
+        app.Exists("src/App1.Core/Infrastructure/MacAppearance.cs").Should().BeFalse();
         app.Exists("build/macos").Should().BeFalse();
         app.Exists(".github/workflows/_build-macos.yml").Should().BeFalse();
         app.Exists(".github/scripts/asc_op.py").Should().BeFalse();
@@ -358,7 +358,7 @@ public class OutputTests
         app.Read(".github/workflows/release.yml").Should().NotContain("macos").And.NotContain("#if");
         app.Read("src/App1/App1.csproj").Should().NotContain("UnoMacOS");
         app.Read("src/Directory.Build.targets").Should().NotContain("SetMacOSBundleVersion");
-        app.Read("src/App1/WindowShell.xaml.cs").Should().NotContain("MacAppearance");
+        app.Read("src/App1/Services/Theming/ThemeManager.cs").Should().NotContain("MacAppearance");
     }
 
     [TestMethod]
