@@ -106,6 +106,27 @@ because SPA fallback returns the shell for anything not on disk, a *missing* ass
 A Worker custom domain requires the zone to be on Cloudflare DNS. Point the subdomain at the
 Worker under Workers & Pages → your Worker → Settings → Domains & Routes.
 
+## Hosting in a subfolder
+
+To publish somewhere like `https://<user>.github.io/<repository>/`, tell the build that the app isn't at the root
+of the domain:
+
+```bash
+dotnet publish src/AppTemplate/AppTemplate.csproj -c Release -f net11.0-browserwasm -p:WasmShellWebAppBasePath=./
+```
+
+The page, the service worker and its list of files to keep offline follow that setting. `manifest.webmanifest` doesn't,
+so its `start_url` and `scope` are relative to the file itself. That suits both the root and a subfolder.
+
+- **Don't change `start_url` once people have installed the app, and don't add an `id`.** Browsers recognise an installed
+  app by its `id`, or by the full `start_url` when there is none. A new address makes the next version a second app. An `id`
+  ignores the folder, so two apps in different folders of one domain would count as the same app.
+- **Folders don't separate the storage of several apps.** Apps on one domain can overwrite each other's settings and files,
+  and opening one deletes the offline copy of the others. Give each app its own domain or subdomain instead.
+- **`_headers` only matches at the root.** Cloudflare compares its rules with the full path, so in a subfolder write
+  `/some-folder/_framework/*` and `/some-folder/package_*`. GitHub Pages ignores the file.
+- **GitHub Pages from a branch** needs an empty `.nojekyll` file next to `index.html`, or `_framework/` isn't published.
+
 ## Related
 
 - [release-pipeline.md](./release-pipeline.md) — every workflow, environment and secret.
