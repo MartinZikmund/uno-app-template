@@ -140,16 +140,21 @@ Czech. Instead the build regenerates **each locale's** resource file with the su
 `Main.Android.cs` still reads `Label = "@string/ApplicationName"`, and translators keep editing the
 tracked files.
 
-Two details worth knowing if you touch `ApplyMobileLabelAndroid` in `src/MobileLabels.targets`:
+Details worth knowing if you touch `src/MobileLabels.targets`:
 
 - The generated content is always derived from the **pristine tracked source**, never from a
   previously generated copy. That is what makes it idempotent across incremental builds — appending
   to its own output would grow the label on every rebuild.
-- It writes over the copy the Android SDK has already staged into `obj/…/res/`, rather than swapping
+- **Prod builds go through it too**, with no suffix. The SDKs copy a resource only when it's newer than
+  the copy they have, so a Prod build after a Dev build in the same folder would keep the Dev name.
+- On Android it writes over the copy the SDK has already staged into `obj/…/res/`, rather than swapping
   the `@(AndroidResource)` item. Swapping the item **does not work**: the SDK fixes its resource list
   before `Directory.Build.targets` can influence it, so the build succeeds and ships the untagged
-  label. The iOS equivalent still swaps `@(BundleResource)` and is unverified — see the limitations
-  below.
+  label.
+- On iOS and tvOS it does swap `@(BundleResource)`, from the SDK's public `CollectBundleResourcesDependsOn`
+  hook. The tracked file has to leave the list: with two items for one path in the bundle, the SDK
+  drops both and only warns (`MT7156`).
+- The build fails if either SDK stops running these targets, so the wrong name can't ship unnoticed.
 
 ### WebAssembly
 
@@ -215,8 +220,6 @@ Get-AppxPackage dev.mzikmund.apptemplate.dev.wt* | Select-Object Name, PackageFa
 - **The Desktop head's manifest version stays `1.0.0.1`**, because `SetNbgvVersionForUnoWindows` is
   gated on `TargetPlatformIdentifier == 'windows'`. Pre-existing and unrelated, but the About card's
   version line is already wrong there, and the new worktree line sits right next to it.
-- **The iOS overlay is unverified on Windows.** It follows the Android overlay's shape, which is
-  verified; confirm it on a Mac before relying on it.
 
 ## If you add features later
 

@@ -62,10 +62,10 @@
 		<key>CFBundleName</key>
 		<string>App Template</string>
 
-		<!--
-		Adjust this to your application's encryption usage.
+		<!-- Export compliance: your statement to Apple about the app and every library in it. False means the only encryption
+		     is what the system provides, such as HTTPS. Anything else, like SQLCipher or libsodium, makes it wrong.
+		     https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations -->
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
-		-->
 	</dict>
 </plist>

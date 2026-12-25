@@ -101,8 +101,17 @@ Do these before the first upload; each one cost Merry Countdown a build.
   `UIApplicationSceneManifest` in `Info.plist`. The template declares one.
 - **Privacy manifest.** `PrivacyInfo.xcprivacy` must be a valid plist (`plutil -lint`), with the required-reason APIs
   inside `NSPrivacyAccessedAPITypes`. A library that collects data, such as the RevenueCat SDK, ships its own manifest.
-- **Export compliance.** If the app only uses the system's HTTPS, uncomment `ITSAppUsesNonExemptEncryption` = `false`
-  in `Info.plist`, so App Store Connect doesn't ask about encryption on every build.
+- **Export compliance.** `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist`, so App Store Connect doesn't ask about
+  encryption on every build. It's *your* statement to Apple about the app and every library in it, so check that it's true:
+  - `false` is right while the only encryption is what Apple's system provides, such as HTTPS through `HttpClient`.
+  - `false` is **wrong** once the app or a library brings its own, even a standard algorithm: SQLCipher, libsodium, OpenSSL or
+    BouncyCastle, for example. Set it to `true`, give App Store Connect the
+    [documents it asks for](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption),
+    and add the code you get back as `ITSEncryptionExportComplianceCode`.
+  - Not sure? Delete the key, and App Store Connect asks you on every upload.
+
+  Even exempt encryption can call for a yearly report to the U.S. government. Apple explains both in
+  [Complying with Encryption Export Regulations](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
 
 ## 5. First TestFlight build
 

@@ -9,6 +9,8 @@ on:
     paths:
       - "src/WorktreeIdentity.props"
       - "src/WorktreeIdentity.targets"
+      - "src/MobileLabels.targets"
+      - "src/AppTemplate/Platforms/**/Info.plist"
       - "src/DevAssets.targets"
       - "src/DevAssets.Task.cs"
       - "src/AppTemplate/Assets/Icons/**"
@@ -34,6 +36,8 @@ on:
     paths:
       - "src/WorktreeIdentity.props"
       - "src/WorktreeIdentity.targets"
+      - "src/MobileLabels.targets"
+      - "src/AppTemplate/Platforms/**/Info.plist"
       - "src/DevAssets.targets"
       - "src/DevAssets.Task.cs"
       - "src/AppTemplate/Assets/Icons/**"
