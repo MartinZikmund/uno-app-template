@@ -222,7 +222,7 @@ public class OutputTests
     [DataRow("launcher", null, null, null)]
     [DataRow("rating", "src/App1/Services/Rating/AppRatingService.cs", "OfferUserRating", "src/App1/Services/Settings/AppPreferences.cs")]
     [DataRow("share", "src/App1/Services/ShareService.cs", "IShareService", "src/App1/App.xaml.cs")]
-    [DataRow("display-request", "src/App1/Services/DisplayRequestManager.cs", "IDisplayRequestManager", "src/App1/App.xaml.cs")]
+    [DataRow("display-request", "src/App1.Core/Services/DisplayRequestManager.cs", "IDisplayRequestManager", "src/App1/App.xaml.cs")]
     [DataRow("file-logging", "src/App1/Services/FolderLauncher.cs", "Serilog", "src/App1/App.xaml.cs")]
     [DataRow("czech", "src/App1/Strings/cs/Resources.resw", "\"cs\"", "src/App1/appsettings.json")]
     [DataRow("dev-assets", "src/DevAssets.targets", "DevAssets.targets", "src/Directory.Build.targets")]
@@ -314,12 +314,13 @@ public class OutputTests
     }
 
     [TestMethod]
-    public void DisplayRequestOff_DropsTheSerialDisposablePage()
+    public void DisplayRequestOff_DropsItsPagesAndPlatformFiles()
     {
-        var app = TemplateFixture.Generate("serial-disposable-page", "App1", "--display-request", "false");
+        var app = TemplateFixture.Generate("display-request-files", "App1", "--display-request", "false");
 
-        app.Exists("docs/serial-disposable.md").Should().BeFalse();
-        app.Read("docs/README.md").Should().NotContain("serial-disposable");
+        app.AllFiles().Select(Path.GetFileNameWithoutExtension).Should().NotContain(
+            ["IDisplayRequestManager", "DisplayRequestManagerTests", "IDisplayWakeLock", "DisplayWakeLock", "keep-screen-on", "serial-disposable"]);
+        app.Read("docs/README.md").Should().NotContain("serial-disposable").And.NotContain("keep-screen-on");
     }
 
     [TestMethod]
