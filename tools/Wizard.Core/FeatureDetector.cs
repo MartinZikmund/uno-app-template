@@ -24,6 +24,7 @@ public static class FeatureDetector
         ("rating", "/Services/Rating/"),
         ("share", "/Services/ShareService.cs"),
         ("displayRequest", "/Services/DisplayRequestManager.cs"),
+        ("fileLogging", "/App.Logging.cs"),
         ("czech", "/Strings/cs/"),
         ("devAssets", "/DevAssets.targets"),
         ("worktreeIdentity", "/WorktreeIdentity.props"),

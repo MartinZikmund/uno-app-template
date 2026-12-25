@@ -5,7 +5,7 @@
       "title": "App services",
       "description": "Plumbing wired into dependency injection, ready to use.",
       "icon": "",
-      "features": [ "http", "sqlite", "dialogs", "launcher", "rating", "share", "displayRequest", "czech" ]
+      "features": [ "http", "sqlite", "dialogs", "launcher", "rating", "share", "displayRequest", "fileLogging", "czech" ]
     },
     {
       "id": "devExperience",
@@ -31,6 +31,7 @@
   ],
   "requires": {
     "rating": [ "dialogs", "launcher" ],
+    "fileLogging": [ "dialogs" ],
     "specKit": [ "agents" ]
   }
 }
