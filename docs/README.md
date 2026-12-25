@@ -30,6 +30,7 @@ One page per topic. Keep it that way.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
 - [serial-disposable.md](./serial-disposable.md) — swappable per-selection cleanup in ViewModels with `SerialDisposable`.
 - [json-per-api-contexts.md](./json-per-api-contexts.md) — giving every external API its own `JsonSerializerContext`.
+- [localization.md](./localization.md) — how `IStringLocalizer` and the static `Localizer` accessor are wired, and the tracked migration to the toolkit's `ILocalizer`.
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
 
 ## Release
