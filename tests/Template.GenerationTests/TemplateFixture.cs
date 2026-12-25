@@ -43,6 +43,25 @@ public static class TemplateFixture
         }
     }
 
+    /// <summary>Deletes the bin and obj folders of every generated app. Each takes about a gigabyte.</summary>
+    public static void DeleteBuildOutput(string root)
+    {
+        var output = Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories)
+            .Where(d => Path.GetFileName(d) is "bin" or "obj")
+            .ToList();
+        foreach (var directory in output.Where(Directory.Exists))
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // A build server can hold a file for a moment. The rest of the folder is gone.
+            }
+        }
+    }
+
     public static GeneratedApp Generate(string scenario, string name, params string[] options)
     {
         var output = Path.Combine(WorkRoot, scenario);
