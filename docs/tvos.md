@@ -67,6 +67,10 @@ Worktree and channel display names work as on iOS.
 See [worktree-identity.md](./worktree-identity.md).
 <!--#endif-->
 
+As on iOS, `Info.plist` declares `ITSAppUsesNonExemptEncryption` as `false`: the only encryption is what tvOS provides, such
+as HTTPS. That's wrong once the app or a library brings its own, such as libsodium. See
+[Apple's guide](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
+
 <!--#if (ci || packaging)-->
 ## CI
 

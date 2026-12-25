@@ -35,7 +35,9 @@
 		<key>NSHumanReadableCopyright</key>
 		<string>© Martin Zikmund</string>
 
-		<!-- Export compliance. HTTPS alone is exempt; set true if the app adds encryption of its own. -->
+		<!-- Export compliance: your statement to Apple about the app and every library in it. False means the only encryption
+		     is what the system provides, such as HTTPS. Anything else, like SQLCipher or libsodium, makes it wrong.
+		     https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations -->
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
 	</dict>

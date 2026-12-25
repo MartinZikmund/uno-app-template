@@ -27,7 +27,11 @@ shared (universal purchase).
    runtime needs. Apps with the HTTP client also get outgoing network connections. Add only what the app uses: App
    Review asks about each one. The file has the open and save panel entitlement commented out, for
    `FileOpenPicker` and `FileSavePicker`.
-3. **Check export compliance.** `ITSAppUsesNonExemptEncryption` is `false`, which is right for an app that only uses HTTPS.
+3. **Check export compliance.** `ITSAppUsesNonExemptEncryption` is `false`: your statement to Apple that the app and its
+   libraries only use the encryption macOS provides, such as HTTPS. It's **wrong** once anything brings its own, even a
+   standard algorithm, such as SQLCipher, libsodium, OpenSSL or BouncyCastle. Then set it to `true` and follow
+   [Apple's guide](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
+   Without the key, App Store Connect asks on every upload.
 4. **Keep the languages in step.** `CFBundleLocalizations` lists the folders in `Strings/`. A unit test fails when they
    drift.
 5. **Render the icon** whenever the app icon changes. It mirrors the project's `UnoIcon` layers on Apple's icon grid:
