@@ -153,7 +153,7 @@ public class OutputTests
 
         var appCode = app.Read("src/ContosoNotes/App.xaml.cs");
         appCode.Should().Contain("#if DEBUG").And.Contain("UseEnvironment(Environments.Development)");
-        app.Read("src/ContosoNotes/Services/ShareService.cs").Should().Contain("#if !HAS_UNO");
+        app.Read("src/ContosoNotes/Services/SharePlatform.cs").Should().Contain("#if HAS_UNO");
         app.Read("src/ContosoNotes/Infrastructure/AppEnvironment.cs").Should().Contain("#if APP_CHANNEL_DEV && APP_CI_BUILD");
     }
 
@@ -222,7 +222,7 @@ public class OutputTests
     [DataRow("dialogs", null, null, null)]
     [DataRow("launcher", null, null, null)]
     [DataRow("rating", "src/App1/Services/Rating/AppRatingService.cs", "OfferUserRating", "src/App1/Services/Settings/AppPreferences.cs")]
-    [DataRow("share", "src/App1/Services/ShareService.cs", "IShareService", "src/App1/App.xaml.cs")]
+    [DataRow("share", "src/App1.Core/Services/ShareService.cs", "IShareService", "src/App1/App.xaml.cs")]
     [DataRow("display-request", "src/App1.Core/Services/DisplayRequestManager.cs", "IDisplayRequestManager", "src/App1/App.xaml.cs")]
     [DataRow("file-logging", "src/App1/Services/FolderLauncher.cs", "Serilog", "src/App1/App.xaml.cs")]
     [DataRow("czech", "src/App1/Strings/cs/Resources.resw", "\"cs\"", "src/App1/appsettings.json")]
