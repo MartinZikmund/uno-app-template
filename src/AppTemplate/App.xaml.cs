@@ -154,6 +154,7 @@ public partial class App : Application, IApplication
         services.AddSingleton<IFolderLauncher, FolderLauncher>();
         //#endif
         //#if (rating)
+        services.AddScoped<IStoreReview, StoreReview>();
         services.AddScoped<IAppRatingService, AppRatingService>();
         //#endif
 
@@ -171,7 +172,7 @@ public partial class App : Application, IApplication
         services.AddScoped<IErrorDialogService, ErrorDialogService>();
         //#endif
         //#endif
-        //#if (useLauncher)
+        //#if (launcher)
         services.AddScoped<ILauncherService, LauncherService>();
         //#endif
         //#if (share)

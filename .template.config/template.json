@@ -180,7 +180,7 @@
       "type": "parameter",
       "datatype": "bool",
       "displayName": "App rating prompt",
-      "description": "Asks for a store review after a few launches. Includes dialogs and launcher.",
+      "description": "The store's own rating prompt after a few launches, and a \"Rate this app\" link in Settings.",
       "defaultValue": "true",
       "replaces": "__opt_rating__"
     },
@@ -297,8 +297,7 @@
       "replaces": "__opt_community__"
     },
 
-    "useDialogs": { "type": "computed", "value": "(dialogs || rating || fileLogging)" },
-    "useLauncher": { "type": "computed", "value": "(launcher || rating)" },
+    "useDialogs": { "type": "computed", "value": "(dialogs || fileLogging)" },
     "useAgents": { "type": "computed", "value": "(agents || specKit)" },
     "useXamlStyleCi": { "type": "computed", "value": "(ci && xamlStyler)" },
     "useAndroidInternetTest": { "type": "computed", "value": "(tests && hasAndroid && http)" },
@@ -469,6 +468,7 @@
           "exclude": [
             "docs/google-play-publishing.md",
             "src/AppTemplate/Platforms/Android/**",
+            "src/AppTemplate/Services/Rating/StoreReview.Android.cs",
             ".github/workflows/_build-android.yml",
             ".github/scripts/play_track_op.py"
           ]
@@ -572,7 +572,7 @@
           ]
         },
         {
-          "condition": "(!useLauncher)",
+          "condition": "(!launcher)",
           "exclude": [
             "src/AppTemplate/Services/ILauncherService.cs",
             "src/AppTemplate/Services/LauncherService.cs"
@@ -581,7 +581,10 @@
         {
           "condition": "(!rating)",
           "exclude": [
-            "src/AppTemplate/Services/Rating/**"
+            "src/AppTemplate/Services/Rating/**",
+            "src/AppTemplate.Core/Services/Rating/**",
+            "tests/AppTemplate.Core.Tests/Services/Rating/**",
+            "docs/app-rating.md"
           ]
         },
         {

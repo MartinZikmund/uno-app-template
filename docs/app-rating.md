@@ -1,0 +1,85 @@
+# App rating
+
+You want more ratings in the stores. The app has two ways to get them, and they aren't interchangeable:
+
+- **The store's own prompt.** The app asks once, ever, at a quiet moment. The store decides whether anything appears.
+- **Rate this app** in Settings. It opens the app's page in the store, so it always does something.
+
+## Set the store ids
+
+Both are in `src/AppTemplate/appsettings.json`:
+
+```json
+"AppConfig": {
+  "AppStoreId": "1234567890",
+  "MicrosoftStoreId": "9ABCDEFGH123"
+}
+```
+
+| Setting | Where to find it |
+|---|---|
+| `AppStoreId` | App Store Connect → your app → **App Information** → **Apple ID**. Digits only. |
+| `MicrosoftStoreId` | Partner Center → your app → **Product identity** → **Store ID**. 12 characters. |
+
+Google Play needs no id: the package name is enough. While an id is empty or isn't valid, **Rate this app** stays hidden
+on that platform. The prompt doesn't use the ids.
+
+## What each platform shows
+
+| Platform | Prompt | Rate this app |
+|---|---|---|
+| Windows (WinAppSDK) | Copies installed from the Microsoft Store | With `MicrosoftStoreId` |
+| Android | Copies installed from Google Play | Copies installed from Google Play |
+| iOS | Yes, but Apple shows nothing in TestFlight | With `AppStoreId` |
+| macOS (Desktop) | No | Copies from the Mac App Store, with `AppStoreId` |
+| Windows and Linux (Desktop), web, tvOS | No | No |
+
+The Desktop head has no prompt on the Mac App Store because Uno doesn't offer one there.
+
+On Android the prompt comes from Google's review library, which sends the rating to Google Play. Google explains
+[what that means for the Data safety form](https://developer.android.com/guide/playcore/in-app-review#data-safety).
+
+## When the app asks
+
+`AppRatingService` asks when all of this is true:
+
+- it's at least the fifth launch,
+- the app hasn't asked before, and the user hasn't opened the review page from Settings,
+- the store can show a prompt in this copy.
+
+The template can't know what counts as success in your app, so it uses a moment every app has: the user comes back to
+the main page from another page and stays there for two seconds. That's never during startup.
+
+**Replace it with a better moment**, such as a finished workout, an exported file or a completed list. Call the service
+there, and remove `AskForRatingOnReturnAsync` from `WindowShellViewModel`:
+
+```csharp
+await _rating.TryPromptForRatingAsync();
+```
+
+Call it as often as that moment comes. It does nothing until it's time, asks once, and never throws.
+
+## What the stores don't allow
+
+- **No dialog of your own first.** Apple
+  [disallows custom review prompts](https://developer.apple.com/app-store/review/guidelines/#5.6.1), and Google
+  [doesn't want any question](https://developer.android.com/guide/playcore/in-app-review#when-to-request) before its
+  card, not even "Do you like the app?".
+- **No button that calls the prompt.** The stores limit how often it appears (Apple: three times a year), so the button
+  would often do nothing. [Apple](https://developer.apple.com/documentation/storekit/requestreviewaction) and
+  [Google](https://developer.android.com/guide/playcore/in-app-review#quotas) both say to open the store page instead.
+- **No reading the answer.** Apple and Google don't tell the app whether the user rated, or whether they saw anything.
+
+## Testing it
+
+- **iOS**: a debug build always shows the prompt. TestFlight never does.
+- **Android**: install the app from an internal test track, with an account that hasn't reviewed it. A copy from your
+  computer isn't from Google Play, so it gets neither the prompt nor the link.
+- **Windows**: install the app from the Microsoft Store. A package you built or downloaded elsewhere is never asked.
+- **Clear preferences** in Settings (debug builds) resets the launch count and lets the app ask again.
+
+## Where it lives
+
+- `AppRatingService` (Core) decides when to ask. `StoreReviewPage` (Core) builds the links and rejects bad ids.
+- `StoreReview` (head) talks to the store. The Google Play part is in `StoreReview.Android.cs`.
+- The card is `RateAppCard` in `SettingsView.xaml`. Strings are in both `Resources.resw` files.

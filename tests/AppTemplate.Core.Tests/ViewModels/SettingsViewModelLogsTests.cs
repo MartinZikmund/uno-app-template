@@ -10,6 +10,9 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Localization;
 using Moq;
 using MZikmund.Toolkit.WinUI.Services;
+//#if (rating)
+using IAppRatingService = AppTemplate.Services.Rating.IAppRatingService;
+//#endif
 
 namespace AppTemplate.Core.Tests.ViewModels;
 
@@ -67,6 +70,9 @@ public class SettingsViewModelLogsTests
             _launcher.Object,
             new LogFolderProvider(LogFolder),
             _errorDialog.Object,
+            //#if (rating)
+            Mock.Of<IAppRatingService>(),
+            //#endif
             new RepositoryLinks(null));
     }
 }

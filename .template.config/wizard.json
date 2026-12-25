@@ -30,7 +30,6 @@
     }
   ],
   "requires": {
-    "rating": [ "dialogs", "launcher" ],
     "fileLogging": [ "dialogs" ],
     "specKit": [ "agents" ]
   }

@@ -1,7 +1,13 @@
 using System.Runtime.CompilerServices;
 using AppTemplate.Core.Tests.Fakes;
 using AppTemplate.Core.ViewModels;
+//#if (rating)
+using AppTemplate.Services.Rating;
+//#endif
 using AwesomeAssertions;
+//#if (rating)
+using Moq;
+//#endif
 
 namespace AppTemplate.Core.Tests.ViewModels;
 
@@ -17,7 +23,12 @@ public class WindowShellViewModelTests
 
     private readonly WindowShellViewModel _shell;
 
-    public WindowShellViewModelTests() => _shell = new(new FakeNavigationService(), _localizer);
+    public WindowShellViewModelTests() => _shell = new(
+        new FakeNavigationService(),
+        //#if (rating)
+        Mock.Of<IAppRatingService>(),
+        //#endif
+        _localizer);
 
     [TestMethod]
     public void WindowTitle_BeforeAnyPage_IsAppName()
