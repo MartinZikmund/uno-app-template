@@ -368,6 +368,18 @@ public class OutputTests
     }
 
     [TestMethod]
+    [DataRow("iOS")]
+    [DataRow("tvOS")]
+    public void AppleHeads_MigrateSettingsBeforeTheAppStarts(string platform)
+    {
+        var app = TemplateFixture.Generate($"settings-{platform}", "App1", "--platforms", platform.ToLowerInvariant());
+
+        // Creating App already reads a saved setting, so the move has to come before the host.
+        app.Read($"src/App1/Platforms/{platform}/Main.{platform}.cs").Should().MatchRegex(
+            @"(?s)ApplicationDataMigrator\.MigrateSettings\(\).*catch \(IOException\).*UnoPlatformHostBuilder\.Create\(\)");
+    }
+
+    [TestMethod]
     [DataRow("ios", true)]
     [DataRow("desktop", false)]
     public void PrBuildMatrix_CompilesIosOnlyWhenTheAppHasIt(string platforms, bool expected)
