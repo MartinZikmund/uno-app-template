@@ -38,7 +38,9 @@ replacing `AppTemplate` with your app's name.
    - [the Services/Logging folder](https://github.com/MartinZikmund/uno-app-template/tree/main/src/AppTemplate.Core/Services/Logging) in the Core project
 
    `ErrorDialogService` needs `IDialogService`. If your app has no dialog services, copy and register
-   [Services/Dialogs](https://github.com/MartinZikmund/uno-app-template/tree/main/src/AppTemplate/Services/Dialogs) too.
+   [Services/Dialogs](https://github.com/MartinZikmund/uno-app-template/tree/main/src/AppTemplate/Services/Dialogs) too,
+   and the folder of the same name
+   [in the Core project](https://github.com/MartinZikmund/uno-app-template/tree/main/src/AppTemplate.Core/Services/Dialogs).
 
 3. In `src/AppTemplate/App.xaml.cs`, add `using AppTemplate.Services.Logging;`, then start logging
    in the constructor:
