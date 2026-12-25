@@ -114,6 +114,19 @@ jobs:
             *) echo "::error::the bundle is not universal ($archs)"; exit 1 ;;
           esac
 
+      # A bundle can build, merge and sign cleanly and still quit at launch, which nothing above would notice.
+      # Needs no secret: it runs an ad-hoc signed copy, Apple silicon natively and Intel under Rosetta.
+      - name: Check that the app starts
+        run: bash build/macos/check-launch.sh "$(find "$PWD/artifacts/macos" -maxdepth 1 -name '*.app' | head -1)" "$RUNNER_TEMP/launch"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.artifact_name }}-launch
+          path: ${{ runner.temp }}/launch
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Stage
         run: |
           set -euo pipefail
