@@ -24,6 +24,21 @@ Use it when:
 - A test needs to inspect a view's resolved view model without knowing its concrete type at
   compile time.
 
+## Page title
+
+Set `PageTitle` in the view model, and change it whenever you like:
+
+```csharp
+PageTitle = _localizer["Settings"];
+```
+
+`ViewBase<TViewModel>` tells `WindowShellViewModel` which view model is shown, and the shell displays the result:
+
+- `Title` is the page's title, or empty if it has none. On Windows it's the subtitle in the title bar.
+- `WindowTitle` is `{page} - {app}`, or just the app name for a page without a title.
+
+A view in a nested frame doesn't change either of them.
+
 ## Adding a view
 
 XAML can't reference a generic base, so each view uses a non-generic intermediate base that closes

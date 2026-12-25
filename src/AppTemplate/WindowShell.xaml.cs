@@ -15,7 +15,6 @@ public sealed partial class WindowShell : Page, IWindowShell
     private readonly IServiceScope _windowScope;
     private readonly Window _associatedWindow;
     private bool _isWindowClosed;
-    private ViewModelBase? _currentPageViewModel;
 
     public WindowShell(IServiceProvider serviceProvider, Window associatedWindow)
     {
@@ -56,7 +55,7 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(WindowShellViewModel.Title))
+        if (e.PropertyName == nameof(WindowShellViewModel.WindowTitle))
         {
             UpdateWindowTitle();
         }
@@ -64,58 +63,22 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void UpdateWindowTitle()
     {
-        if (ViewModel.Title is not null && !_isWindowClosed)
+        if (!_isWindowClosed)
         {
             _associatedWindow.Title =
                 //#if (worktreeIdentity)
                 // Worktree builds carry their own package identity; showing the worktree here is what
                 // makes two simultaneously-running builds tellable apart in the taskbar and Alt-Tab.
-                AppEnvironment.WorktreeName is { Length: > 0 } worktree ? $"{ViewModel.Title} — {worktree}" :
+                AppEnvironment.WorktreeName is { Length: > 0 } worktree ? $"{ViewModel.WindowTitle} — {worktree}" :
                 //#endif
-                ViewModel.Title;
+                ViewModel.WindowTitle;
         }
     }
 
     private void InnerFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
-        // Unsubscribe from previous page's ViewModel
-        if (_currentPageViewModel is not null)
-        {
-            _currentPageViewModel.PropertyChanged -= PageViewModel_PropertyChanged;
-            _currentPageViewModel = null;
-        }
-
-        // Subscribe to new page's ViewModel for title updates
-        if (e.Content is FrameworkElement { DataContext: ViewModelBase pageViewModel })
-        {
-            _currentPageViewModel = pageViewModel;
-            _currentPageViewModel.PropertyChanged += PageViewModel_PropertyChanged;
-            UpdatePageTitle();
-        }
-        else
-        {
-            ViewModel.Title = ServiceProvider.GetRequiredService<IStringLocalizer>()["ApplicationName"];
-        }
-
         ViewModel.NotifyCanGoBackChanged();
         UpdateNavigationViewSelection();
-    }
-
-    private void PageViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ViewModelBase.PageTitle))
-        {
-            UpdatePageTitle();
-        }
-    }
-
-    private void UpdatePageTitle()
-    {
-        if (_currentPageViewModel is not null)
-        {
-            ViewModel.Title = _currentPageViewModel.PageTitle
-                ?? ServiceProvider.GetRequiredService<IStringLocalizer>()["ApplicationName"];
-        }
     }
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
@@ -124,11 +87,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         _associatedWindow.Closed -= OnWindowClosed;
         InnerFrame.Navigated -= InnerFrame_Navigated;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-        if (_currentPageViewModel is not null)
-        {
-            _currentPageViewModel.PropertyChanged -= PageViewModel_PropertyChanged;
-            _currentPageViewModel = null;
-        }
+        ViewModel.ShowPage(null);
     }
 
     // The Android theme asks for dark status bar icons, which vanish against the dark theme.

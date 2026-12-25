@@ -7,6 +7,6 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel(IStringLocalizer localizer)
     {
         _localizer = localizer;
-        PageTitle = _localizer["ApplicationName"];
+        PageTitle = _localizer["Home"];
     }
 }
