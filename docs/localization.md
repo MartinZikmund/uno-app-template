@@ -16,7 +16,7 @@ Inject `IStringLocalizer` wherever constructor injection works, as `MainViewMode
 public MainViewModel(IStringLocalizer localizer)
 {
     _localizer = localizer;
-    PageTitle = _localizer["ApplicationName"];
+    PageTitle = _localizer["Home"];
 }
 ```
 

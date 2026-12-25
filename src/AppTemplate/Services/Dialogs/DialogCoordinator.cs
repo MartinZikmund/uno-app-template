@@ -1,52 +1,36 @@
+using AppTemplate.Services.Theming;
+
 namespace AppTemplate.Services.Dialogs;
 
 public sealed class DialogCoordinator : IDialogCoordinator
 {
-    private readonly Queue<QueuedDialog> _dialogQueue = new();
-    private bool _isShowingDialog;
+    private readonly DialogQueue _queue = new();
+    private readonly IThemeManager _themeManager;
 
-    public async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
+    public DialogCoordinator(IThemeManager themeManager)
     {
-        var queuedDialog = new QueuedDialog(dialog);
-        _dialogQueue.Enqueue(queuedDialog);
-        await ProcessQueueAsync();
-        return await queuedDialog.CompletionSource.Task;
+        _themeManager = themeManager ?? throw new ArgumentNullException(nameof(themeManager));
     }
 
-    private async Task ProcessQueueAsync()
+    public Task<ContentDialogResult> ShowAsync(ContentDialog dialog) => _queue.ShowAsync(() => ShowInAppThemeAsync(dialog));
+
+    // Dialogs open outside the shell, so they don't get the theme picked in Settings by themselves.
+    private async Task<ContentDialogResult> ShowInAppThemeAsync(ContentDialog dialog)
     {
-        if (_isShowingDialog)
+        if (dialog.RequestedTheme != ElementTheme.Default)
         {
-            return;
+            return await dialog.ShowAsync();
         }
 
-        _isShowingDialog = true;
-        while (_dialogQueue.Count > 0)
+        dialog.RequestedTheme = _themeManager.CurrentTheme;
+        try
         {
-            var queued = _dialogQueue.Dequeue();
-            try
-            {
-                var result = await queued.Dialog.ShowAsync();
-                queued.CompletionSource.SetResult(result);
-            }
-            catch (Exception ex)
-            {
-                queued.CompletionSource.SetException(ex);
-            }
+            return await dialog.ShowAsync();
         }
-
-        _isShowingDialog = false;
-    }
-
-    private sealed class QueuedDialog
-    {
-        public QueuedDialog(ContentDialog dialog)
+        finally
         {
-            Dialog = dialog;
+            // The theme may be a different one if the same dialog is shown again.
+            dialog.RequestedTheme = ElementTheme.Default;
         }
-
-        public TaskCompletionSource<ContentDialogResult> CompletionSource { get; } = new();
-
-        public ContentDialog Dialog { get; }
     }
 }

@@ -557,13 +557,17 @@
         {
           "condition": "(!http)",
           "exclude": [
-            "src/AppTemplate/Services/Http/**"
+            "src/AppTemplate.Core/Services/Http/**",
+            "src/AppTemplate/Services/Http/**",
+            "tests/AppTemplate.Core.Tests/Services/Http/**"
           ]
         },
         {
           "condition": "(!useDialogs)",
           "exclude": [
-            "src/AppTemplate/Services/Dialogs/**"
+            "src/AppTemplate/Services/Dialogs/**",
+            "src/AppTemplate.Core/Services/Dialogs/**",
+            "tests/AppTemplate.Core.Tests/Services/Dialogs/**"
           ]
         },
         {
@@ -603,9 +607,14 @@
         {
           "condition": "(!displayRequest)",
           "exclude": [
+            "docs/keep-screen-on.md",
             "docs/serial-disposable.md",
-            "src/AppTemplate/Services/IDisplayRequestManager.cs",
-            "src/AppTemplate/Services/DisplayRequestManager.cs"
+            "src/AppTemplate.Core/Services/IDisplayRequestManager.cs",
+            "src/AppTemplate.Core/Services/DisplayRequestManager.cs",
+            "src/AppTemplate.Core/Services/IDisplayWakeLock.cs",
+            "src/AppTemplate/Services/DisplayWakeLock.cs",
+            "src/AppTemplate/Platforms/Desktop/DisplayWakeLock.cs",
+            "tests/AppTemplate.Core.Tests/Services/DisplayRequestManagerTests.cs"
           ]
         },
         {

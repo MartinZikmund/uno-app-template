@@ -1,3 +1,5 @@
+using AppTemplate.Services.Http;
+
 namespace AppTemplate.Services;
 
 internal class DebugHttpHandler : DelegatingHandler
@@ -18,21 +20,13 @@ internal class DebugHttpHandler : DelegatingHandler
 #if DEBUG
         if (!response.IsSuccessStatusCode)
         {
-            _logger.LogDebugMessage("Unsuccessful API Call");
-            if (request.RequestUri is not null)
+            try
             {
-                _logger.LogDebugMessage($"{request.RequestUri} ({request.Method})");
+                _logger.LogDebugMessage(HttpLogFormatter.DescribeFailure(request, response.StatusCode));
             }
-
-            foreach ((var key, var values) in request.Headers.ToDictionary(x => x.Key, x => string.Join(", ", x.Value)))
+            catch (Exception)
             {
-                _logger.LogDebugMessage($"{key}: {values}");
-            }
-
-            var content = request.Content is not null ? await request.Content.ReadAsStringAsync() : null;
-            if (!string.IsNullOrEmpty(content))
-            {
-                _logger.LogDebugMessage(content);
+                // A failed log entry must not fail the API call.
             }
 
             // Uncomment to automatically break when an API call fails while debugging
