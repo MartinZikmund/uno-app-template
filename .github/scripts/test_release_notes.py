@@ -60,6 +60,14 @@ class ChangelogTests(unittest.TestCase):
 
         self.assertEqual(rn.changelog("1.0.1", entries).count("Keep the order"), 1)
 
+    def test_the_same_description_in_another_scope_or_breaking_is_kept(self):
+        entries = [rn.parse(commit(s)) for s in ["fix(android): Correct login", "fix(ios)!: Correct login", "feat(android): Correct login"]]
+
+        text = rn.changelog("1.0.1", entries)
+
+        self.assertEqual(text.count("Correct login"), 3)
+        self.assertIn("### Breaking changes\n\n- **ios:** Correct login", text)
+
     def test_no_user_facing_changes_says_so(self):
         self.assertIn("No user-facing changes", rn.changelog("1.0.1", [rn.parse(commit("chore: Tidy"))]))
 
@@ -71,6 +79,11 @@ class StoreNotesTests(unittest.TestCase):
         notes = rn.fallback_notes(entries)
 
         self.assertEqual(notes, "- Add snow\n- Keep the door order")
+
+    def test_fallback_says_the_same_thing_once(self):
+        entries = [rn.parse(commit("fix(android): Correct login")), rn.parse(commit("fix(ios): Correct login"))]
+
+        self.assertEqual(rn.fallback_notes(entries), "- Correct login")
 
     def test_fallback_without_user_facing_changes_mentions_improvements(self):
         self.assertEqual(rn.fallback_notes([rn.parse(commit("chore: Tidy"))]), rn.NO_CHANGES_NOTE)
