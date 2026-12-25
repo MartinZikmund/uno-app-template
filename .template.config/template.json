@@ -568,6 +568,7 @@
         {
           "condition": "(!displayRequest)",
           "exclude": [
+            "docs/serial-disposable.md",
             "src/AppTemplate/Services/IDisplayRequestManager.cs",
             "src/AppTemplate/Services/DisplayRequestManager.cs"
           ]

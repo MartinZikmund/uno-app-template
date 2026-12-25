@@ -141,11 +141,10 @@ Uno.Sdk 7.0.0-dev.179). The same publish with none of the settings below is 405.
   (`0xc000027b` in `Microsoft.UI.Xaml.dll`). Reflection-based JSON is still off in
   a trimmed build, so serialize through source-generated metadata
   ([json-aot-serialization.md](./json-aot-serialization.md)).
-- **`TrimmerRoots.xml` keeps the `Microsoft.UI.Xaml.Markup` types.** With the copied toolkit (and
-  `TrimMode=partial`) the trimmer removed types WinUI needs for markup extensions, and the app died in
-  `InitializeComponent` with `Markup extension could not provide value` (`0xc000027b`). The real
-  CommunityToolkit packages kept them alive by accident. The descriptor costs 0.1 MB. Delete it, and its
-  `TrimmerRootDescriptor` item, when the packages are back, and check that the app still launches.
+- **`TrimmerRoots.xml` keeps the `Microsoft.UI.Xaml.Markup` types.** Without it, `TrimMode=partial` removes
+  types WinUI needs for markup extensions, and the app crashes at launch (`0xc000027b`,
+  `Markup extension could not provide value`). That still happens with the CommunityToolkit 9.0 packages. The
+  descriptor costs 0.1 MB. Before you delete it, check that a trimmed Release publish still launches.
 - **Drop the Skia prunes** once `MZikmund.Toolkit.WinUI` stops depending on `SkiaSharp.Views.WinUI`; an Uno
   change will not remove those natives.
 
