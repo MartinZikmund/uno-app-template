@@ -89,7 +89,17 @@ public class SqliteDataServiceTests
     }
 
     [TestMethod]
-    public async Task Constructor_MissingFolder_IsCreated()
+    public async Task Constructor_DoesNotTouchTheFileSystem()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "AppTemplate.Tests", Guid.NewGuid().ToString("N"));
+
+        await using SqliteDataService service = new(Path.Combine(folder, "nested.db"));
+
+        Directory.Exists(folder).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task InitializeAsync_MissingFolder_IsCreated()
     {
         string folder = Path.Combine(Path.GetTempPath(), "AppTemplate.Tests", Guid.NewGuid().ToString("N"));
         await using SqliteDataService service = new(Path.Combine(folder, "nested.db"));
