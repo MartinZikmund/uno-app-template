@@ -1,10 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using AppTemplate.Services.Settings;
+using Microsoft.Extensions.Logging;
 
 namespace AppTemplate.Core.Services.Data;
 
-public sealed class BackupService(IDataService dataService, IAppPreferences preferences) : IBackupService
+public sealed class BackupService(
+    IDataService dataService,
+    IAppPreferences preferences,
+    ILogger<BackupService> logger) : IBackupService
 {
     public async Task<string> ExportAsync()
     {
@@ -36,8 +40,9 @@ public sealed class BackupService(IDataService dataService, IAppPreferences pref
         {
             backup = JsonSerializer.Deserialize(json, BackupJsonContext.Default.BackupData);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            logger.LogWarning(ex, "Backup rejected: it isn't valid JSON");
             return new(BackupImportError.InvalidFormat);
         }
 
@@ -89,8 +94,9 @@ public sealed class BackupService(IDataService dataService, IAppPreferences pref
                 }
             });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            logger.LogError(ex, "Could not write the imported backup");
             ApplySettings(previousSettings);
             return new(BackupImportError.WriteFailed);
         }
