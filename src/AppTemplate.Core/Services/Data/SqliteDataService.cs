@@ -17,16 +17,10 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
     // Set on the flow running a transaction body, whose writes belong inside it.
     private readonly AsyncLocal<bool> _inTransaction = new();
 
-    /// <param name="databasePath">Database file; its folder is created if missing.</param>
+    /// <param name="databasePath">Database file; its folder is created on first use.</param>
     /// <param name="migrations">Schema history; defaults to <see cref="SchemaMigrations.All"/>.</param>
     public SqliteDataService(string databasePath, IReadOnlyList<SchemaMigration>? migrations = null)
     {
-        string? directory = Path.GetDirectoryName(databasePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
         _databasePath = databasePath;
         _connection = new(databasePath);
         _migrations = migrations ?? SchemaMigrations.All;
@@ -45,6 +39,7 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
             if (!_initialized)
             {
                 await WaitForBrowserStorageAsync();
+                CreateDatabaseFolder();
                 await MigrateAsync();
                 _initialized = true;
             }
@@ -55,13 +50,23 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
         }
     }
 
+    // Not in the constructor: on WebAssembly, creating a folder too early stops Uno from saving any files.
+    private void CreateDatabaseFolder()
+    {
+        string? directory = Path.GetDirectoryName(_databasePath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+    }
+
     // The browser loads saved files after startup. Opening the database earlier can lose it.
     private async Task WaitForBrowserStorageAsync()
     {
         if (OperatingSystem.IsBrowser())
         {
-            string folder = Path.GetDirectoryName(Path.GetFullPath(_databasePath))!;
-            await Windows.Storage.StorageFolder.GetFolderFromPathAsync(folder);
+            // Any StorageFolder lookup waits for the load, whether or not the item exists.
+            await Windows.Storage.ApplicationData.Current.LocalFolder.TryGetItemAsync(Path.GetFileName(_databasePath));
         }
     }
 
