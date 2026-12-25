@@ -12,6 +12,10 @@
             name, but $(ApplicationTitle) never reaches these two platforms - the labels are
             resource-driven - so without this the promise is false on mobile.
           - the worktree short tag, when this build came from a linked worktree.
+
+        Prod gets no suffix, but its files are regenerated too. The SDKs copy a resource only when
+        it's newer than the copy they already have, so skipping Prod would leave the name of an
+        earlier Dev build from the same folder in a store package.
     -->
     <PropertyGroup>
         <_MobileLabelSuffix Condition="'$(AppChannel)' == 'Dev'">Dev</_MobileLabelSuffix>
@@ -26,6 +30,12 @@
         <IosShortNameBase Condition="'$(IosShortNameBase)' == ''">AppTmpl</IosShortNameBase>
         <_IosShortName Condition="'$(AppChannel)' == 'Dev'">$(IosShortNameBase) Dev</_IosShortName>
         <_IosShortName Condition="'$(_WorktreeIdentityAllowed)' == 'true'">$(IosShortNameBase) [$(_WtShortTag)]</_IosShortName>
+
+        <!-- Regex replacements: $2 is the name in the tracked file, $1 and $3 are the text around it. -->
+        <_MobileLabelReplacement>$1$2$3</_MobileLabelReplacement>
+        <_MobileLabelReplacement Condition="'$(_MobileLabelSuffix)' != ''">$1$2 $(_MobileLabelSuffix)$3</_MobileLabelReplacement>
+        <_IosShortNameReplacement>$1$2$3</_IosShortNameReplacement>
+        <_IosShortNameReplacement Condition="'$(_IosShortName)' != ''">${1}$(_IosShortName)$3</_IosShortNameReplacement>
     </PropertyGroup>
 
     <!--
@@ -39,22 +49,23 @@
 
         Forward slashes throughout: Android heads build on Linux and macOS too.
     -->
-    <ItemGroup Condition="'$(MSBuildProjectName)' == 'AppTemplate' and '$(_MobileLabelSuffix)' != '' and '$(TargetPlatformIdentifier)' == 'android'">
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'AppTemplate' and '$(TargetPlatformIdentifier)' == 'android'">
         <_MobileLabelAndroidSrc Include="$(MSBuildProjectDirectory)/Platforms/Android/Resources/**/Strings.xml" />
     </ItemGroup>
 
     <Target Name="ApplyMobileLabelAndroid"
-            Condition="'$(MSBuildProjectName)' == 'AppTemplate' and '$(_MobileLabelSuffix)' != '' and '$(TargetPlatformIdentifier)' == 'android'"
+            Condition="'$(MSBuildProjectName)' == 'AppTemplate' and '$(TargetPlatformIdentifier)' == 'android'"
             Outputs="%(_MobileLabelAndroidSrc.RecursiveDir)"
             BeforeTargets="_CompileResources">
         <PropertyGroup>
             <!-- Batched, so %() is scalar here. Outside a batched target RecursiveDir is empty and
                  the resource lands in res/ instead of res/values/, which aapt2 rejects (APT2144). -->
             <_MobileLabelResDest>$(IntermediateOutputPath)res/%(_MobileLabelAndroidSrc.RecursiveDir)strings.xml</_MobileLabelResDest>
+            <_MobileLabelsApplied>true</_MobileLabelsApplied>
         </PropertyGroup>
 
         <WriteLinesToFile File="$(_MobileLabelResDest)"
-                          Lines="$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(_MobileLabelAndroidSrc.FullPath)')), '(&lt;string name=&quot;ApplicationName&quot;&gt;)([^&lt;]*)(&lt;/string&gt;)', '$1$2 $(_MobileLabelSuffix)$3'))"
+                          Lines="$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(_MobileLabelAndroidSrc.FullPath)')), '(&lt;string name=&quot;ApplicationName&quot;&gt;)([^&lt;]*)(&lt;/string&gt;)', '$(_MobileLabelReplacement)'))"
                           Overwrite="true"
                           WriteOnlyWhenDifferent="true" />
     </Target>
@@ -63,42 +74,44 @@
         iOS and tvOS. CFBundleDisplayName (home screen) keeps the localized name plus the full suffix;
         CFBundleName gets the short fixed form because of Apple's 16-character limit.
 
-        UNVERIFIED - this machine cannot build the iOS head. Note this swaps @(BundleResource)
-        items, which is the approach that turned out NOT to work for Android; the iOS bundle
-        pipeline runs later so it may well be fine here, but that is an assumption, not a result.
-        ContinueOnError keeps a mistake from blocking a local build. Verify on a Mac; if the label
-        comes out untagged, write over the staged copy the way ApplyMobileLabelAndroid does.
+        CollectBundleResourcesDependsOn is the SDK's public hook for changing @(BundleResource).
 
-        Forward slashes work on every host, and tvOS compiles on Windows too.
+        The tracked files must really leave the list. Two items for one path in the bundle make the
+        SDK drop BOTH with a mere warning (MT7156). Remove compares the item text, so it takes the
+        items themselves: a full path doesn't match the relative one the SDK holds.
     -->
     <PropertyGroup>
-        <_MobileLabelAppleFolder Condition="'$(TargetPlatformIdentifier)' == 'ios'">iOS</_MobileLabelAppleFolder>
-        <_MobileLabelAppleFolder Condition="'$(TargetPlatformIdentifier)' == 'tvos'">tvOS</_MobileLabelAppleFolder>
+        <_MobileLabelsForApple Condition="'$(MSBuildProjectName)' == 'AppTemplate' and ('$(TargetPlatformIdentifier)' == 'ios' or '$(TargetPlatformIdentifier)' == 'tvos')">true</_MobileLabelsForApple>
+        <CollectBundleResourcesDependsOn Condition="'$(_MobileLabelsForApple)' == 'true'">$(CollectBundleResourcesDependsOn);ApplyMobileLabelIos</CollectBundleResourcesDependsOn>
     </PropertyGroup>
 
-    <ItemGroup Condition="'$(MSBuildProjectName)' == 'AppTemplate' and '$(_MobileLabelSuffix)' != '' and '$(_MobileLabelAppleFolder)' != ''">
-        <_MobileLabelIosSrc Include="$(MSBuildProjectDirectory)/Platforms/$(_MobileLabelAppleFolder)/Resources/**/InfoPlist.strings" />
-    </ItemGroup>
-
-    <Target Name="ApplyMobileLabelIos"
-            Condition="'$(MSBuildProjectName)' == 'AppTemplate' and '$(_MobileLabelSuffix)' != '' and '$(_MobileLabelAppleFolder)' != ''"
-            Outputs="%(_MobileLabelIosSrc.RecursiveDir)"
-            BeforeTargets="_CompileAppManifest;CompileAppManifest;_CopyResourcesToBundle">
+    <Target Name="ApplyMobileLabelIos">
         <PropertyGroup>
-            <_MobileLabelIosSub>%(_MobileLabelIosSrc.RecursiveDir)</_MobileLabelIosSub>
-            <_MobileLabelIosDest>$(IntermediateOutputPath)wtres/$(_MobileLabelIosSub)InfoPlist.strings</_MobileLabelIosDest>
+            <_MobileLabelsApplied>true</_MobileLabelsApplied>
         </PropertyGroup>
 
-        <WriteLinesToFile File="$(_MobileLabelIosDest)"
-                          ContinueOnError="WarnAndContinue"
-                          Lines="$([System.Text.RegularExpressions.Regex]::Replace($([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(_MobileLabelIosSrc.FullPath)')), '(&quot;CFBundleDisplayName&quot;\s*=\s*&quot;)([^&quot;]*)(&quot;)', '$1$2 $(_MobileLabelSuffix)$3')), '(&quot;CFBundleName&quot;\s*=\s*&quot;)([^&quot;]*)(&quot;)', '$1$(_IosShortName)$3'))"
+        <ItemGroup>
+            <_MobileLabelIosSrc Include="@(BundleResource)" Condition="'%(Filename)%(Extension)' == 'InfoPlist.strings'" />
+        </ItemGroup>
+
+        <WriteLinesToFile Condition="'%(_MobileLabelIosSrc.Identity)' != ''"
+                          File="$(IntermediateOutputPath)wtres/%(_MobileLabelIosSrc.Link)"
+                          Lines="$([System.Text.RegularExpressions.Regex]::Replace($([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(_MobileLabelIosSrc.FullPath)')), '(&quot;CFBundleDisplayName&quot;\s*=\s*&quot;)([^&quot;]*)(&quot;)', '$(_MobileLabelReplacement)')), '(&quot;CFBundleName&quot;\s*=\s*&quot;)([^&quot;]*)(&quot;)', '$(_IosShortNameReplacement)'))"
                           Overwrite="true"
                           WriteOnlyWhenDifferent="true" />
 
         <ItemGroup>
-            <BundleResource Remove="%(_MobileLabelIosSrc.FullPath)" />
-            <BundleResource Include="$(_MobileLabelIosDest)" Link="$(_MobileLabelIosSub)InfoPlist.strings" />
+            <BundleResource Remove="@(_MobileLabelIosSrc)" />
+            <BundleResource Include="@(_MobileLabelIosSrc->'$(IntermediateOutputPath)wtres/%(Link)')" />
         </ItemGroup>
+    </Target>
+
+    <!-- Both hooks belong to the SDKs. If an update drops one, fail instead of shipping the wrong name. -->
+    <Target Name="AssertMobileLabelsApplied"
+            Condition="'$(_MobileLabelsForApple)' == 'true' or ('$(MSBuildProjectName)' == 'AppTemplate' and '$(TargetPlatformIdentifier)' == 'android')"
+            AfterTargets="Build">
+        <Error Condition="'$(_MobileLabelsApplied)' != 'true'"
+               Text="The app's display name was not set for this channel: the $(TargetPlatformIdentifier) SDK never ran the target that sets it. Find a new place for it in src/MobileLabels.targets." />
     </Target>
 
 </Project>

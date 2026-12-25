@@ -96,7 +96,7 @@ jobs:
             -p:ApplicationDisplayVersion=${{ inputs.version_simple }} \
             -p:ApplicationVersion=${{ inputs.version_simple }}
 
-      - name: Verify CFBundleVersion in the produced bundle
+      - name: Verify the produced bundle
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/stage"
@@ -118,6 +118,13 @@ jobs:
           echo "Info.plist: CFBundleVersion=$cv CFBundleShortVersionString=$sv"
           [ "$cv" = "${{ inputs.version_simple }}" ] || { echo "::error::CFBundleVersion is $cv, expected ${{ inputs.version_simple }}"; exit 1; }
           [ "$sv" = "${{ inputs.version_simple }}" ] || { echo "::error::CFBundleShortVersionString is $sv, expected ${{ inputs.version_simple }}"; exit 1; }
+          # The localized name is the one the home screen shows, and only Dev builds may end in "Dev".
+          for names in "$(dirname "$plist")"/*.lproj/InfoPlist.strings; do
+            name="$(plutil -extract CFBundleDisplayName raw "$names")" || { echo "::error::no CFBundleDisplayName in $names"; exit 1; }
+            echo "$names: $name"
+            [[ "$name" == *" Dev" ]] && found=Dev || found=Prod
+            [ "$found" = "${{ inputs.channel }}" ] || { echo "::error::'$name' is not a ${{ inputs.channel }} name. See src/MobileLabels.targets."; exit 1; }
+          done
 
       - uses: actions/upload-artifact@v7
         with:
