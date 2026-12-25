@@ -11,8 +11,8 @@ public sealed record SchemaMigration(int Version, Action<SQLiteConnection> Apply
 /// </summary>
 public static class SchemaMigrations
 {
-    public static IReadOnlyList<SchemaMigration> All { get; } =
-    [
+    public static IReadOnlyList<SchemaMigration> All { get; } = new List<SchemaMigration>
+    {
         new(1, c => c.Execute("""
             CREATE TABLE ExampleEntries (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -21,7 +21,7 @@ public static class SchemaMigrations
                 CreatedAt TEXT NOT NULL
             )
             """)),
-    ];
+    };
 
     public static int LatestVersion => All[^1].Version;
 }

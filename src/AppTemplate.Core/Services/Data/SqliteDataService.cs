@@ -140,7 +140,7 @@ public sealed class SqliteDataService : IDataService, IAsyncDisposable
 
         List<ExampleEntryEntity> rows = await _connection.QueryAsync<ExampleEntryEntity>(
             "SELECT * FROM ExampleEntries ORDER BY Date, Id");
-        return [.. rows.Select(ToModel)];
+        return rows.Select(ToModel).ToList();
     }
 
     public Task<int> SaveEntryAsync(ExampleEntry entry)
