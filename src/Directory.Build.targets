@@ -66,6 +66,16 @@
     </Target>
 
     <!--#endif-->
+    <!--#if (hasWindows)-->
+    <!-- Once the app is trimmed, WinUI can't call a class that implements one of its interfaces, such as a converter or
+         a markup extension, unless the class is partial. Level 1 warns about exactly those. Don't use WarningsAsErrors:
+         it also promotes the hidden notes about every IDisposable. See docs/windows-packaging.md. -->
+    <PropertyGroup Condition="'$(TargetPlatformIdentifier)' == 'windows'">
+        <CsWinRTAotWarningLevel Condition="'$(CsWinRTAotWarningLevel)' == ''">1</CsWinRTAotWarningLevel>
+        <MSBuildWarningsAsErrors>$(MSBuildWarningsAsErrors);CsWinRT1028</MSBuildWarningsAsErrors>
+    </PropertyGroup>
+
+    <!--#endif-->
     <!--#if (worktreeIdentity)-->
     <!-- Per-worktree app identity (applies the suffix + generates the in-app name).
          Must be a .targets import: the suffix layers on top of the ApplicationId the project

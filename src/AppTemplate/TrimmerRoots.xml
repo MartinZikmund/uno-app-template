@@ -3,4 +3,10 @@
     <namespace fullname="Microsoft.UI.Xaml.Markup" />
     <namespace fullname="ABI.Microsoft.UI.Xaml.Markup" />
   </assembly>
+
+  <!-- WinUI needs this to listen to an ObservableCollection. CsWinRT finds it by reflection, so the trimmer drops it:
+       {x:Bind} lists then crash the app and {Binding} ones stay empty. -->
+  <assembly fullname="WinRT.Runtime">
+    <type fullname="ABI.System.Collections.Specialized.INotifyCollectionChanged/Vftbl" />
+  </assembly>
 </linker>

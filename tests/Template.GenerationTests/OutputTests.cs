@@ -561,6 +561,22 @@ public class OutputTests
     }
 
     [TestMethod]
+    [DataRow("windows", true)]
+    [DataRow("desktop", false)]
+    public void TrimSafetySetup_FollowsTheWindowsHead(string platform, bool expected)
+    {
+        var app = TemplateFixture.Generate($"trim-safety-{platform}", "App1", "--platforms", platform);
+
+        app.Read("src/App1/App1.csproj").Contains("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>").Should().Be(expected);
+        app.Read("src/Directory.Build.targets").Contains("CsWinRT1028").Should().Be(expected);
+        if (expected)
+        {
+            // ObservableCollection lists crash the trimmed app without this root.
+            app.Read("src/App1/TrimmerRoots.xml").Should().Contain("INotifyCollectionChanged/Vftbl");
+        }
+    }
+
+    [TestMethod]
     public void WebManifest_OpensTheAppAtTheRootAndInASubfolder()
     {
         var app = TemplateFixture.Generate("web-manifest", "App1", "--platforms", "wasm");
