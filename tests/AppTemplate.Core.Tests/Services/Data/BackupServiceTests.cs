@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using AppTemplate.Core.Services.Data;
 using AwesomeAssertions;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 
 namespace AppTemplate.Core.Tests.Services.Data;
@@ -11,6 +12,7 @@ public class BackupServiceTests
     private TempDatabase _db = null!;
     private SqliteDataService _data = null!;
     private FakeAppPreferences _preferences = null!;
+    private RecordingLogger _logger = null!;
 
     [TestInitialize]
     public void Initialize()
@@ -18,6 +20,7 @@ public class BackupServiceTests
         _db = new();
         _data = new(_db.Path);
         _preferences = new() { Theme = ElementTheme.Light };
+        _logger = new();
     }
 
     [TestCleanup]
@@ -27,7 +30,7 @@ public class BackupServiceTests
         _db.Dispose();
     }
 
-    private BackupService CreateService(IDataService? data = null) => new(data ?? _data, _preferences);
+    private BackupService CreateService(IDataService? data = null) => new(data ?? _data, _preferences, _logger);
 
     private static ExampleEntry Entry(string title, int day = 1) => new()
     {
@@ -185,8 +188,22 @@ public class BackupServiceTests
         BackupImportResult result = await CreateService(failing).ImportAsync(json);
 
         result.Error.Should().Be(BackupImportError.WriteFailed);
+        _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error && e.Exception is IOException);
         (await _data.GetEntriesAsync()).Should().ContainSingle().Which.Title.Should().Be("existing");
         _preferences.Theme.Should().Be(ElementTheme.Dark);
+    }
+
+    private sealed class RecordingLogger : ILogger<BackupService>
+    {
+        public List<(LogLevel Level, Exception? Exception)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, exception));
     }
 
     /// <summary>Passes through to a real service, but can observe or sabotage saves.</summary>
