@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import release_notes as rn
 
@@ -117,6 +121,24 @@ class PreviousTagTests(unittest.TestCase):
 
     def test_none_for_the_first_release(self):
         self.assertIsNone(rn.previous_tag("0.1.4", []))
+
+
+class MainTests(unittest.TestCase):
+    def test_a_malformed_answer_falls_back_to_the_commit_list(self):
+        good = {"play": "a", "msstore": "b", "appstore": "c"}
+        answers = [[], {}, {"en-US": "text"}, {"en-US": {"play": "a"}}, {"en-US": good | {"play": 1}}, {"en-US": good | {"play": " "}}]
+        for answer in answers:
+            with (
+                self.subTest(answer=answer),
+                tempfile.TemporaryDirectory() as out,
+                mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "not-a-key"}),
+                mock.patch.object(rn, "_git", return_value=""),
+                mock.patch.object(rn, "ai_notes", return_value=answer),
+                mock.patch("sys.argv", ["release_notes.py", "--version", "1.0.0", "--out", out]),
+                mock.patch("builtins.print"),
+            ):
+                self.assertEqual(rn.main(), 0)
+                self.assertEqual((Path(out) / "store/en-US/play.txt").read_text(encoding="utf-8"), rn.NO_CHANGES_NOTE)
 
 
 if __name__ == "__main__":
