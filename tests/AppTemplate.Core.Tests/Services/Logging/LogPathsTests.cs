@@ -1,5 +1,5 @@
 using AppTemplate.Services.Logging;
-using FluentAssertions;
+using AwesomeAssertions;
 
 namespace AppTemplate.Core.Tests.Services.Logging;
 

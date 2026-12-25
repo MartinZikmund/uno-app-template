@@ -1,5 +1,18 @@
 version: 2
 updates:
+- package-ecosystem: github-actions
+  directories:
+    - "/"
+    - "/.github/actions/setup-dotnet-build"
+    - "/.github/actions/app-version"
+    #if (packaging)
+    - "/.github/actions/publish-once"
+    #endif
+  schedule:
+    interval: weekly
+    time: "01:00"
+  open-pull-requests-limit: 10
+
 - package-ecosystem: nuget
   directories:
     - "*"

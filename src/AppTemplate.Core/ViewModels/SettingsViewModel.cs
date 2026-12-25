@@ -1,7 +1,10 @@
 using AppTemplate.Core.Infrastructure;
+using AppTemplate.Core.Models;
+//#if (fileLogging)
 using AppTemplate.Services;
 using AppTemplate.Services.Dialogs;
 using AppTemplate.Services.Logging;
+//#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using MZikmund.Toolkit.WinUI.Services;
@@ -15,9 +18,11 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IThemeManager _themeManager;
     private readonly IPreferences _preferences;
     private readonly IApplication _application;
+    //#if (fileLogging)
     private readonly IFolderLauncher _folderLauncher;
     private readonly ILogFolderProvider _logFolder;
     private readonly IErrorDialogService _errorDialog;
+    //#endif
     private bool _isInitializing;
 
     public SettingsViewModel(
@@ -26,18 +31,24 @@ public partial class SettingsViewModel : ViewModelBase
         IThemeManager themeManager,
         IPreferences preferences,
         IApplication application,
+        //#if (fileLogging)
         IFolderLauncher folderLauncher,
         ILogFolderProvider logFolder,
-        IErrorDialogService errorDialog)
+        IErrorDialogService errorDialog,
+        //#endif
+        RepositoryLinks repositoryLinks)
     {
         _localizer = localizer;
         _appPreferences = appPreferences;
         _themeManager = themeManager;
         _preferences = preferences;
         _application = application;
+        //#if (fileLogging)
         _folderLauncher = folderLauncher;
         _logFolder = logFolder;
         _errorDialog = errorDialog;
+        //#endif
+        RepositoryLinks = repositoryLinks;
         PageTitle = _localizer["Settings"];
     }
 
@@ -71,8 +82,13 @@ public partial class SettingsViewModel : ViewModelBase
         _appPreferences.Theme = value;
     }
 
+    public RepositoryLinks RepositoryLinks { get; }
+
+    public bool HasRepositoryLinks => RepositoryLinks.IsAvailable;
+
     public string AppVersion => _application.AppVersion;
 
+    //#if (worktreeIdentity)
     /// <summary>
     /// Localized "Worktree: {name}" line shown under the version, or <see langword="null"/> when
     /// this build did not come from a git worktree. Composed here rather than in XAML because
@@ -83,6 +99,8 @@ public partial class SettingsViewModel : ViewModelBase
             ? _localizer["WorktreeFormat", worktree].Value
             : null;
 
+    //#endif
+    //#if (fileLogging)
     public bool CanOpenLogsFolder => _folderLauncher.IsSupported;
 
     [RelayCommand]
@@ -96,6 +114,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    //#endif
     public bool IsDebug =>
 #if DEBUG
         true;
