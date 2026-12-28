@@ -218,18 +218,24 @@ public class WizardViewModelTests
     }
 
     [TestMethod]
-    [DataRow("dotnet build \"C:\\Apps\\Contoso\\src\\Contoso\\Contoso.csproj\" -f net99.0-desktop")]
-    [DataRow(null)]
-    public async Task Create_SaysWhatToRunNext(string? buildCommand)
+    [DataRow("dotnet workload restore;dotnet build", "It may ask.")]
+    [DataRow("", null)]
+    public async Task Create_SaysWhatToRunNext(string commands, string? note)
     {
-        FakeApi api = new() { Info = new("1.0", @"C:\Apps", true), BuildCommand = buildCommand };
+        var nextCommands = commands.Split(';', StringSplitOptions.RemoveEmptyEntries);
+        FakeApi api = new()
+        {
+            Info = new("1.0", @"C:\Apps", true),
+            Response = new(true, "Created", @"C:\Apps\Contoso", nextCommands, note),
+        };
         WizardViewModel wizard = new(api);
         await wizard.LoadAsync();
         wizard.Name = "Contoso";
 
         await wizard.CreateCommand.ExecuteAsync(null);
 
-        wizard.NextSteps.Split('\n').Should().Equal(new[] { "cd \"C:\\Apps\\Contoso\"", buildCommand }.OfType<string>());
+        wizard.NextSteps.Split('\n').Should().Equal(["cd \"C:\\Apps\\Contoso\"", .. nextCommands]);
+        wizard.NextNote.Should().Be(note);
     }
 
     [TestMethod]
@@ -268,7 +274,7 @@ public class WizardViewModelTests
     {
         public WizardInfo Info { get; init; } = new("1.0", "", false);
 
-        public string? BuildCommand { get; init; }
+        public CreateResponse Response { get; init; } = new(true, "Created", @"C:\Apps\Contoso");
 
         public CreateRequest? Created { get; private set; }
 
@@ -279,7 +285,7 @@ public class WizardViewModelTests
         public Task<CreateResponse> CreateAsync(CreateRequest request)
         {
             Created = request;
-            return Task.FromResult(new CreateResponse(true, "Created", @"C:\Apps\Contoso", BuildCommand));
+            return Task.FromResult(Response);
         }
     }
 }

@@ -21,16 +21,50 @@ public class FirstBuildTests
     [DataRow("android;ios;tvos", "WINDOWS", "android")]
     [DataRow("ios;tvos", "WINDOWS", null)]
     [DataRow("windows10.0.26100", "OSX", null)]
-    public void PickFramework_TakesWhatTheComputerCanBuild(string platforms, string computer, string? expected)
+    public void For_BuildsWhatTheComputerCan(string platforms, string computer, string? expected)
     {
-        var frameworks = string.Join(";\n", platforms.Split(';').Select(platform => $"net99.0-{platform}"));
-        XDocument project = new(new XElement("Project", new XElement("PropertyGroup", new XElement("TargetFrameworks", $"\n{frameworks};\n"))));
+        var commands = Plan(platforms, computer).Commands;
 
-        FirstBuild.PickFramework(project, OSPlatform.Create(computer)).Should().Be(expected is null ? null : $"net99.0-{expected}");
+        if (expected is null)
+        {
+            commands.Should().BeEmpty();
+        }
+        else
+        {
+            commands[^1].Should().Be($"dotnet build \"App.csproj\" -f net99.0-{expected}");
+        }
+    }
+
+    // Without the workload of every platform the build ends in NETSDK1147, whichever one it's for.
+    // The web needs its own only when it's what gets built.
+    [TestMethod]
+    [DataRow("desktop;android", "restore \"App.slnx\"")]
+    [DataRow("desktop;ios", "restore \"App.slnx\"")]
+    [DataRow("desktop;tvos", "restore \"App.slnx\"")]
+    [DataRow("windows10.0.26100;desktop;browserwasm")]
+    [DataRow("browserwasm", "install wasm-tools")]
+    [DataRow("browserwasm;android", "restore \"App.slnx\"", "install wasm-tools")]
+    public void For_InstallsTheWorkloadsFirst(string platforms, params string[] workloads)
+    {
+        foreach (var computer in new[] { "WINDOWS", "OSX", "LINUX" })
+        {
+            var plan = Plan(platforms, computer);
+
+            plan.Commands.Take(plan.Commands.Count - 1).Should().Equal(workloads.Select(command => $"dotnet workload {command}"));
+            (plan.Note is not null).Should().Be(workloads.Length > 0, "installing them can take administrator rights");
+        }
     }
 
     [TestMethod]
-    public void New_EndsWithACommandThatRuns()
+    public void ReadFrameworks_TakesOnePerLine()
+    {
+        var project = XDocument.Parse("<Project><PropertyGroup><TargetFrameworks>\n  net99.0-ios;\n  net99.0-desktop;\n</TargetFrameworks></PropertyGroup></Project>");
+
+        FirstBuild.ReadFrameworks(project).Should().Equal("net99.0-ios", "net99.0-desktop");
+    }
+
+    [TestMethod]
+    public void New_EndsWithCommandsThatRun()
     {
         var app = Path.Combine(TemplateFixture.WorkRoot, "first build");
 
@@ -44,6 +78,12 @@ public class FirstBuildTests
         var framework = XDocument.Load(project).Descendants("TargetFrameworks").Single().Value
             .Split(';', StringSplitOptions.TrimEntries)
             .Single(value => value.EndsWith("-browserwasm", StringComparison.Ordinal));
-        output.TrimEnd().Should().EndWith($"Next: dotnet build \"{project}\" -f {framework}");
+        var solution = Path.Combine(app, "src", "ContosoNotes.slnx");
+        File.Exists(solution).Should().BeTrue();
+        output.ReplaceLineEndings("\n").Should().Contain(
+            $"\nNext:\n  dotnet workload restore \"{solution}\"\n  dotnet workload install wasm-tools\n  dotnet build \"{project}\" -f {framework}\n");
     }
+
+    private static FirstBuild Plan(string platforms, string computer) =>
+        FirstBuild.For([.. platforms.Split(';').Select(platform => $"net99.0-{platform}")], "App.slnx", "App.csproj", OSPlatform.Create(computer));
 }
