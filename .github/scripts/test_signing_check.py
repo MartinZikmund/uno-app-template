@@ -174,6 +174,19 @@ class SigningCheckTests(unittest.TestCase):
         certificate = dataclasses.replace(self.certificate, name="Apple Distribution: Example, Inc.")
         self.assertTrue(signing_check.signs_with(certificate, "Apple Distribution: Example%2C Inc.", "iOS"))
 
+    def test_a_plain_comma_or_semicolon_fails(self):
+        for value in ("Example, Inc.", "Example; Inc."):
+            with self.subTest(value=value):
+                certificate = dataclasses.replace(self.certificate, name=f"Apple Distribution: {value}")
+                with mock.patch.object(signing_check, "read_certificates", return_value=[certificate]):
+                    report = self.check(CODESIGN_KEY=certificate.name)
+                self.assert_one_error(report, "APPLE_CODESIGN_KEY", "%2C", "%3B", "Apple Distribution")
+                self.assertNotIn("Example", report.errors[0])
+
+                report = self.check(PROFILE_BASE64=self.profile(Name=value), PROFILE_NAME=value)
+                self.assert_one_error(report, "APPLE_PROVISIONING_PROFILE_NAME", "%2C", "%3B")
+                self.assertNotIn("Example", report.errors[0])
+
     def test_the_key_decides_between_two_certificates_in_the_profile(self):
         both = signing_check.find_identities(self.pem("other.crt") + self.pem("other.key") + self.pem("current.crt") + self.pem("current.key"), "P12")
         profile = self.profile(DeveloperCertificates=[certificate.der for certificate in both])
