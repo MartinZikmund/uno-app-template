@@ -142,6 +142,30 @@ public class UpgradeNoteTests
     }
 
     [TestMethod]
+    [DataRow(null)]
+    [DataRow("top")]
+    public void State_ToDotnetNewOptionArguments_KeepsTheShell(string? shell)
+    {
+        var state = WizardTestData.State();
+        if (shell is not null)
+        {
+            state = state with { Options = new Dictionary<string, string>(state.Options) { ["shell"] = shell } };
+        }
+
+        var arguments = state.ToDotnetNewOptionArguments(WizardTestData.RealManifest());
+
+        // Apps from before the choice existed have the default one.
+        if (shell is null)
+        {
+            arguments.Should().NotContain("--shell");
+        }
+        else
+        {
+            arguments.Should().ContainInOrder("--shell", shell);
+        }
+    }
+
+    [TestMethod]
     public void State_ToDotnetNewOptionArguments_SkipsOptionsFromAnotherVersion()
     {
         var state = WizardTestData.State() with { Options = new Dictionary<string, string> { ["retiredFeature"] = "True" } };

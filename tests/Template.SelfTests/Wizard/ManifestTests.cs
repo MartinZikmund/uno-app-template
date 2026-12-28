@@ -16,7 +16,18 @@ public class ManifestTests
         manifest.FindFeature("rating")!.CliName.Should().Be("rating");
         manifest.FindFeature("displayRequest")!.CliName.Should().Be("display-request");
         manifest.FindFeature("display-request")!.Id.Should().Be("displayRequest");
-        manifest.Parameters.Select(p => p.CliName).Should().BeEquivalentTo("title", "app-id", "publisher", "github-repo");
+        manifest.Parameters.Select(p => p.CliName).Should().BeEquivalentTo("title", "app-id", "publisher", "github-repo", "shell");
+    }
+
+    [TestMethod]
+    public void Parse_RealTemplateConfig_OffersTheShellsWithTheDefaultFirst()
+    {
+        var parameters = WizardTestData.RealManifest().Parameters;
+
+        var shell = parameters.Single(p => p.Id == "shell");
+        shell.Choices!.Select(choice => choice.Id).Should().StartWith(["left", "top"]);
+        shell.DefaultValue.Should().Be("left", "the wizards highlight the first choice");
+        parameters.Where(p => p.Id != "shell").Should().OnlyContain(p => p.Choices == null);
     }
 
     [TestMethod]
@@ -64,6 +75,14 @@ public class ManifestTests
             manifest.FindFeature(feature).Should().NotBeNull();
             requirements.Should().OnlyContain(requirement => manifest.FindFeature(requirement) != null);
         }
+    }
+
+    [TestMethod]
+    public void RealConfig_ShellIsInTheIdeDialogAndTheStateFile()
+    {
+        WizardTestData.ReadConfig("ide.host.json").Should().Contain("\"shell\"");
+        File.ReadAllText(Path.Combine(WizardTestData.RepoRoot, "template", "overlay", ".template-state.json"))
+            .Should().Contain("\"shell\": \"__opt_shell__\"");
     }
 
     [TestMethod]
