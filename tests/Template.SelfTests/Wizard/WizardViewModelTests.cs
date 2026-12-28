@@ -169,6 +169,31 @@ public class WizardViewModelTests
         wizard.Problems.Should().ContainSingle().Which.OpenCommand.Execute(null);
 
         wizard.SelectedStep.Kind.Should().Be(StepKind.Details);
+        wizard.RequestedDetail!.Id.Should().Be("appId", "that's the field to focus");
+
+        wizard.BackCommand.Execute(null);
+        wizard.RequestedDetail.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void TheOverview_NamesTheShorterListOfFeatures()
+    {
+        var wizard = Load();
+        var count = wizard.FeatureGroups.Sum(group => group.Features.Count);
+        Features(wizard).Should().Be($"All {count}");
+
+        Feature(wizard, "rating").IsOn = false;
+        Features(wizard).Should().Be($"{count - 1} of {count}. All except {Feature(wizard, "rating").Title}.");
+
+        wizard.Selection.SetFeatures(["tests"]);
+        Feature(wizard, "czech").IsOn = true;
+        Features(wizard).Should().Be($"2 of {count}. Only {Feature(wizard, "czech").Title}, {Feature(wizard, "tests").Title}.");
+
+        wizard.Selection.SetFeatures([]);
+        wizard.Name = "Contoso";
+        Features(wizard).Should().Be($"0 of {count}");
+
+        static string Features(WizardViewModel wizard) => wizard.Overview.Single(item => item.Title == "Features").Text;
     }
 
     [TestMethod]
