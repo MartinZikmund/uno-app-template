@@ -8,6 +8,7 @@ One page per topic. Keep it that way.
 <!--#if (devAssets)-->
 - [dev-assets.md](./dev-assets.md) — the Dev-channel icon and splash, badged at build time from your prod artwork.
 <!--#endif-->
+- [local-check.md](./local-check.md) — one command that checks formatting, tests and builds before a merge.
 <!--#if (specKit)-->
 - [spec-kit.md](./spec-kit.md) — the Spec Kit spec-driven development workflow (`/speckit-*` commands and the project constitution).
 <!--#endif-->

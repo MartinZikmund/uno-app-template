@@ -672,6 +672,7 @@
           "exclude": [
             ".config/dotnet-tools.json",
             "Settings.XamlStyler",
+            "build/format-xaml.ps1",
             "docs/xaml-styler.md"
           ]
         },
