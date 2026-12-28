@@ -85,12 +85,6 @@ internal static class TemplatePatcher
             List<SkippedFile> skipped = [];
             foreach (var (kind, path) in changes)
             {
-                // Gone from the app already, such as the former shell after switching to another one.
-                if (kind == 'D' && !File.Exists(Path.Combine(appRoot, path)))
-                {
-                    continue;
-                }
-
                 var patch = await repository.PatchForAsync(path, work);
                 string[] arguments = prefix.Length > 0
                     ? ["apply", "--3way", "--whitespace=nowarn", $"--directory={prefix}", patch]
@@ -127,6 +121,7 @@ internal static class TemplatePatcher
     private static string ReasonFor(char kind, bool existsInApp) => (kind, existsInApp) switch
     {
         ('D', true) => "the template removed it, but your copy has changed, so it was kept",
+        ('D', false) => "the template removed it, and your app no longer has it there",
         ('A', true) => "the template added it, but you already have a file with that name",
         ('M', false) => "the template changed it, but your app no longer has it",
         _ => "the change couldn't be applied, so compare it by hand",
