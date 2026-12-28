@@ -26,35 +26,38 @@ catch (CliException exception)
 
 static Command BuildNew()
 {
+    var manifest = Bundled.Manifest();
     Argument<string?> name = new("name") { Description = "Project name.", Arity = ArgumentArity.ZeroOrOne };
     Option<string?> output = new("--output", "-o") { Description = "Folder to create. Defaults to ./<name>." };
     Option<bool> yes = new("--yes", "-y") { Description = "Don't ask anything: take the defaults plus whatever was passed." };
     Option<string[]> platforms = new("--platforms") { Description = "Platforms to include. Defaults to all.", AllowMultipleArgumentsPerToken = true };
     Option<string[]> with = new("--with") { Description = "Features to switch on.", AllowMultipleArgumentsPerToken = true };
     Option<string[]> without = new("--without") { Description = "Features to switch off.", AllowMultipleArgumentsPerToken = true };
-    Option<string?> title = new("--title") { Description = "Display name." };
-    Option<string?> appId = new("--app-id") { Description = "Reverse-DNS application id." };
-    Option<string?> publisher = new("--publisher") { Description = "Your name or company." };
-    Option<string?> githubRepo = new("--github-repo") { Description = "owner/repo." };
-    Option<string?> shell = new("--shell") { Description = "How people move between the app's sections. 'mzuno-app features' lists the choices." };
+    var parameters = TemplateOptions.ForNew(manifest);
     Option<bool> noGit = new("--no-git") { Description = "Don't create a git repository." };
     Option<bool> dryRun = new("--dry-run") { Description = "Print the dotnet new command instead of running it." };
     Option<string?> source = new("--template-source") { Description = "Template package to use instead of the bundled one." };
 
     Command command = new("new", "Create an app, asking for anything you didn't pass.")
     {
-        name, output, yes, platforms, with, without, title, appId, publisher, githubRepo, shell, noGit, dryRun, source,
+        name, output, yes, platforms, with, without, noGit, dryRun, source,
     };
+    foreach (var option in parameters.Values)
+    {
+        command.Options.Add(option);
+    }
+
     command.SetAction(async parse =>
     {
-        var manifest = Bundled.Manifest();
         WizardSelection selection = new(manifest) { Name = parse.GetValue(name) ?? "", OutputDirectory = parse.GetValue(output) ?? "" };
 
-        SetIfPresent(selection, "title", parse.GetValue(title));
-        SetIfPresent(selection, "appId", parse.GetValue(appId));
-        SetIfPresent(selection, "publisher", parse.GetValue(publisher));
-        SetIfPresent(selection, "githubRepo", parse.GetValue(githubRepo));
-        SetIfPresent(selection, "shell", parse.GetValue(shell));
+        foreach (var (id, option) in parameters)
+        {
+            if (parse.GetValue(option) is { Length: > 0 } value)
+            {
+                selection.SetParameter(id, value);
+            }
+        }
 
         var chosenPlatforms = Split(parse.GetValue(platforms));
         ApplyPlatforms(manifest, selection, chosenPlatforms);
@@ -125,7 +128,7 @@ static Command BuildWizard()
 static Command BuildFeatures()
 {
     Option<bool> json = new("--json") { Description = "Print the whole manifest as JSON." };
-    Command command = new("features", "List the platforms and features you can pick.") { json };
+    Command command = new("features", "List everything you can pick for a new app.") { json };
     command.SetAction(parse =>
     {
         var manifest = Bundled.Manifest();
@@ -135,36 +138,7 @@ static Command BuildFeatures()
             return 0;
         }
 
-        Table table = new();
-        table.AddColumn("Option").AddColumn("What you get");
-        table.AddRow(new Markup("[bold]Platforms[/]"), new Text(""));
-        foreach (var platform in manifest.Platforms)
-        {
-            table.AddRow(new Text(platform.Id), new Text(platform.Description));
-        }
-
-        foreach (var parameter in manifest.Parameters)
-        {
-            if (parameter.Choices is { } choices)
-            {
-                table.AddRow(new Markup($"[bold]{Markup.Escape(parameter.DisplayName)}[/] (--{parameter.CliName})"), new Text(""));
-                foreach (var choice in choices)
-                {
-                    table.AddRow(new Text(choice.Id), new Text(choice.Description));
-                }
-            }
-        }
-
-        foreach (var group in manifest.Groups)
-        {
-            table.AddRow(new Markup($"[bold]{Markup.Escape(group.Title)}[/]"), new Text(""));
-            foreach (var feature in group.Features)
-            {
-                table.AddRow(new Text(feature.CliName), new Text(feature.Description));
-            }
-        }
-
-        AnsiConsole.Write(table);
+        TemplateOptions.WriteList(AnsiConsole.Console, manifest);
         return 0;
     });
     return command;
@@ -403,14 +377,6 @@ static Command BuildWritePreview()
 
 static IReadOnlyList<string> Split(string[]? values) =>
     [.. (values ?? []).SelectMany(value => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))];
-
-static void SetIfPresent(WizardSelection selection, string parameter, string? value)
-{
-    if (!string.IsNullOrEmpty(value))
-    {
-        selection.SetParameter(parameter, value);
-    }
-}
 
 static void ApplyPlatforms(TemplateManifest manifest, WizardSelection selection, IReadOnlyList<string> chosen)
 {
