@@ -41,6 +41,9 @@ One page per topic. Keep it that way.
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
+<!--#if (hasWasm)-->
+- [web-first-load.md](./web-first-load.md) — keeping the first download of the web app small: which fonts it waits for, and compressed culture data.
+<!--#endif-->
 
 ## Release
 

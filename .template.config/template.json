@@ -537,6 +537,7 @@
             ".github/actions/prepare-wasm-assets/**",
             "wrangler.jsonc",
             "docs/deployment.md",
+            "docs/web-first-load.md",
             "tests/AppTemplate.Core.Tests/Packaging/CloudflareWorkflowTests.cs"
           ]
         },
