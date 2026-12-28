@@ -90,7 +90,13 @@ internal static class TemplatePatcher
                 }
 
                 var unmerged = await GitAsync(topLevel, "diff", "--name-only", "--diff-filter=U", "--", prefix + path);
-                if (unmerged.Length > 0)
+                if (unmerged.Length > 0 && IsPicture(path))
+                {
+                    // Pictures can't be merged, and conflict markers would only break them.
+                    await GitAsync(topLevel, "checkout", "-q", "HEAD", "--", prefix + path);
+                    skipped.Add(new SkippedFile(path, "the template changed it, but your app has its own picture, so yours was kept"));
+                }
+                else if (unmerged.Length > 0)
                 {
                     conflicts.Add(path);
                 }
@@ -116,6 +122,8 @@ internal static class TemplatePatcher
         ('M', false) => "the template changed it, but your app no longer has it",
         _ => "the change couldn't be applied, so compare it by hand",
     };
+
+    private static bool IsPicture(string path) => Path.GetExtension(path).ToLowerInvariant() is ".svg" or ".png" or ".ico" or ".jpg";
 
     private static Task WriteStateAsync(string appRoot, TemplateState state, TemplateState targetState)
     {
