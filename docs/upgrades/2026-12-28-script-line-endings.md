@@ -25,7 +25,8 @@ finds them.
 
 ## Steps
 
-`mzuno-app upgrade --patch` applies steps 1 and 2, except where you've changed the same lines. Do steps 3 and 4 either way.
+`mzuno-app upgrade --patch` applies steps 1 and 2, except where you've changed the same lines. Do steps 3 and 4 either
+way.
 
 1. Add `.gitattributes` to the root of the repository. If you have one, put `* text=auto` at its top, because the last
    line that matches a file wins.
@@ -67,9 +68,8 @@ finds them.
    git ls-files --eol | grep -E '^i/(crlf|mixed)'
    ```
 
-   No output means there's nothing to convert. Otherwise, convert all of them, not only the scripts, or later runs of
-   `mzuno-app upgrade --patch` conflict in the others. The commit changes every line of those files, so merge your open
-   branches first. In either shell, from the root of the repository and with nothing uncommitted:
+   No output means there's nothing to convert. Otherwise, convert them. The commit changes every line of those files, so
+   merge your open branches first. In either shell, from the root of the repository and with nothing uncommitted:
 
    ```bash
    git add --renormalize .
