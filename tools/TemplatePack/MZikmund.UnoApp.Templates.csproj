@@ -31,6 +31,7 @@
                             $(RepoRoot).claude/settings.local.json;
                             $(RepoRoot)**/bin/**;
                             $(RepoRoot)**/obj/**;
+                            $(RepoRoot)**/__pycache__/**;
                             $(RepoRoot)artifacts/**;
                             $(RepoRoot)TestResults/**;
                             $(RepoRoot).screenshots/**;
