@@ -1,0 +1,243 @@
+using System.Text.Json;
+using System.Xml.Linq;
+using AwesomeAssertions;
+using MZikmund.UnoApp.Wizard;
+using MZikmund.UnoApp.WizardUi;
+using MZikmund.UnoApp.WizardUi.Models;
+
+namespace Template.SelfTests.Wizard;
+
+[TestClass]
+public class WizardViewModelTests
+{
+    /// <summary>
+    /// Reads template.json itself rather than the parsed manifest, so an option that gets lost on the way fails here.
+    /// </summary>
+    [TestMethod]
+    public void EveryTemplateOption_ShowsUpInTheWizard()
+    {
+        var wizard = Load();
+
+        foreach (var option in TemplateOptions())
+        {
+            var shown = option switch
+            {
+                { Name: "platforms" } => wizard.PlatformItems.Select(item => item.Id).SequenceEqual(ChoicesOf(option)),
+                { Name: "shell" } => wizard.Shells.Select(item => item.Id).SequenceEqual(ChoicesOf(option)),
+                _ when option.Value.GetProperty("datatype").GetString() == "bool" =>
+                    wizard.FeatureGroups.Count(group => group.Features.Any(item => item.Id == option.Name)) == 1,
+                _ => wizard.Details.Count(item => item.Id == option.Name && item.Choices.Select(choice => choice.Id).SequenceEqual(ChoicesOf(option))) == 1,
+            };
+
+            shown.Should().BeTrue($"people have to find '{option.Name}' in the visual wizard. See \"Adding a feature\" in docs/template-authoring.md");
+        }
+    }
+
+    [TestMethod]
+    public void EveryShell_HasADrawing()
+    {
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var drawings = XDocument.Load(Path.Combine(WizardTestData.RepoRoot, "tools", "Wizard.Ui", "Themes", "ShellDrawings.xaml"))
+            .Root!.Elements()
+            .Select(element => element.Attribute(x + "Key")?.Value)
+            .ToList();
+
+        drawings.Should().Contain("ShellDrawing.other", "it stands in for a shell without one");
+        foreach (var shell in ChoicesOf(TemplateOptions().Single(option => option.Name == "shell")))
+        {
+            drawings.Should().Contain($"ShellDrawing.{shell}", "the wizard shows a picture of each shell. See \"Adding a shell\" in docs/template-authoring.md");
+        }
+    }
+
+    [TestMethod]
+    public void Steps_CoverWhatTheTemplateHas()
+    {
+        Load().Steps.Select(step => step.Kind).Should().Equal(
+            StepKind.App, StepKind.Shell, StepKind.Platforms, StepKind.Features, StepKind.Details, StepKind.Finish);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task LoadAsync_StartsWithTheDefaults(bool canCreate)
+    {
+        WizardViewModel wizard = new(new FakeApi { Info = new("1.0", canCreate ? @"C:\Apps" : "", canCreate) });
+
+        await wizard.LoadAsync();
+
+        wizard.LoadError.Should().BeNull();
+        wizard.IsPreview.Should().Be(!canCreate);
+        wizard.SelectedStep.Should().Be(wizard.Steps[0]);
+        wizard.SelectedShell!.IsDefault.Should().BeTrue();
+        wizard.StartingPoints.Where(item => item.IsSelected == true).Should().Equal(wizard.StartingPoints[0]);
+        wizard.CommandLine.Should().Be("dotnet new mzuno-app -n MyApp");
+        wizard.IsValid.Should().BeFalse("MyApp is only an example");
+    }
+
+    [TestMethod]
+    public void ChangingAFeature_MakesItYourOwnMix()
+    {
+        var wizard = Load();
+
+        Feature(wizard, "rating").IsOn = false;
+
+        wizard.StartingPoints[^1].Point.Id.Should().Be(StartingPointItem.OwnMixId);
+        wizard.StartingPoints.Where(item => item.IsSelected == true).Should().Equal(wizard.StartingPoints[^1]);
+    }
+
+    [TestMethod]
+    public void TryingAStartingPoint_KeepsYourOwnMix()
+    {
+        var wizard = Load();
+        Feature(wizard, "rating").IsOn = false;
+        wizard.PlatformItems[0].IsOn = false;
+        wizard.Name = "Contoso";
+        var command = wizard.CommandLine;
+
+        wizard.StartingPoints.Single(item => item.Point.Id == "small").IsSelected = true;
+        wizard.CommandLine.Should().NotBe(command);
+        wizard.StartingPoints.Single(item => item.Point.Id == StartingPointItem.OwnMixId).IsSelected = true;
+
+        wizard.CommandLine.Should().Be(command);
+    }
+
+    [TestMethod]
+    public void AStartingPoint_LeavesTheNameTheShellAndTheDetailsAlone()
+    {
+        var wizard = Load();
+        wizard.Name = "Contoso";
+        wizard.Shells[1].IsSelected = true;
+        wizard.Details.Single(item => item.Id == "publisher").Value = "Contoso Ltd";
+
+        wizard.StartingPoints.Single(item => item.Point.Id == "windows").IsSelected = true;
+
+        wizard.CommandLine.Should().StartWith($"dotnet new mzuno-app -n Contoso --shell {wizard.Shells[1].Id} ").And.Contain("--publisher \"Contoso Ltd\"");
+    }
+
+    [TestMethod]
+    public void AFeatureSomethingNeeds_CantBeSwitchedOffAndSaysWhy()
+    {
+        var wizard = Load();
+
+        Feature(wizard, "dialogs").CanChange.Should().BeFalse();
+        Feature(wizard, "dialogs").Note.Should().Be("Needed by File logging");
+
+        Feature(wizard, "fileLogging").IsOn = false;
+
+        Feature(wizard, "dialogs").CanChange.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void ToggleAll_GoesFromSomeToAllToNone()
+    {
+        var wizard = Load();
+        var group = wizard.FeatureGroups[0];
+        group.IsAllOn.Should().BeTrue();
+
+        group.Features[0].IsOn = false;
+        group.IsAllOn.Should().BeNull();
+
+        group.ToggleAllCommand.Execute(null);
+        group.IsAllOn.Should().BeTrue();
+
+        group.ToggleAllCommand.Execute(null);
+        group.IsAllOn.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void LeavingAStep_MarksItUntilItsFixed()
+    {
+        var wizard = Load();
+        var app = wizard.SelectedStep!;
+        app.NeedsAttention.Should().BeFalse("nobody had a chance to fill it in yet");
+
+        wizard.NextCommand.Execute(null);
+        app.NeedsAttention.Should().BeTrue();
+
+        wizard.Name = "Contoso";
+        app.NeedsAttention.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void Problems_OpenTheStepThatFixesThem()
+    {
+        var wizard = Load();
+        wizard.Name = "Contoso";
+        wizard.Details.Single(item => item.Id == "appId").Value = "Nope";
+        wizard.SelectedStep = wizard.Steps[^1];
+
+        wizard.Problems.Should().ContainSingle().Which.OpenCommand.Execute(null);
+
+        wizard.SelectedStep.Kind.Should().Be(StepKind.Details);
+    }
+
+    [TestMethod]
+    public async Task Create_SendsEveryChoice()
+    {
+        FakeApi api = new() { Info = new("1.0", @"C:\Apps", true) };
+        WizardViewModel wizard = new(api);
+        await wizard.LoadAsync();
+        wizard.Name = "Contoso";
+        wizard.Shells[1].IsSelected = true;
+        Feature(wizard, "rating").IsOn = false;
+        wizard.InitializeGit = false;
+
+        await wizard.CreateCommand.ExecuteAsync(null);
+
+        var request = api.Created!;
+        request.Name.Should().Be("Contoso");
+        request.Parameters.Should().Contain("shell", wizard.Shells[1].Id);
+        request.Features.Should().NotContain("rating");
+        request.InitializeGit.Should().BeFalse();
+        wizard.IsCreated.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task Create_InAPreview_IsOff()
+    {
+        WizardViewModel wizard = new(new FakeApi());
+        await wizard.LoadAsync();
+
+        wizard.Name = "Contoso";
+
+        wizard.IsValid.Should().BeTrue();
+        wizard.CreateCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    private static WizardViewModel Load()
+    {
+        WizardViewModel wizard = new(new FakeApi());
+        wizard.Initialize(WizardTestData.RealManifest(), new WizardInfo("1.0", "", false));
+        return wizard;
+    }
+
+    private static FeatureItem Feature(WizardViewModel wizard, string id) =>
+        wizard.FeatureGroups.SelectMany(group => group.Features).Single(item => item.Id == id);
+
+    private static List<JsonProperty> TemplateOptions()
+    {
+        JsonDocumentOptions options = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+        var template = JsonDocument.Parse(WizardTestData.ReadConfig("template.json"), options);
+        return [.. template.RootElement.GetProperty("symbols").EnumerateObject().Where(symbol => symbol.Value.GetProperty("type").GetString() == "parameter")];
+    }
+
+    private static IEnumerable<string> ChoicesOf(JsonProperty option) =>
+        option.Value.TryGetProperty("choices", out var choices) ? choices.EnumerateArray().Select(choice => choice.GetProperty("choice").GetString()!) : [];
+
+    private sealed class FakeApi : IWizardApi
+    {
+        public WizardInfo Info { get; init; } = new("1.0", "", false);
+
+        public CreateRequest? Created { get; private set; }
+
+        public Task<TemplateManifest> GetManifestAsync() => Task.FromResult(WizardTestData.RealManifest());
+
+        public Task<WizardInfo> GetInfoAsync() => Task.FromResult(Info);
+
+        public Task<CreateResponse> CreateAsync(CreateRequest request)
+        {
+            Created = request;
+            return Task.FromResult(new CreateResponse(true, "Created", @"C:\Apps\Contoso"));
+        }
+    }
+}
