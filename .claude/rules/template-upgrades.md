@@ -42,6 +42,8 @@ every app. Follow "Adding a feature" in [`docs/template-authoring.md`](../../doc
 - Add a `symbols` entry in `.template.config/template.json`, and its CLI name in `dotnetcli.host.json`.
 - List it in `.template.config/wizard.json`, in `ide.host.json` and in `template/overlay/.template-state.json`.
 - Exclude its files under a `modifiers` condition, and wrap shared-file changes in markers.
+- Check how the wizards show it, and whether the `startingPoints` in `wizard.json` still fit. A new shell needs a drawing in
+  `tools/Wizard.Ui/Themes/ShellDrawings.xaml`. `Template.SelfTests` fails for an option the visual wizard doesn't show.
 - Add rows to `FeatureOff_RemovesItsTraces` and `FeatureOff_Builds` in `tests/Template.GenerationTests`.
 
 ## Markers

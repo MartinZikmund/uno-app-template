@@ -15,7 +15,7 @@ The agent-facing rules, including the marker syntax table, are in
 | `.template.config/dotnetcli.host.json` | CLI option names, such as `--display-request` |
 | `.template.config/ide.host.json` | What the Visual Studio dialog shows |
 | `src/AppTemplate/Shells/` | Every app shell. An app gets the one it chose |
-| `.template.config/wizard.json` | How the wizards group features, and which features require others |
+| `.template.config/wizard.json` | How the wizards group features, which features require others, and the visual wizard's starting points |
 | `template/overlay/` | Files only an app receives: its own `README.md`, `.template-state.json`, the license notice |
 | `template/variants/` | Whole-file replacements for one combination of options, when markers won't do. `dotnet-tools.json` is strict JSON that Dependabot parses, so comments are out |
 | `tools/TemplatePack/` | Packs the repository root as `MZikmund.UnoApp.Templates` and stamps the version into the state file |
@@ -68,7 +68,20 @@ Say you're adding a "Telemetry" service that apps can leave out.
 5. **Add test rows.** One in `FeatureOff_RemovesItsTraces` and one in `FeatureOff_Builds`. If it has docs, mark the
    links to them so they don't dangle when it's off.
 
-6. **Write an upgrade note** with `features: [telemetry]`.
+6. **Look at it in the wizards.** They read the template's config, so there's nothing to build. Check that the name and
+   the sentence make sense to somebody who doesn't know the feature, and decide about the `startingPoints` in `wizard.json`:
+   - "Everything" picks it up on its own.
+   - "Windows only" and "Phones and tablets" do too, so list it in their `without` if it makes no sense there.
+   - "Small" only has what its `features` list, so add it if every small app needs it. Otherwise say in the description
+     that it's left out, unless that's already covered.
+
+   A test compares every option in `template.json` with what the visual wizard shows. It fails for an option of a kind
+   the wizards have no control for, such as a number.
+
+7. **Write an upgrade note** with `features: [telemetry]`.
+
+An option that isn't a feature works the same way. A text or a choice of one appears under **Details** in the visual wizard,
+and as an option of `mzuno-app new` with the name from `dotnetcli.host.json`.
 
 If your feature needs another one, use a computed symbol, as `useDialogs` does with `(dialogs || fileLogging)`, and
 test both directions, as `FileLoggingOn_KeepsDialogsEvenWhenTurnedOff` and `FileLoggingOff_DropsDialogsWhenTurnedOff` do.
@@ -95,7 +108,11 @@ A new app picks one shell, and this repository compiles them all. Say you're add
    ```
 
    The wizards, Visual Studio and the state file get it from there.
-3. **Register it** in `App.xaml.cs`, after the others:
+3. **Draw it.** Add a `ShellDrawing.rail` template to `tools/Wizard.Ui/Themes/ShellDrawings.xaml`, named after the
+   `choice`. It's a small picture of the shell in a window and on a phone, made of a few paths, and the comment at the top
+   says how big it is and which brushes to use. The visual wizard shows a neutral picture for a shell without one, but a
+   test fails.
+4. **Register it** in `App.xaml.cs`, after the others:
 
    ```csharp
    //#if (railShell)
@@ -103,9 +120,9 @@ A new app picks one shell, and this repository compiles them all. Say you're add
    //#endif
    ```
 
-4. **Add its line** to `_shells` in `tests/Template.GenerationTests/ShellTests.cs`. That checks that an app with it has
+5. **Add its line** to `_shells` in `tests/Template.GenerationTests/ShellTests.cs`. That checks that an app with it has
    nothing of the others, and that it compiles with every option off.
-5. **Add its row** to both tables in [shells.md](./shells.md), and write an upgrade note.
+6. **Add its row** to both tables in [shells.md](./shells.md), and write an upgrade note.
 
 If a shell needs a control of its own, put it next to the shell and name it after it, such as `RailShellButton`, so the
 modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too.
@@ -146,7 +163,7 @@ Don't run `dotnet new install` on the repository folder. Packing is what puts th
 picks up the template from every worktree inside the folder, such as those in `.claude/worktrees`, and may generate the app
 from one of those. If you did install the folder, `dotnet new uninstall <folder>` removes it.
 
-To work on the visual wizard, publish it and point the tool at the result:
+To work on the visual wizard, publish it and point the tool at the result. Publishing needs the `wasm-tools` workload:
 
 ```bash
 cd tools/Wizard.Ui
@@ -154,6 +171,10 @@ dotnet publish Wizard.Ui.csproj -c Release -f net11.0-browserwasm -o ../../artif
 cd ../..
 dotnet run --project tools/Wizard.Cli/MZikmund.UnoApp.Cli.csproj -- wizard --ui-root artifacts/ui/wwwroot --template-source artifacts/MZikmund.UnoApp.Templates.<version>.nupkg
 ```
+
+Its steps are in `tools/Wizard.Ui/Steps/`, and `WizardViewModel` decides what they show. The view model uses no UI types, so
+`tests/Template.SelfTests` covers it. Look at the pages at 390, 800, 1180 and 1600 wide, in light, dark and high contrast, and
+with the keyboard alone. Every pull request gets [a hosted copy](./template-wizard.md#pull-request-previews) for that.
 
 ## Releasing
 

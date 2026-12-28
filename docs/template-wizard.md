@@ -10,9 +10,34 @@ dotnet tool install -g MZikmund.UnoApp.Cli
 mzuno-app wizard
 ```
 
-This opens a local page with a step for each group of choices and a live preview of the equivalent command. **Create
-app** writes the app to disk. It's a local server bound to loopback, reachable only from the browser tab it opened,
+This opens a local page. The only thing it needs from you is a name. Everything else has a default, and these steps change it:
+
+| Step | What you pick |
+|---|---|
+| Your app | The name, and what to start from |
+| App shell | The navigation around the pages, with a drawing of each one |
+| Platforms | Where the app runs |
+| Features | What comes with it |
+| Details | The display name, application id and the like. All optional |
+| Finish | An overview, the folder, and **Create app**, which writes the app to disk |
+
+You can open the steps in any order. The command that does the same thing is next to them, ready to copy, or on the last
+step in a narrow window. The page is served by a local server bound to loopback, reachable only from the browser tab it opened,
 and it stops when you press Ctrl+C.
+
+### Starting points
+
+A starting point sets the platforms and the features, and nothing else:
+
+| Starting point | Platforms | Features |
+|---|---|---|
+| Everything | All | All |
+| Small | All | Unit tests |
+| Windows only | Windows | All except the Mac App Store |
+| Phones and tablets | Android, iOS | All except the Mac App Store |
+
+Once you change something, your choices become **Your own mix**. It stays in the list, so you can try a starting point and go
+back. They're defined under `startingPoints` in [`wizard.json`](../.template.config/wizard.json).
 
 ### Pull request previews
 
@@ -22,7 +47,7 @@ preview and uses its own Cloudflare Worker, `uno-app-wizard`.
 
 The preview is read-only. It has no server, so `mzuno-app write-preview` adds `api/manifest.json` and `api/info.json` to
 the published UI as plain files, built from the same config the tool reads. The info file sets `canCreate` to false,
-which hides **Create app**, the output folder and the git option. Every step and the live command still work.
+which replaces **Create app**, the output folder and the git option with the commands to run yourself. Every step still works.
 
 Nothing is served at the Worker's own address, only at each preview's alias. The first run creates the Worker with a
 deploy, and later runs only upload versions. This needs no extra secrets beyond the app preview's
@@ -41,7 +66,7 @@ mzuno-app new Contoso --yes --platforms windows,desktop --without rating,spec-ki
 ```
 
 `--shell` picks the navigation around the pages, such as `--shell top`. [shells.md](./shells.md) says which one fits which
-app.
+app. `mzuno-app new --help` has the rest.
 
 Unless you pass `--no-git`, the tool also creates a git repository with an initial commit. `mzuno-app features` lists
 everything you can pick, and `--dry-run` prints the `dotnet new` command instead of running it.
