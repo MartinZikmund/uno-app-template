@@ -273,6 +273,18 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
 
         // This color is also behind the system's own bars, and on phones one of them is right below the page.
         SetBinding(BackgroundProperty, new Binding { Source = isPhone ? Pages : TabRow, Path = new("Background") });
+
+#if HAS_UNO
+        // Tabs opened while the row was hidden have no width in Uno. Another mode makes it set them all again.
+        if (!isPhone)
+        {
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            {
+                TabView.TabWidthMode = TabViewWidthMode.SizeToContent;
+                TabView.TabWidthMode = TabViewWidthMode.Equal;
+            });
+        }
+#endif
     }
 
     private Visibility GetBackVisibility(bool canGoBack)
