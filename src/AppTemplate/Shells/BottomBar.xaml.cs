@@ -22,6 +22,9 @@ public sealed partial class BottomBar : UserControl
         {
             InputPane.GetForCurrentView().Showing += OnKeyboardChanged;
             InputPane.GetForCurrentView().Hiding += OnKeyboardChanged;
+
+            // It may have closed while nobody listened.
+            MakeWayFor(InputPane.GetForCurrentView());
         };
         Unloaded += (_, _) =>
         {
@@ -92,7 +95,9 @@ public sealed partial class BottomBar : UserControl
 #if HAS_UNO
     // The on-screen keyboard leaves little room for the page, so the bar makes way. With a hardware keyboard, Android
     // reports its navigation bar as one too, hence the minimum height.
-    private void OnKeyboardChanged(InputPane sender, InputPaneVisibilityEventArgs args)
-        => Buttons.Visibility = args.OccludedRect.Height > 120 ? Visibility.Collapsed : Visibility.Visible;
+    private void MakeWayFor(InputPane keyboard)
+        => Buttons.Visibility = keyboard.OccludedRect.Height > 120 ? Visibility.Collapsed : Visibility.Visible;
+
+    private void OnKeyboardChanged(InputPane sender, InputPaneVisibilityEventArgs args) => MakeWayFor(sender);
 #endif
 }
