@@ -207,9 +207,15 @@ internal static class TemplatePatcher
         private static async Task<Dictionary<string, string>> ReadLineEndingsAsync(string appRoot)
         {
             var output = await TemplatePatcher.GitAsync(appRoot, "-c", "core.quotepath=off", "ls-files", "--eol");
-            return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(line => line.Split('\t', 2))
-                .ToDictionary(parts => parts[1], parts => parts[0].Split(' ')[0]);
+            Dictionary<string, string> lineEndings = [];
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                // Two odd names can still read as the same one, which doesn't matter: the template has neither.
+                var parts = line.Split('\t', 2);
+                lineEndings[parts[^1]] = parts[0].Split(' ')[0];
+            }
+
+            return lineEndings;
         }
 
         private byte[] WithLineEndingsOfApp(string path, byte[] content)

@@ -25,6 +25,13 @@ internal static class ProcessRunner
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        if (fileName == "git")
+        {
+            // Git writes names as UTF-8. Windows would read them with the console's code page.
+            info.StandardOutputEncoding = Encoding.UTF8;
+            info.StandardErrorEncoding = Encoding.UTF8;
+        }
+
         foreach (var argument in arguments)
         {
             info.ArgumentList.Add(argument);
