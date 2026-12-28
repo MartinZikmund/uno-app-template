@@ -46,7 +46,7 @@ On Android the prompt comes from Google's review library, which sends the rating
 - it's at least the fifth launch,
 - the app hasn't asked before, and the user hasn't opened the review page from Settings,
 - the store can show a prompt in this copy,
-- the window is visible. If the user has just minimized the app or switched to another one, it asks another time.
+- the window is visible. If the user has just minimized the app, or left it on a phone, it asks another time.
 
 If Google Play or the Microsoft Store reports an error, for example because the device is offline, the app asks again
 the next time it runs. Apple doesn't report anything.
