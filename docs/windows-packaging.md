@@ -38,7 +38,7 @@ Other `winapp` commands the pipeline uses:
 | `winapp package` | build the multi-architecture `.msixbundle` |
 | `winapp cert generate` | Dev signing certificate, publisher auto-inferred from the manifest |
 | `winapp sign` | apply that certificate to the Dev bundle |
-| `winapp run`, `winapp ui screenshot`, `winapp unregister` | the packaged smoke launch on `main` builds |
+| `winapp run`, `winapp ui`, `winapp unregister` | the [smoke test](#the-smoke-test) on `main` builds |
 
 Store submission does **not** go through `winapp store`. It uses
 `microsoft/microsoft-store-apppublisher@v1.4` plus the `msstore` CLI directly, so the action
@@ -67,9 +67,14 @@ a `.msixupload`. That has not been tried on WinAppSDK 2.x.
 
 ### What the workflow checks in the bundle
 
-A green build does not mean an installable package, so `_build-windows.yml` opens every `.msix` in the bundle and
-fails when:
+A green build does not mean an installable package, or a small one. `.github/scripts/check_windows_bundle.py` opens
+every `.msix` in the finished bundle, on every channel, and fails when:
 
+- it isn't trimmed. Trimming can stop without any error, for example when a restore runs without `-p:Platform` and never
+  picks up the publish profile. The app still works, at three times the size. The check looks at
+  `Microsoft.Windows.SDK.NET.dll`, which has about 1 MB in a trimmed package and 60 MB in an untrimmed one.
+- a library that `PrunePackageReference` should keep out is back, such as `libSkiaSharp.dll` or `onnxruntime.dll`. If your
+  app starts to use one, remove its `PrunePackageReference` lines and take the file out of `PRUNED_FILES` in the script.
 - it has no `Microsoft.WindowsAppRuntime` dependency. Such a package installs and then dies at startup with
   `REGDB_E_CLASSNOTREG`. `winapp package` adds the dependency only when it runs from the project folder, which is
   why the workflow hands it MSBuild's final `AppxManifest.xml` instead.
@@ -77,6 +82,50 @@ fails when:
   the splash screen: Uno.Resizetizer gives the splash images to MSBuild's MSIX packaging only, so a publish folder
   has none ([uno.resizetizer#433](https://github.com/unoplatform/uno.resizetizer/issues/433)).
   `IncludeUnoSplashScreenInPublish` in `src/Directory.Build.targets` adds them until that fix ships.
+
+It also prints each package's installed size, and checks the bundle's version. To run it on a bundle you have:
+
+```powershell
+python .github/scripts/check_windows_bundle.py AppTemplate_1.2.3.msixbundle --version 1.2.3.0
+```
+
+### The smoke test
+
+[Trimming](#what-trimming-needs-from-your-code) can leave an app that starts fine and breaks on the first list it shows or
+the first setting it saves. So on `main`, after packaging, `.github/scripts/smoke_windows.ps1` runs the x64 folder that
+went into the bundle. It opens Settings, picks another theme, restarts the app and checks that the theme was kept. After
+each step it checks that the app is still running.
+
+When it fails, the error names the step. The run's `dev-windows-smoke` artifact has a screenshot, the elements on the
+screen with their ids and, if the app writes one, its log file. On a public repository anyone with a GitHub account can
+download them, so don't log secrets.
+
+The test finds things by `AutomationId`, never by their text. **When your app's pages change**, tell the script in the
+"Smoke test the packaged app" step of `_build-windows.yml`:
+
+| Parameter | Default | Use it when |
+|---|---|---|
+| `-Open 'ItemsNavItem', 'HistoryNavItem'` | nothing | your app has pages with lists. They are opened before Settings, in this order. The names here are examples |
+| `-ThemeBox` | `ThemeComboBox` | the theme setting has another id. `''` skips the theme and the restart |
+| `-SettingsItem` | `SettingsItem` | the app opens Settings another way. `''` skips Settings and the theme |
+
+`SettingsItem` is the id `NavigationView` gives its own Settings item.
+
+Release builds (`release/v*`) don't run the smoke test: `release.yml` passes `smoke_launch: false`, so that a UI test can't
+hold up a release. Most of that code was tested on `main`, but a hotfix made on the release branch was not. Set it to
+`true` if you want to test those as well.
+
+To run it on your machine, publish as shown below and then:
+
+```powershell
+$bin = 'src/AppTemplate/bin'
+$manifest = (Get-ChildItem $bin -Recurse -Filter AppxManifest.xml |
+  Where-Object FullName -match 'Release\\net11.0-windows10.0.26100\\win-x64\\AppxManifest.xml$')[0].FullName
+./.github/scripts/smoke_windows.ps1 -Layout "$bin/Release/net11.0-windows10.0.26100/win-x64/publish" `
+  -Manifest $manifest -Output "$env:TEMP/smoke"
+```
+
+It opens the app's window, and removes the app with its settings at the end.
 
 ## Per-architecture publish
 
