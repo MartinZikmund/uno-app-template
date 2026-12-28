@@ -82,7 +82,9 @@ Two different Google Cloud service accounts, each with its own JSON key:
 - A JSON key is downloadable **once**, at creation. If it is lost, create a new key on the same service account
   (Google Cloud → IAM → Service accounts → the account → *Keys* → *Add key* → *JSON*). That keeps all its Play
   permissions. Don't delete old keys that other projects may still use. Creating a key is an **Agent** step if the
-  owner asked for it. The file lands in Downloads, so tell the owner to move it into a password manager.
+  owner asked for it. The file lands in Downloads, so tell the owner to move it into a password manager. If a key
+  has to lie in the repository folder for a moment, name it `google-play-key.json` (uploader) or
+  `google-play-key-revenuecat.json`. `.gitignore` covers those names, but not the one Google gives the file.
 - Don't mix the two up: uploading the uploader's key to RevenueCat fails validation.
 
 ## 5. First upload
