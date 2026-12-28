@@ -11,7 +11,7 @@ Four things about the window were missing or wrong:
 
 - **Size.** Nothing set a size, so the window opened at whatever size the system picked and could be shrunk until only
   the caption buttons were left. It now opens at 1180x800 and stops at 390x500, both scaled to the display and limited
-  to the screen's work area.
+  to the screen's work area. The minimum follows the window to displays with another scale.
 - **Starting minimised.** The Windows (WinAppSDK) app crashed if its window was minimised before the first layout, for
   example while it was still starting.
 - **Buttons and search box in the title bar.** After the first navigation, the menu button ignored the mouse and dragged
@@ -169,5 +169,7 @@ first, because step 4 uses its `_hasTitleBar` field.
 `dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj` passes. Then run the app on Windows:
 
 - The window opens at 1180x800, or smaller on a small screen, and can't be made narrower than 390.
+- If you have displays with different scales: drag the window from the one with the higher scale to the other. It keeps
+  its size in proportion and doesn't get too tall.
 - Open Settings, then click the menu button in the title bar with the mouse. The menu opens or closes.
 - If your title bar has a search box: make the window narrow, maximise it, then click the search box. It gets the focus.

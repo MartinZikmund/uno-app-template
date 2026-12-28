@@ -19,7 +19,8 @@ public const int MinimumHeight = 500;
 They're in device-independent pixels, for the whole window with its title bar. `DesktopWindowSize` in the head applies them:
 
 - It scales them to the display, because `AppWindow` takes the screen's own pixels. The minimum follows when the window
-  moves to a display with another scale.
+  moves to a display with another scale. On Windows it's off while the system resizes the window for that display,
+  because the old one would keep the window too large there.
 - Neither size gets larger than the work area, which is the screen without the taskbar. The window stays where the system
   put it, unless it has to move to fit.
 
