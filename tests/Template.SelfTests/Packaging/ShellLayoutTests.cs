@@ -16,13 +16,15 @@ public class ShellLayoutTests
         Path.Combine(WizardTestData.RepoRoot, "src", "AppTemplate", "WindowShell.xaml"));
 
     [TestMethod]
-    public void DevBadge_WithoutTitleBar_HasARowOfItsOwn()
+    public void DevBadge_WithoutTitleBar_SharesTheRowOfTheBackAndMenuButtons()
     {
         var badge = _shell.Descendants(_notWin + "Border").Single();
-        var navView = _shell.Descendants().Single(e => e.Name.LocalName == "NavigationView");
+        var code = File.ReadAllText(Path.Combine(WizardTestData.RepoRoot, "src", "AppTemplate", "WindowShell.xaml.cs"));
 
-        badge.Attribute("Grid.RowSpan").Should().BeNull("a badge that spans rows floats over the page");
-        ((string?)badge.Attribute("Grid.Row") ?? "0").Should().NotBe((string?)navView.Attribute("Grid.Row"));
+        // The badge is centered in a row as high as the space the page leaves free for the buttons.
+        badge.Attribute("Grid.RowSpan").Should().NotBeNull("the title bar's row is empty on these heads");
+        code.Should().Contain($"ButtonsRowHeight = {(string?)badge.Attribute("Height")};");
+        code.Should().Contain("AppEnvironment.IsDevChannel", "the page must also leave that row free when only the badge is in it");
     }
 
     [TestMethod]
