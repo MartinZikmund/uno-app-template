@@ -19,7 +19,7 @@ This opens a local page. The only thing it needs from you is a name. Everything 
 | Platforms | Where the app runs |
 | Features | What comes with it |
 | Details | The display name, application id and the like. All optional |
-| Finish | An overview, the folder, and **Create app**, which writes the app to disk |
+| Finish | An overview, the folder, and **Create app**, which writes the app to disk and says how to build it |
 
 You can open the steps in any order. The command that does the same thing is next to them, ready to copy, or on the last
 step in a narrow window. The page is served by a local server bound to loopback, reachable only from the browser tab it opened,

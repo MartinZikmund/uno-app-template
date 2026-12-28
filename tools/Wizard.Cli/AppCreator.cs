@@ -2,7 +2,8 @@ using MZikmund.UnoApp.Wizard;
 
 namespace MZikmund.UnoApp.Cli;
 
-internal sealed record CreatedApp(string Path, string? Warning);
+/// <param name="BuildCommand"><see langword="null"/> when this computer can't build any platform the app has.</param>
+internal sealed record CreatedApp(string Path, string? Warning, string? BuildCommand);
 
 internal static class AppCreator
 {
@@ -18,7 +19,7 @@ internal static class AppCreator
         await runner.RunRawAsync(selection.ToDotnetNewArguments());
 
         var warning = initializeGit ? await InitializeGitAsync(output) : null;
-        return new CreatedApp(output, warning);
+        return new CreatedApp(output, warning, FirstBuild.CommandFor(output, selection.Name));
     }
 
     private static async Task<string?> InitializeGitAsync(string directory)

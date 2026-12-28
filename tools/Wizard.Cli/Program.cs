@@ -91,7 +91,7 @@ static Command BuildNew()
             Console.WriteLine(created.Warning);
         }
 
-        Console.WriteLine($"Next: dotnet build {Path.Combine(created.Path, "src", selection.Name, selection.Name + ".csproj")} -f <target framework>");
+        Console.WriteLine($"Next: {created.BuildCommand ?? "see the README in the app."}");
         return 0;
     });
     return command;

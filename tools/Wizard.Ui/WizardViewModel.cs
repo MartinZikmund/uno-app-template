@@ -275,9 +275,7 @@ public sealed partial class WizardViewModel : ObservableObject
             var response = await _api.CreateAsync(request);
             if (response.Success)
             {
-                var path = response.Path ?? "";
-                var separator = path.Contains('\\') ? '\\' : '/';
-                NextSteps = $"cd \"{path}\"\ndotnet build \"{path}{separator}src{separator}{request.Name}{separator}{request.Name}.csproj\" -f <target framework>";
+                NextSteps = string.Join('\n', new[] { $"cd \"{response.Path}\"", response.BuildCommand }.OfType<string>());
                 IsCreated = true;
             }
             else

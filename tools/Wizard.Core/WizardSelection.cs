@@ -291,7 +291,8 @@ public sealed record CreateRequest(
     IReadOnlyDictionary<string, string> Parameters,
     bool InitializeGit);
 
-public sealed record CreateResponse(bool Success, string Message, string? Path);
+/// <param name="BuildCommand">Builds the new app. <see langword="null"/> when the computer can't build any platform the app has.</param>
+public sealed record CreateResponse(bool Success, string Message, string? Path, string? BuildCommand = null);
 
 /// <param name="CanCreate"><see langword="false"/> in a hosted preview, where nothing can write to the visitor's disk.</param>
 public sealed record WizardInfo(string Version, string OutputRoot, bool CanCreate = true);
