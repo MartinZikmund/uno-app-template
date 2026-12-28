@@ -100,7 +100,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         UpdateWindowTitle();
     }
 
-    // TitleBar doesn't shorten its texts, so in a narrow window the last ones would end up under the window's buttons.
+    // A narrow window has room for the app's name only.
     // Not a visual state: WinUI's TitleBar crashes when a setter empties its subtitle.
     private void UpdateSubtitle() =>
         AppTitleBar.Subtitle = ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
@@ -119,6 +119,7 @@ public sealed partial class WindowShell : Page, IWindowShell
             if (!_isWindowClosed)
             {
                 UpdateRoomForWindowButtons();
+                UpdateRoomForTexts();
                 AppTitleBar.RecomputeDragRegions();
             }
         });
@@ -140,6 +141,25 @@ public sealed partial class WindowShell : Page, IWindowShell
             // The insets are negative in a minimised window.
             start.Width = new(Math.Max(0, isLeftToRight ? titleBar.LeftInset : titleBar.RightInset) / scale);
             end.Width = new(Math.Max(0, isLeftToRight ? titleBar.RightInset : titleBar.LeftInset) / scale);
+        }
+    }
+
+    // TitleBar gives its texts all the room they want, so a long name would end up under the window's buttons. Without
+    // content next to them, the last text gets the room that's left instead, and is shortened to it.
+    private void UpdateRoomForTexts()
+    {
+        if (AppTitleBar.Content is null
+            && TitleBarLayout is { ColumnDefinitions: var columns } layout
+            && layout.Children.OfType<FrameworkElement>().FirstOrDefault(child => child.Name == "PART_TitleText") is { } title
+            && Grid.GetColumn(title) is var column
+            && column + 2 < columns.Count)
+        {
+            GridLength rest = new(1, GridUnitType.Star);
+            var isTitleLast = string.IsNullOrEmpty(AppTitleBar.Subtitle);
+
+            columns[column].Width = isTitleLast ? rest : GridLength.Auto;
+            columns[column + 1].Width = isTitleLast ? GridLength.Auto : rest;
+            columns[column + 2].Width = GridLength.Auto;
         }
     }
 
