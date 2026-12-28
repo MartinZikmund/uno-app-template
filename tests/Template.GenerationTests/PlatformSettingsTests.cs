@@ -17,4 +17,17 @@ public class PlatformSettingsTests
         // Without it, the Android download is 16 MB larger, and no build says so.
         app.Read("src/App1/App1.csproj").Contains(";--partial</PublishReadyToRunCrossgen2ExtraArgs>").Should().Be(expected);
     }
+
+    [TestMethod]
+    [DataRow("windows", true)]
+    [DataRow("desktop", false)]
+    public void WinAppPackage_ComesWithWindows(string platform, bool expected)
+    {
+        var app = TemplateFixture.Generate($"winapp-{platform}", "App1", "--platforms", platform);
+
+        foreach (var file in new[] { "src/App1/App1.csproj", "src/Directory.Packages.props" })
+        {
+            app.Read(file).Contains("Microsoft.Windows.SDK.BuildTools.WinApp").Should().Be(expected, file);
+        }
+    }
 }
