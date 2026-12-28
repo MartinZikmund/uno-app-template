@@ -106,7 +106,7 @@
                     <toolkit:SettingsCard
                         x:Name="ReportProblemCard"
                         AutomationProperties.AutomationId="ReportProblemLink"
-                        Click="OnReportProblemClick"
+                        Command="{x:Bind ViewModel.ReportProblemCommand}"
                         Description="{markup:Localize Key=ReportProblemDescription}"
                         Header="{markup:Localize Key=ReportProblem}"
                         IsClickEnabled="True">
@@ -118,7 +118,7 @@
                     <toolkit:SettingsCard
                         x:Name="SourceCodeCard"
                         AutomationProperties.AutomationId="SourceCodeLink"
-                        Click="OnSourceCodeClick"
+                        Command="{x:Bind ViewModel.OpenSourceCodeCommand}"
                         Description="{markup:Localize Key=SourceCodeDescription}"
                         Header="{markup:Localize Key=SourceCode}"
                         IsClickEnabled="True">

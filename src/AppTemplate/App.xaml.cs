@@ -46,6 +46,8 @@ public partial class App : Application, IApplication
         string.IsNullOrEmpty(AppEnvironment.WorktreeName) ? null : AppEnvironment.WorktreeName;
 
     //#endif
+    public async Task<bool> OpenLinkAsync(Uri link) => await Windows.System.Launcher.LaunchUriAsync(link);
+
     public App()
     {
         this.InitializeComponent();

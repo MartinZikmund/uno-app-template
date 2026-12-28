@@ -17,5 +17,11 @@ public interface IApplication
     string? WorktreeName { get; }
 
     //#endif
+    /// <summary>
+    /// Opens a link in the app the system uses for it. Returns <see langword="false"/> when nothing opened, and can
+    /// throw, as it does on Linux without <c>xdg-open</c>.
+    /// </summary>
+    Task<bool> OpenLinkAsync(Uri link);
+
     void Exit();
 }

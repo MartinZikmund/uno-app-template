@@ -8,6 +8,7 @@ using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using AwesomeAssertions;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MZikmund.Toolkit.WinUI.Services;
 //#if (rating)
@@ -67,6 +68,7 @@ public class SettingsViewModelLogsTests
             Mock.Of<IThemeManager>(),
             Mock.Of<IPreferences>(),
             Mock.Of<IApplication>(),
+            NullLogger<SettingsViewModel>.Instance,
             _launcher.Object,
             new LogFolderProvider(LogFolder),
             _errorDialog.Object,
