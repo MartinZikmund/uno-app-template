@@ -107,6 +107,9 @@ A new app picks one shell, and this repository compiles them all. Say you're add
    { "condition": "(!railShell)", "exclude": [ "src/AppTemplate/Shells/RailShell.*" ] }
    ```
 
+   Name the choice after the file, such as `store-bar` for `StoreBarShell.xaml`. `mzuno-app adopt` recognizes an app's
+   shell by that.
+
    The wizards, Visual Studio and the state file get it from there.
 3. **Draw it.** Add a `ShellDrawing.rail` template to `tools/Wizard.Ui/Themes/ShellDrawings.xaml`, named after the
    `choice`. It's a small picture of the shell in a window and on a phone, made of a few paths, and the comment at the top

@@ -203,7 +203,7 @@ static Command BuildUpgrade()
         if (parse.GetValue(patch))
         {
             var fromSource = parse.GetValue(from) ?? $"{TemplateState.TemplatePackageId}::{state.TemplateVersion}";
-            var result = await TemplatePatcher.ApplyAsync(root, state, Bundled.Manifest(), new TemplateRunner(fromSource), TemplateRunner.ForCurrentVersion(parse.GetValue(to)));
+            var result = await TemplatePatcher.ApplyAsync(root, state, new TemplateRunner(fromSource), TemplateRunner.ForCurrentVersion(parse.GetValue(to)));
             if (!result.Changed)
             {
                 Console.WriteLine("The template's output hasn't changed for this app's options.");
@@ -296,6 +296,11 @@ static Command BuildAdopt()
             var full = Path.Combine(root, relative);
             return File.Exists(full) ? File.ReadAllText(full) : null;
         });
+        if (FeatureDetector.DetectShell(files, Bundled.Manifest()) is { } shell)
+        {
+            options["shell"] = shell;
+        }
+
         foreach (var (key, option) in new[] { ("title", title), ("appId", appId), ("publisher", publisher) })
         {
             if (parse.GetValue(option) is { Length: > 0 } value)

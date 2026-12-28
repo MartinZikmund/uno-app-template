@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using MZikmund.UnoApp.Wizard;
 
 namespace MZikmund.UnoApp.Cli;
 
@@ -43,6 +45,23 @@ internal sealed class TemplateRunner
         await ProcessRunner.RunOrThrowAsync(
             "dotnet",
             ["new", "mzuno-app", "-n", name, "-o", outputDirectory, "--debug:custom-hive", _hive, .. optionArguments]);
+    }
+
+    /// <summary>What this version of the template offers. Older ones too, so parsing can't require something new.</summary>
+    public async Task<TemplateManifest> ReadManifestAsync()
+    {
+        await EnsureInstalledAsync();
+
+        // dotnet new keeps the package it installed in the hive.
+        var package = Directory.GetFiles(Path.Combine(_hive, "packages"), "*.nupkg").Single();
+        using var archive = ZipFile.OpenRead(package);
+        string Read(string name)
+        {
+            using StreamReader reader = new(archive.Entries.Single(entry => entry.FullName.EndsWith($".template.config/{name}", StringComparison.Ordinal)).Open());
+            return reader.ReadToEnd();
+        }
+
+        return TemplateManifest.Parse(Read("template.json"), Read("dotnetcli.host.json"), Read("wizard.json"));
     }
 
     public async Task RunRawAsync(IEnumerable<string> newArguments)
