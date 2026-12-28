@@ -44,6 +44,9 @@ One page per topic. Keep it that way.
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
+<!--#if (hasWindows || hasDesktop)-->
+- [window.md](./window.md) — the desktop window: default and minimum size, Mica, the title bar, and what happens when it closes.
+<!--#endif-->
 
 ## Release
 

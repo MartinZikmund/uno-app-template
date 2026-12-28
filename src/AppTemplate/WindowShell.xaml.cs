@@ -5,6 +5,7 @@ using AppTemplate.Infrastructure;
 using AppTemplate.Services.Navigation;
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Windows.Foundation.Metadata;
 
@@ -34,7 +35,10 @@ public sealed partial class WindowShell : Page, IWindowShell
         themeManager.SetTheme(settings.Theme);
 
         _associatedWindow = associatedWindow;
+#if WINDOWS || __DESKTOP__
+        // Elsewhere the same window and shell can come back after Closed, for example with a new Android activity.
         _associatedWindow.Closed += OnWindowClosed;
+#endif
         CustomizeWindow();
 
         ViewModel = ServiceProvider.GetRequiredService<WindowShellViewModel>();
@@ -44,6 +48,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         Loading += WindowShell_Loading;
         Loaded += (_, _) => UpdateStatusBarForeground();
         ActualThemeChanged += (_, _) => UpdateStatusBarForeground();
+        AppTitleBar.SizeChanged += AppTitleBar_SizeChanged;
 
         UpdateWindowTitle();
     }
@@ -60,6 +65,38 @@ public sealed partial class WindowShell : Page, IWindowShell
         {
             UpdateWindowTitle();
         }
+
+        // Both can move what's in the title bar.
+        if (e.PropertyName is nameof(WindowShellViewModel.CanGoBack) or nameof(WindowShellViewModel.Title))
+        {
+            UpdateTitleBarInput();
+        }
+    }
+
+    private void AppTitleBar_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateTitleBarInput();
+
+        // TitleBar writes its own title over the window's at its first layout, and when a narrow window gets wide again.
+        UpdateWindowTitle();
+    }
+
+    // TitleBar works out where its buttons and search box are before it lays them out again. In their new places, the
+    // mouse then drags the window instead of using them. Queued, because this runs a layout pass.
+    private void UpdateTitleBarInput()
+    {
+        if (!_hasTitleBar)
+        {
+            return;
+        }
+
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_isWindowClosed)
+            {
+                AppTitleBar.RecomputeDragRegions();
+            }
+        });
     }
 
     private void UpdateWindowTitle()
@@ -84,11 +121,20 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
+        // Another handler keeps the window open.
+        if (args.Handled)
+        {
+            return;
+        }
+
         _isWindowClosed = true;
         _associatedWindow.Closed -= OnWindowClosed;
         InnerFrame.Navigated -= InnerFrame_Navigated;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.ShowPage(null);
+
+        // The pages unload after the shell and may still use their services. Low priority waits for all of them.
+        Unloaded += (_, _) => DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, _windowScope.Dispose);
     }
 
     // The Android theme asks for dark status bar icons, which vanish against the dark theme.
@@ -104,7 +150,34 @@ public sealed partial class WindowShell : Page, IWindowShell
     {
         var windowShellProvider = (WindowShellProvider)ServiceProvider.GetRequiredService<IWindowShellProvider>();
         windowShellProvider.SetXamlRoot(XamlRoot ?? throw new InvalidOperationException("XamlRoot must be set."));
+
+        // TitleBar keeps the places of its buttons in pixels, so they're wrong on a display with another scale.
+        XamlRoot.Changed += (_, _) => UpdateTitleBarInput();
+
+#if WINDOWS
+        // WinUI's TitleBar throws when its first layout happens in a minimised window, so it waits until the window
+        // opens.
+        if (IsMinimized(_associatedWindow.AppWindow))
+        {
+            AppTitleBar.Visibility = Visibility.Collapsed;
+            _associatedWindow.AppWindow.Changed += ShowTitleBarOnceOpen;
+        }
+#endif
     }
+
+#if WINDOWS
+    private void ShowTitleBarOnceOpen(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (!IsMinimized(sender))
+        {
+            sender.Changed -= ShowTitleBarOnceOpen;
+            AppTitleBar.Visibility = Visibility.Visible;
+        }
+    }
+
+    private static bool IsMinimized(AppWindow window)
+        => window.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+#endif
 
     public void SetTitleBar(UIElement? titleBar)
     {
@@ -118,6 +191,10 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void CustomizeWindow()
     {
+#if WINDOWS || __DESKTOP__
+        DesktopWindowSize.Attach(_associatedWindow, this);
+#endif
+
         if (_hasTitleBar)
         {
             _associatedWindow.ExtendsContentIntoTitleBar = true;

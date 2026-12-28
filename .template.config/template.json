@@ -529,6 +529,15 @@
           ]
         },
         {
+          "condition": "(!hasWindows && !hasDesktop)",
+          "exclude": [
+            "src/AppTemplate.Core/Infrastructure/WindowSizing.cs",
+            "src/AppTemplate/Infrastructure/DesktopWindowSize.cs",
+            "tests/AppTemplate.Core.Tests/Infrastructure/WindowSizingTests.cs",
+            "docs/window.md"
+          ]
+        },
+        {
           "condition": "(!hasWasm)",
           "exclude": [
             "src/AppTemplate/Platforms/WebAssembly/**",

@@ -441,6 +441,21 @@ public class OutputTests
     }
 
     [TestMethod]
+    [DataRow("android", false)]
+    [DataRow("windows", true)]
+    [DataRow("desktop", true)]
+    public void WindowSize_OnlyInAppsWithADesktopWindow(string platform, bool expected)
+    {
+        var app = TemplateFixture.Generate($"window-{platform}", "App1", "--platforms", platform);
+
+        app.Exists("src/App1.Core/Infrastructure/WindowSizing.cs").Should().Be(expected);
+        app.Exists("src/App1/Infrastructure/DesktopWindowSize.cs").Should().Be(expected);
+        app.Exists("tests/App1.Core.Tests/Infrastructure/WindowSizingTests.cs").Should().Be(expected);
+        app.Exists("docs/window.md").Should().Be(expected);
+        app.Read("docs/README.md").Contains("window.md").Should().Be(expected);
+    }
+
+    [TestMethod]
     public void DesktopOff_DropsTheMacAppStore()
     {
         var app = TemplateFixture.Generate("mac-no-desktop", "App1", "--platforms", "windows");
