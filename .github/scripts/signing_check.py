@@ -53,6 +53,9 @@ CERTIFICATE_KINDS = (
     ("Apple Development", "iPhone Developer", "iOS Development"),
 )
 
+# What package-app-store.sh looks for, and Keychain Access shows. The Developer portal calls it Mac Installer Distribution.
+INSTALLER_KIND = "3rd Party Mac Developer Installer"
+
 
 class Unreadable(Exception):
     """A file that's too broken to check any further."""
@@ -240,7 +243,12 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
     if profile:
         check_profile(report, profile, platform, channel, bundle_id, environment.get("PROFILE_NAME", ""))
     if installers:
-        report.expiry(f"The certificate in {INSTALLER_P12}", installers[0].expires, f"Create a new one and update {INSTALLER_P12}.")
+        installer = next((certificate for certificate in installers if INSTALLER_KIND in certificate.name), None)
+        if installer:
+            report.expiry(f"The certificate in {INSTALLER_P12}", installer.expires, f"Create a new one and update {INSTALLER_P12}.")
+        else:
+            kind = f"a Mac Installer Distribution certificate, which Keychain Access shows as {INSTALLER_KIND}"
+            report.errors.append(f"The certificate in {INSTALLER_P12} isn't {kind}. Create one, export it and update {INSTALLER_P12}.")
     return report
 
 
