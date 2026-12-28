@@ -64,6 +64,18 @@ public class AppRatingServiceTests
     }
 
     [TestMethod]
+    public async Task TryPromptForRatingAsync_BackFromTheBackground_AsksInTheSameRun()
+    {
+        _store.CanPrompt = false;
+        await _service.TryPromptForRatingAsync();
+
+        _store.CanPrompt = true;
+        await _service.TryPromptForRatingAsync();
+
+        _store.Prompts.Should().Be(1);
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public async Task TryPromptForRatingAsync_StoreFails_AsksAgainOnlyInTheNextRun(bool throws)
