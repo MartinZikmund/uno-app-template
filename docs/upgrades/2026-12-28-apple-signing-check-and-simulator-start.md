@@ -96,7 +96,7 @@ An app without signing secrets keeps building as before, and only gains the simu
    +        if: ${{ !cancelled() && steps.bundle.outcome != 'skipped' }}
    ```
 
-   Together they cost a signed release about 12 more minutes on a Mac. To save them, drop `|| inputs.channel == 'Prod'`
+   Together they cost a signed release 12 to 15 more minutes on a Mac. To save them, drop `|| inputs.channel == 'Prod'`
    from both conditions, and the release goes to TestFlight without having been started.
 
 4. In `_build-tvos.yml`, add the step from step 2 with `--platform tvOS`, `APPLE_TVOS_PROVISIONING_PROFILE_BASE64` and

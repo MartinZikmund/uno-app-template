@@ -172,7 +172,7 @@ A signed build runs on devices only, and a build that isn't signed is a simulato
 
 <!--#if (hasIos)-->
 - **iOS, not signed:** started, which takes about 7 minutes.
-- **iOS release, signed:** started before TestFlight gets it. That takes a second build, so about 12 more minutes on a Mac.
+- **iOS release, signed:** started before TestFlight gets it. That takes a second build, so 12 to 15 more minutes on a Mac.
 - **iOS Dev build, signed:** not started. `main` makes one on every push and publishes nothing.
 <!--#endif-->
 <!--#if (hasTvos)-->
