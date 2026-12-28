@@ -25,7 +25,14 @@ public sealed partial class FinishStep : UserControl
         if ((e.PropertyName == nameof(WizardViewModel.IsCreated) && ViewModel.IsCreated)
             || (e.PropertyName == nameof(WizardViewModel.CreateError) && ViewModel.CreateError is not null))
         {
-            DispatcherQueue.TryEnqueue(() => (ViewModel.IsCreated ? SuccessBar : ErrorBar).StartBringIntoView());
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                var bar = ViewModel.IsCreated ? SuccessBar : ErrorBar;
+
+                // It has only just opened, so without this it scrolls to a bar of no height.
+                bar.UpdateLayout();
+                bar.StartBringIntoView();
+            });
         }
     }
 }

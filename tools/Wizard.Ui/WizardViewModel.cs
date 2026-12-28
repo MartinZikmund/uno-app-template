@@ -389,15 +389,17 @@ public sealed partial class WizardViewModel : ObservableObject
             ? "None yet"
             : string.Join(", ", _manifest.Platforms.Where(p => _selection.IsPlatformEnabled(p.Id)).Select(p => p.DisplayName));
         FeaturesText = left.Count == 0 ? $"All {features.Count}" : $"{features.Count - left.Count} of {features.Count}";
+
+        // Non-breaking spaces, so a narrow window only breaks it after a dot.
         Summary = string.Join(
-            "  \u00B7  ",
+            "\u00A0\u00A0\u00B7  ",
             new[]
             {
                 _selection.Name.Length > 0 ? _selection.Name : null,
                 SelectedShell?.Name,
                 StartingPointItem.Counted(_selection.Platforms.Count, "platform"),
                 StartingPointItem.Counted(_selection.Features.Count, "feature"),
-            }.OfType<string>());
+            }.OfType<string>().Select(part => part.Replace(' ', '\u00A0')));
 
         Overview = [.. BuildOverview(left)];
         Problems = [.. _selection.FindProblems().Select(problem => new OverviewItem("", problem.Message, StepFor(problem.Field), Open))];
