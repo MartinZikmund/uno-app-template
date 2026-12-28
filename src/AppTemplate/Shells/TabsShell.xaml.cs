@@ -130,6 +130,13 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
     private void BringActiveTabIntoView(bool needsFocus = false)
         => DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
+            // A tab outside the row has no container yet, and only the list inside TabView can scroll to it.
+            if (FindList(TabView) is { } list)
+            {
+                list.ScrollIntoView(Tabs.Active);
+                list.UpdateLayout();
+            }
+
             var tab = TabView.ContainerFromItem(Tabs.Active) as Control;
             tab?.StartBringIntoView();
 
@@ -139,6 +146,20 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
                 tab?.Focus(FocusState.Programmatic);
             }
         });
+
+    private static ListView? FindList(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if ((child as ListView ?? FindList(child)) is { } list)
+            {
+                return list;
+            }
+        }
+
+        return null;
+    }
 
     // While a tab is moved, TabView selects another one for a moment. So look once it's done.
     private void TabView_SelectionChanged(object sender, SelectionChangedEventArgs e)
