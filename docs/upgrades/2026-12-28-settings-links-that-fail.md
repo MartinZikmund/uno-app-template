@@ -16,13 +16,14 @@ the user gets its address in a dialog.
 
 ## Who is affected
 
-Apps with the "Feedback & contributing" links in Settings. Step 5 concerns every app.
+Apps with the "Feedback & contributing" links in Settings. An app that only has the launcher feature needs steps 1 and 5.
+Step 6 concerns every app.
 
 ## Steps
 
-`mzuno-app upgrade --patch` delivers steps 1 to 4, except where you've changed the same lines.
+`mzuno-app upgrade --patch` delivers steps 1 to 5, except where you've changed the same lines.
 
-1. Let the view model open links. In `src/AppTemplate.Core/Infrastructure/IApplication.cs`:
+1. Open links in one place. In `src/AppTemplate.Core/Infrastructure/IApplication.cs`:
 
    ```csharp
    /// <summary>
@@ -45,6 +46,8 @@ Apps with the "Feedback & contributing" links in Settings. Step 5 concerns every
        return opened;
    }
    ```
+
+   A class of yours that implements `IApplication`, such as a fake for tests, needs `OpenLinkAsync` as well.
 
 2. In `src/AppTemplate.Core/ViewModels/SettingsViewModel.cs`, add `using Microsoft.Extensions.Logging;`, inject
    `ILogger<SettingsViewModel> logger` right after `IApplication application`, keep it in `_logger`, and add the code
@@ -122,9 +125,21 @@ Apps with the "Feedback & contributing" links in Settings. Step 5 concerns every
    NullLogger<SettingsViewModel>.Instance,
    ```
 
-   A class of yours that implements `IApplication`, such as a fake for tests, needs `OpenLinkAsync` as well.
+5. With the launcher feature, let `src/AppTemplate/Services/LauncherService.cs` use the method from step 1. Until then, the
+   Desktop head on Windows can return `false` for a link that did open.
 
-5. Look for the same mistake in your own code. Search for `async void`, `+= async` and `TryEnqueue(async`. Each of them needs
+   ```csharp
+   using AppTemplate.Core.Infrastructure;
+
+   namespace AppTemplate.Services;
+
+   public sealed class LauncherService(IApplication application) : ILauncherService
+   {
+       public Task<bool> LaunchUriAsync(Uri uri) => application.OpenLinkAsync(uri);
+   }
+   ```
+
+6. Look for the same mistake in your own code. Search for `async void`, `+= async` and `TryEnqueue(async`. Each of them needs
    a `try`/`catch` around everything it does, and the `catch` has to log. Only `OnLaunched` should throw again.
 
 ## Verify
