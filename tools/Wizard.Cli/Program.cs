@@ -229,7 +229,7 @@ static Command BuildUpgrade()
         if (parse.GetValue(patch))
         {
             var fromSource = parse.GetValue(from) ?? $"{TemplateState.TemplatePackageId}::{state.TemplateVersion}";
-            var result = await TemplatePatcher.ApplyAsync(root, state, Bundled.Manifest(), new TemplateRunner(fromSource), TemplateRunner.ForCurrentVersion(parse.GetValue(to)));
+            var result = await TemplatePatcher.ApplyAsync(root, state, new TemplateRunner(fromSource), TemplateRunner.ForCurrentVersion(parse.GetValue(to)));
             if (!result.Changed)
             {
                 Console.WriteLine("The template's output hasn't changed for this app's options.");

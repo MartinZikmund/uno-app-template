@@ -20,7 +20,7 @@ internal sealed record PatchResult(
 /// </summary>
 internal static class TemplatePatcher
 {
-    public static async Task<PatchResult> ApplyAsync(string appRoot, TemplateState state, TemplateManifest manifest, TemplateRunner from, TemplateRunner to)
+    public static async Task<PatchResult> ApplyAsync(string appRoot, TemplateState state, TemplateRunner from, TemplateRunner to)
     {
         var status = await GitAsync(appRoot, "status", "--porcelain", "--", ".");
         if (status.Length > 0)
@@ -35,9 +35,9 @@ internal static class TemplatePatcher
         Directory.CreateDirectory(work);
         try
         {
-            var options = state.ToDotnetNewOptionArguments(manifest);
+            // Each version gets the options it knows, because dotnet new refuses the others.
             var targetTree = Path.Combine(work, "target");
-            await to.GenerateAsync(state.Name, targetTree, options);
+            await to.GenerateAsync(state.Name, targetTree, state.ToDotnetNewOptionArguments(await to.ReadManifestAsync()));
             var targetState = TemplateState.Parse(await File.ReadAllTextAsync(Path.Combine(targetTree, TemplateState.FileName)));
             if (TemplateState.IsOlder(targetState.TemplateVersion, state.TemplateVersion))
             {
@@ -47,7 +47,7 @@ internal static class TemplatePatcher
             }
 
             var baseTree = Path.Combine(work, "base");
-            await from.GenerateAsync(state.Name, baseTree, options);
+            await from.GenerateAsync(state.Name, baseTree, state.ToDotnetNewOptionArguments(await from.ReadManifestAsync()));
 
             // The state file is the one thing the app owns outright, so it stays out of the merge.
             File.Delete(Path.Combine(baseTree, TemplateState.FileName));

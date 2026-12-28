@@ -188,11 +188,10 @@ yourself in any case, because only you know your pages.
    ```
 
 7. Add `Back` ("Back", "Zpět") and `More` ("More", "Více") to every `Resources.resw`.
-8. In `.template-state.json`, add `"shell": "left"` to the options.
-9. If you have UI tests, update their ids. Items are now called after their section, so `MainNavItem` is `MainItem`.
+8. If you have UI tests, update their ids. Items are now called after their section, so `MainNavItem` is `MainItem`.
    `SettingsItem` stays.
-10. If you have `.github/scripts/smoke_windows.ps1`, copy it from the new app again. The older one finds the app's window
-    only with the navigation on the left, so it would fail once you switch to another shell.
+9. If you have `.github/scripts/smoke_windows.ps1`, copy it from the new app again. The older one finds the app's window
+   only with the navigation on the left, so it would fail once you switch to another shell.
 
 ## Verify
 
