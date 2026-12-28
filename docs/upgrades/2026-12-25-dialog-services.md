@@ -25,6 +25,10 @@ take the others.
 
 `mzuno-app upgrade --patch` delivers steps 1 to 4, except where you've changed the same lines. Step 5 is always yours.
 
+If your app has the rating prompt, apply
+[the app rating note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-25-app-rating.md)
+first. It replaces the prompt's own dialog, so `AppRatingService` needs no change here.
+
 1. Move these files from `src/AppTemplate/Services/Dialogs/` to `src/AppTemplate.Core/Services/Dialogs/`:
 
    - `IDialogService.cs`
@@ -122,17 +126,8 @@ take the others.
    DefaultButton = ContentDialogButton.Close,
    ```
 
-4. In each `Strings/<language>/Resources.resw`, add `Cancel` ("Cancel", "Zrušit"). With the rating feature, also add
-   `RateAppConfirm` ("Rate the app", "Ohodnotit aplikaci") and pass it in `AppRatingService`:
-
-   ```csharp
-   var result = await _confirmationDialogService.ShowAsync(
-       Localizer.Instance.GetString("RateAppTitle"),
-       Localizer.Instance.GetString("RateAppMessage"),
-       Localizer.Instance.GetString("RateAppConfirm"));
-   ```
-
-   The template no longer uses `Yes` and `No`. Keep them if your own code does.
+4. In each `Strings/<language>/Resources.resw`, add `Cancel` ("Cancel", "Zrušit"). The template no longer uses `Yes`
+   and `No`. Keep them if your own code does.
 
 5. Fix your own confirmations. Each one stops compiling until it says what its button does. Before:
 

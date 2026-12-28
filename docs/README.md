@@ -25,6 +25,9 @@ One page per topic. Keep it that way.
 
 ## Architecture
 
+<!--#if (rating)-->
+- [app-rating.md](./app-rating.md) — the store's rating prompt, when it appears, and "Rate this app" in Settings.
+<!--#endif-->
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
@@ -42,6 +45,9 @@ One page per topic. Keep it that way.
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
+<!--#if (hasWindows || hasDesktop)-->
+- [window.md](./window.md) — the desktop window: default and minimum size, Mica, the title bar, and what happens when it closes.
+<!--#endif-->
 
 ## Release
 
