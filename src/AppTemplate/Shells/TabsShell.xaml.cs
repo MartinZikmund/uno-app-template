@@ -4,6 +4,7 @@ using AppTemplate.Infrastructure;
 using AppTemplate.Services.Localization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 using Windows.UI.Core;
@@ -27,6 +28,8 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         InitializeComponent();
         Root.Children.Remove(TabRow);
 
+        PhoneRow.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => UpdateRow());
+        UpdateRow();
         AddSections();
         AddShortcuts();
 
@@ -262,9 +265,15 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         }
     }
 
-    // Not in the visual state: once the row is in the title bar, its setter works only the first time.
-    private Visibility GetTabRowVisibility(Visibility phoneRow)
-        => phoneRow == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    // Not in the visual states: once the row is in the title bar, a setter changes it only the first time.
+    private void UpdateRow()
+    {
+        var isPhone = PhoneRow.Visibility == Visibility.Visible;
+        TabRow.Visibility = isPhone ? Visibility.Collapsed : Visibility.Visible;
+
+        // This color is also behind the system's own bars, and on phones one of them is right below the page.
+        SetBinding(BackgroundProperty, new Binding { Source = isPhone ? Pages : TabRow, Path = new("Background") });
+    }
 
     private Visibility GetBackVisibility(bool canGoBack)
         => !WindowShell.HasTitleBar && canGoBack ? Visibility.Visible : Visibility.Collapsed;

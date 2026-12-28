@@ -5,8 +5,7 @@
     xmlns:controls="using:AppTemplate.Controls"
     xmlns:local="using:AppTemplate.Shells"
     xmlns:markup="using:AppTemplate.Markup"
-    xmlns:viewModels="using:AppTemplate.Core.ViewModels"
-    Background="{ThemeResource SolidBackgroundFillColorBaseAltBrush}">
+    xmlns:viewModels="using:AppTemplate.Core.ViewModels">
     <UserControl.Resources>
         <!--  Big enough for touch  -->
         <Style
@@ -41,7 +40,7 @@
         <Grid
             x:Name="TabRow"
             Height="48"
-            Visibility="{x:Bind GetTabRowVisibility(PhoneRow.Visibility), Mode=OneWay}">
+            Background="{ThemeResource SolidBackgroundFillColorBaseAltBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
