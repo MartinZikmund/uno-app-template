@@ -34,14 +34,8 @@ shared (universal purchase).
    Without the key, App Store Connect asks on every upload.
 4. **Keep the languages in step.** `CFBundleLocalizations` lists the folders in `Strings/`. A unit test fails when they
    drift.
-5. **Render the icon** whenever the app icon changes. It mirrors the project's `UnoIcon` layers on Apple's icon grid:
-
-   ```bash
-   dotnet run build/macos/export-icon.cs -- src/AppTemplate/Platforms/Desktop/macOS/AppIcon \
-     src/AppTemplate/Assets/Icons/icon.svg src/AppTemplate/Assets/Icons/icon_foreground.svg 0.65
-   ```
-
-   The second argument is the background, an SVG or a colour such as `#4C7A56`. The last one scales the foreground.
+5. **Render the icon** whenever the app icon changes, with the command in [app-icon.md](./app-icon.md). It mirrors the project's
+   `UnoIcon` layers on Apple's icon grid.
 
 ## One-time Apple setup
 
