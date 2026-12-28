@@ -52,4 +52,20 @@ public class AppleWorkflowTests
             .Contain($"app-folder: src/App1/bin/Release/${{{{ env.TFM }}}}/{runtime}").And
             .Contain($"-p:RuntimeIdentifier={runtime}");
     }
+
+    /// <summary>
+    /// With an entitlement in the app, such as push, the SDK wants a development certificate and a profile for a
+    /// simulator build too, and CI has neither.
+    /// </summary>
+    [TestMethod]
+    [DataRow("ios", "iossimulator-arm64")]
+    [DataRow("tvos", "tvossimulator-arm64")]
+    public void SimulatorBuild_NeedsNoProfile(string platform, string runtime)
+    {
+        var workflow = File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, ".github", "workflows", $"_build-{platform}.yml"));
+
+        var build = workflow.ReplaceLineEndings("\n").Split("\n\n").Single(step => step.Contains($"-p:RuntimeIdentifier={runtime}"));
+
+        build.Should().Contain("-p:CodesignRequireProvisioningProfile=false");
+    }
 }
