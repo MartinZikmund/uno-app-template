@@ -2,7 +2,7 @@
 
 You want more ratings in the stores. The app has two ways to get them, and they aren't interchangeable:
 
-- **The store's own prompt.** The app asks once, ever, at a quiet moment. The store decides whether anything appears.
+- **The store's own prompt.** The app asks once at a quiet moment. The store decides whether anything appears.
 - **Rate this app** in Settings. It opens the app's page in the store, so it always does something.
 
 ## Set the store ids
@@ -47,6 +47,9 @@ On Android the prompt comes from Google's review library, which sends the rating
 - the app hasn't asked before, and the user hasn't opened the review page from Settings,
 - the store can show a prompt in this copy.
 
+If Google Play or the Microsoft Store reports an error, for example because the device is offline, the app asks again
+the next time it runs. Apple doesn't report anything.
+
 The template can't know what counts as success in your app, so it uses a moment every app has: the user comes back to
 the main page from another page and stays there for two seconds. That's never during startup.
 
@@ -57,7 +60,8 @@ there, and remove `AskForRatingOnReturnAsync` from `WindowShellViewModel`:
 await _rating.TryPromptForRatingAsync();
 ```
 
-Call it as often as that moment comes. It does nothing until it's time, asks once, and never throws.
+Call it as often as that moment comes. It does nothing until it's time, asks at most once in each run of the app, stops
+once the store accepted the request, and never throws.
 
 ## What the stores don't allow
 
