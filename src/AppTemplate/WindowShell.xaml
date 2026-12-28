@@ -4,12 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:AppTemplate.Controls"
     xmlns:markup="using:AppTemplate.Markup"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:not_win="http://uno.ui/not_win"
     xmlns:toolkit="using:Uno.UI.Behaviors"
-    xmlns:win="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
-    mc:Ignorable="not_win">
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
     <Grid toolkit:VisibleBoundsPadding.PaddingMask="All">
         <Grid.RowDefinitions>
@@ -17,8 +13,8 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  WinUI title bar (Windows head only; stripped on Uno heads, collapsing this row).  -->
-        <win:TitleBar
+        <!--  Replaces the system title bar on Windows and macOS. WindowShell.xaml.cs hides it elsewhere.  -->
+        <TitleBar
             x:Name="AppTitleBar"
             Title="{markup:Localize Key=ApplicationName}"
             BackRequested="AppTitleBar_BackRequested"
@@ -26,21 +22,22 @@
             IsPaneToggleButtonVisible="True"
             PaneToggleRequested="AppTitleBar_PaneToggleRequested"
             Subtitle="{x:Bind ViewModel.Title, Mode=OneWay}">
-            <win:TitleBar.Resources>
+            <TitleBar.Resources>
                 <!--  Content defaults to Center; Stretch lets the search box fill to MaxWidth.  -->
                 <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>
-            </win:TitleBar.Resources>
-            <win:TitleBar.IconSource>
-                <ImageIconSource ImageSource="ms-appx:///Assets/Icons/icon_foreground.png" />
-            </win:TitleBar.IconSource>
+            </TitleBar.Resources>
+            <TitleBar.IconSource>
+                <!--  Not ImageIconSource: Uno draws nothing for it (https://github.com/unoplatform/uno/issues/25465).  -->
+                <BitmapIconSource ShowAsMonochrome="False" UriSource="ms-appx:///Assets/Icons/icon_foreground.png" />
+            </TitleBar.IconSource>
             <!--
                 RightHeader sits before the system caption buttons and the min drag region, so the
                 badge can never overlap the close button the way a corner overlay does.
             -->
-            <win:TitleBar.RightHeader>
-                <controls:DevChannelBadge Margin="0,0,8,0" VerticalAlignment="Center" />
-            </win:TitleBar.RightHeader>
-            <win:TitleBar.Content>
+            <TitleBar.RightHeader>
+                <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
+            </TitleBar.RightHeader>
+            <TitleBar.Content>
                 <!--  Plain, non-interactive placeholder. Apps wire up search here.  -->
                 <AutoSuggestBox
                     MaxWidth="580"
@@ -48,23 +45,20 @@
                     VerticalAlignment="Center"
                     IsEnabled="False"
                     QueryIcon="Find" />
-            </win:TitleBar.Content>
-        </win:TitleBar>
+            </TitleBar.Content>
+        </TitleBar>
 
         <!--  NavigationView  -->
         <NavigationView
             x:Name="NavView"
             Grid.Row="1"
-            not_win:DisplayModeChanged="NavView_DisplayModeChanged"
-            not_win:IsBackButtonVisible="Auto"
-            not_win:IsPaneToggleButtonVisible="True"
-            win:IsBackButtonVisible="Collapsed"
-            win:IsPaneToggleButtonVisible="False"
             BackRequested="NavView_BackRequested"
             CompactModeThresholdWidth="640"
             CompactPaneLength="48"
             ExpandedModeThresholdWidth="1008"
+            IsBackButtonVisible="Collapsed"
             IsBackEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
+            IsPaneToggleButtonVisible="False"
             Loaded="NavView_Loaded"
             OpenPaneLength="280"
             PaneDisplayMode="Auto"
@@ -84,18 +78,15 @@
             <Frame x:Name="InnerFrame" />
         </NavigationView>
 
-        <!--
-            Dev-channel indicator for heads with no WinUI TitleBar (the Windows head hosts the
-            same control in TitleBar.RightHeader above). The not_win wrapper is mc:Ignorable, so
-            this whole subtree is dropped on Windows. It's centered in the row of the back and menu
-            buttons, which UpdateContentInset keeps free of page content.
-        -->
-        <not_win:Border
+        <!--  Dev badge for heads without the title bar, in the row of the back and menu buttons.  -->
+        <Border
+            x:Name="PageRowBadge"
             Grid.RowSpan="2"
             Height="48"
             HorizontalAlignment="Right"
-            VerticalAlignment="Top">
-            <controls:DevChannelBadge Margin="0,0,8,0" VerticalAlignment="Center" />
-        </not_win:Border>
+            VerticalAlignment="Top"
+            Visibility="Collapsed">
+            <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
+        </Border>
     </Grid>
 </Page>

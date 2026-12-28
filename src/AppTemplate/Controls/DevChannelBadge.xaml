@@ -11,8 +11,8 @@
         <SolidColorBrush x:Key="CiBadgeForegroundBrush" Color="#FFFFFF" />
     </UserControl.Resources>
     <!--
-        Positioning belongs to the call site: the Windows head hosts this in TitleBar.RightHeader,
-        other heads put it in the row of the back and menu buttons. See WindowShell.xaml.
+        Positioning belongs to the call site: the title bar where there is one, or the row of the
+        back and menu buttons. See WindowShell.xaml.
     -->
     <Border
         x:Name="BadgeBorder"

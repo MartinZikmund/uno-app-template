@@ -1,90 +1,127 @@
 ---
-title: Keep the shell's buttons and DEV badge off the page
+title: Extend the title bar on desktop and keep the shell's buttons off the page
 impact: recommended
 features: []
-platforms: [android, ios, tvos, desktop, wasm]
+platforms: [android, ios, tvos, windows, desktop, wasm]
 ---
 
 ## Why
 
-On every platform except Windows, two parts of the shell were drawn on top of the page:
+Only the Windows (WinAppSDK) head had the custom title bar. Everywhere else, the shell drew on top of the page: in a
+narrow window the back and menu buttons covered its title, and in Dev builds the DEV badge covered its top right corner.
 
-- In a narrow window or on a phone, the back and menu buttons covered whatever the page has in its top left corner,
-  usually its title.
-- In Dev builds, the DEV badge covered the top right corner, where pages put their command bar.
-
-The page now starts below the buttons while the menu is collapsed. The badge sits in the same row as the buttons, and
-Dev builds keep that row free at every window width.
+Uno Platform 7 supports the `TitleBar` control and extending into the title bar on the Desktop head on Windows and
+macOS. Those heads now use the same title bar as WinAppSDK, with the buttons and the badge in it. Linux, WebAssembly
+and mobile have no title bar to extend into, so there the page leaves one row free for the buttons and the badge.
 
 ## Who is affected
 
-Apps that use the template's `WindowShell`. If you already move `InnerFrame` down in minimal mode, replace that with
-step 1. If your pages leave room for the buttons or the badge themselves, remove that extra space.
+Apps that use the template's `WindowShell` and Uno.Sdk 7.0 or later. If you already move `InnerFrame` down for the
+buttons or the badge, remove that.
 
 ## Steps
 
-1. In `src/AppTemplate/WindowShell.xaml`, add this attribute to the `NavigationView`:
+1. In `src/AppTemplate/WindowShell.xaml`:
+   - Rename every `win:TitleBar` element to `TitleBar`, including `win:TitleBar.Resources` and the other properties.
+   - Replace the icon. Uno draws nothing for `ImageIconSource` in a title bar
+     ([unoplatform/uno#25465](https://github.com/unoplatform/uno/issues/25465)):
 
-   ```xml
-   not_win:DisplayModeChanged="NavView_DisplayModeChanged"
-   ```
+     ```xml
+     <!--  Before  -->
+     <ImageIconSource ImageSource="ms-appx:///Assets/Icons/icon_foreground.png" />
 
-   Then change `src/AppTemplate/WindowShell.xaml.cs`:
+     <!--  After  -->
+     <BitmapIconSource ShowAsMonochrome="False" UriSource="ms-appx:///Assets/Icons/icon_foreground.png" />
+     ```
+
+   - On the `NavigationView`, replace the four `win:` and `not_win:` attributes with these two:
+
+     ```xml
+     IsBackButtonVisible="Collapsed"
+     IsPaneToggleButtonVisible="False"
+     ```
+
+   - Replace the `not_win:Border` around the second `DevChannelBadge`:
+
+     ```xml
+     <Border
+         x:Name="PageRowBadge"
+         Grid.RowSpan="2"
+         Height="48"
+         HorizontalAlignment="Right"
+         VerticalAlignment="Top"
+         Visibility="Collapsed">
+         <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
+     </Border>
+     ```
+
+   - Delete the `win`, `not_win` and `mc` namespaces and `mc:Ignorable`, unless you use them elsewhere in the file.
+
+2. In `src/AppTemplate/WindowShell.xaml.cs`, add a field:
 
    ```csharp
-   // Before
-   private void NavView_Loaded(object sender, RoutedEventArgs e)
-       => NavigateToSection(NavigationSection.Main);
+   private readonly bool _hasTitleBar = AppWindowTitleBar.IsCustomizationSupported();
+   ```
 
-   // After
-   private void NavView_Loaded(object sender, RoutedEventArgs e)
+   Remove `#if !HAS_UNO` and `#endif` around `AppTitleBar_BackRequested` and `AppTitleBar_PaneToggleRequested`, replace
+   the `#if` block in `SetTitleBar` with one line, and the `#if` block in `CustomizeWindow` with an `if`:
+
+   ```csharp
+   // In SetTitleBar
+   _associatedWindow.SetTitleBar(titleBar ?? (_hasTitleBar ? AppTitleBar : null));
+
+   // In CustomizeWindow
+   if (_hasTitleBar)
    {
-   #if HAS_UNO
-       // A window that starts out narrow never raises DisplayModeChanged, because Minimal is the default.
-       UpdateContentInset();
-   #endif
-       NavigateToSection(NavigationSection.Main);
+       _associatedWindow.ExtendsContentIntoTitleBar = true;
+       _associatedWindow.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+       _associatedWindow.SetTitleBar(AppTitleBar);
    }
+   else
+   {
+       ShowButtonsInPage();
+   }
+   ```
 
-   #if HAS_UNO
+   Then add:
+
+   ```csharp
    // The back and menu buttons float over the page in minimal mode, and the Dev badge always does.
-   // On Windows the title bar hosts them.
    private const double ButtonsRowHeight = 48;
 
-   private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
-       => UpdateContentInset();
+   // Linux, WebAssembly and mobile have no title bar to extend into.
+   private void ShowButtonsInPage()
+   {
+       AppTitleBar.Visibility = Visibility.Collapsed;
+       PageRowBadge.Visibility = Visibility.Visible;
+       NavView.IsBackButtonVisible = NavigationViewBackButtonVisible.Auto;
+       NavView.IsPaneToggleButtonVisible = true;
+       NavView.DisplayModeChanged += (_, _) => UpdateContentInset();
+
+       // A window that starts out narrow never raises DisplayModeChanged, because Minimal is the default.
+       UpdateContentInset();
+   }
 
    private void UpdateContentInset()
    {
        var isRowInUse = NavView.DisplayMode == NavigationViewDisplayMode.Minimal || AppEnvironment.IsDevChannel;
        InnerFrame.Margin = new(0, isRowInUse ? ButtonsRowHeight : 0, 0, 0);
    }
-   #endif
    ```
 
-2. In `src/AppTemplate/WindowShell.xaml`, center the badge in the row of the buttons:
+3. In `UpdateTitleBarTheming` in `src/AppTemplate/Services/Theming/ThemeManager.cs`, replace `#if !HAS_UNO` and its
+   `#endif` with a check, so the window buttons follow the theme on the Desktop head too. It needs
+   `using Microsoft.UI.Windowing;`:
 
-   ```xml
-   <!--  Before  -->
-   <not_win:Border
-       Grid.RowSpan="2"
-       Margin="0,8,8,0"
-       HorizontalAlignment="Right"
-       VerticalAlignment="Top">
-       <controls:DevChannelBadge />
-   </not_win:Border>
-
-   <!--  After  -->
-   <not_win:Border
-       Grid.RowSpan="2"
-       Height="48"
-       HorizontalAlignment="Right"
-       VerticalAlignment="Top">
-       <controls:DevChannelBadge Margin="0,0,8,0" VerticalAlignment="Center" />
-   </not_win:Border>
+   ```csharp
+   if (!AppWindowTitleBar.IsCustomizationSupported())
+   {
+       return;
+   }
    ```
 
 ## Verify
 
-Run a Dev build on desktop and open Settings. Make the window narrower than 640: the title moves below the back and
-menu buttons. The DEV badge is level with the back button and doesn't cover the page at any width.
+Run the Desktop head on Windows or macOS. The back and menu buttons, the title and the DEV badge are in the window's
+title bar, and dragging it moves the window. On other platforms, open Settings in a narrow window: its title is below
+the back and menu buttons.
