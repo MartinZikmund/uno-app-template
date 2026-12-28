@@ -52,11 +52,13 @@
       "replaces": "__opt_shell__",
       "choices": [
         { "choice": "left", "displayName": "Left navigation", "description": "A pane with the sections on the left. Fits most apps." },
-        { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." }
+        { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." },
+        { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
     "topShell": { "type": "computed", "value": "(shell == top)" },
+    "storeShell": { "type": "computed", "value": "(shell == store)" },
 
     "title": {
       "type": "parameter",
@@ -576,6 +578,18 @@
           "condition": "(!topShell)",
           "exclude": [
             "src/AppTemplate/Shells/TopShell.*"
+          ]
+        },
+        {
+          "condition": "(!storeShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/StoreShell.*"
+          ]
+        },
+        {
+          "condition": "(storeShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/NavigationViewSections.cs"
           ]
         },
         {
