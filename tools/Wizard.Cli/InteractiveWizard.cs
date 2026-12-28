@@ -23,6 +23,15 @@ internal static class InteractiveWizard
 
         foreach (var parameter in manifest.Parameters.Where(p => selection.GetParameter(p.Id).Length == 0))
         {
+            if (parameter.Choices is { } choices)
+            {
+                selection.SetParameter(parameter.Id, console.Prompt(new SelectionPrompt<ManifestChoice>()
+                    .Title($"Which [green]{Markup.Escape(parameter.DisplayName.ToLowerInvariant())}[/]?")
+                    .UseConverter(choice => $"{Markup.Escape(choice.DisplayName)} [grey]{Markup.Escape(choice.Description)}[/]")
+                    .AddChoices(choices)).Id);
+                continue;
+            }
+
             var fallback = parameter.DefaultValue.Length > 0 ? parameter.DefaultValue : DefaultFor(parameter.Id, selection.Name);
             var value = console.Prompt(new TextPrompt<string>($"{Markup.Escape(parameter.DisplayName)}:")
                 .DefaultValue(fallback)

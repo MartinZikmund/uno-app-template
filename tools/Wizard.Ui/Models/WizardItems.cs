@@ -91,7 +91,7 @@ public sealed class FeatureItem : INotifyPropertyChanged
     }
 }
 
-/// <summary>A text parameter row (display name, application id, ...).</summary>
+/// <summary>A parameter row: text, such as the application id, or one of a few choices, such as the app shell.</summary>
 public sealed class ParameterItem(ManifestParameter parameter, WizardSelection selection, Action changed, Func<string, string> problem)
     : INotifyPropertyChanged
 {
@@ -106,6 +106,25 @@ public sealed class ParameterItem(ManifestParameter parameter, WizardSelection s
     public string Placeholder => parameter.DefaultValue;
 
     public string AutomationId => $"Parameter_{parameter.Id}";
+
+    public IReadOnlyList<ManifestChoice> Choices => parameter.Choices ?? [];
+
+    public bool HasChoices => Choices.Count > 0;
+
+    public ManifestChoice? SelectedChoice
+    {
+        get => Choices.FirstOrDefault(choice => choice.Id == Value) ?? Choices.FirstOrDefault();
+        set
+        {
+            if (value is not null)
+            {
+                Value = value.Id;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ChoiceDescription)));
+            }
+        }
+    }
+
+    public string ChoiceDescription => SelectedChoice?.Description ?? "";
 
     public string Problem => problem(parameter.Id);
 

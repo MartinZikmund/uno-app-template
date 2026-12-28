@@ -9,6 +9,7 @@
     "publisher": "Martin Zikmund",
     "githubRepo": "__opt_githubRepo__",
     "platforms": "__opt_platforms__",
+    "shell": "__opt_shell__",
     "http": "__opt_http__",
     "sqlite": "__opt_sqlite__",
     "dialogs": "__opt_dialogs__",
