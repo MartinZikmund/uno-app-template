@@ -150,6 +150,18 @@ public class AppRatingServiceTests
     }
 
     [TestMethod]
+    public async Task OpenReviewPageAsync_LauncherThrows_KeepsTheOfferAndDoesNotThrow()
+    {
+        _store.ReviewPage = new("https://example.com/review");
+        _store.OpenError = new InvalidOperationException();
+
+        await _service.Invoking(s => s.OpenReviewPageAsync()).Should().NotThrowAsync();
+
+        _store.OpenedPages.Should().Equal(_store.ReviewPage);
+        _preferences.OfferUserRating.Should().BeTrue();
+    }
+
+    [TestMethod]
     public async Task OpenReviewPageAsync_NoPage_OpensNothing()
     {
         await _service.OpenReviewPageAsync();
@@ -172,6 +184,8 @@ public class AppRatingServiceTests
 
         public bool CanOpenPage { get; set; } = true;
 
+        public Exception? OpenError { get; set; }
+
         public List<Uri> OpenedPages { get; } = [];
 
         public Task<bool> PromptAsync()
@@ -183,7 +197,7 @@ public class AppRatingServiceTests
         public Task<bool> OpenAsync(Uri page)
         {
             OpenedPages.Add(page);
-            return Task.FromResult(CanOpenPage);
+            return OpenError is null ? Task.FromResult(CanOpenPage) : Task.FromException<bool>(OpenError);
         }
     }
 }
