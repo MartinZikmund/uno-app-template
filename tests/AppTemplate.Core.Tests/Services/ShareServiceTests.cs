@@ -89,11 +89,14 @@ public class ShareServiceTests
     }
 
     [TestMethod]
-    public async Task ShareAsync_RelativeLink_ThrowsBeforeSharingAnything()
+    [DataRow("docs")]
+    [DataRow("/docs")]
+    [DataRow("file:///docs", DisplayName = "What Android, iOS, macOS and Linux make of /docs")]
+    public async Task ShareAsync_NotAnAbsoluteLink_ThrowsBeforeSharingAnything(string uri)
     {
         var service = CreateService();
 
-        await service.Awaiting(s => s.ShareAsync("Uno Platform", "/docs")).Should().ThrowAsync<UriFormatException>();
+        await service.Awaiting(s => s.ShareAsync("Uno Platform", uri)).Should().ThrowAsync<UriFormatException>();
 
         _platform.Shared.Should().BeNull();
         _platform.Copied.Should().BeNull();
