@@ -23,13 +23,18 @@ $skipped = @()
 # What a build says when its platform's tools aren't installed: a workload, wasm-tools, the Android SDK or its API level.
 $notInstalled = 'NETSDK1147', 'UNOWA0001', 'XA5300', 'XA5207'
 
-function Skip-Check([string] $name, [string] $reason) {
-    Write-Host "$name ... skipped, $reason" -ForegroundColor Yellow
-    $script:skipped += $name
-}
-
-function Invoke-Check([string] $name, [scriptblock] $command) {
+function Invoke-Check([string] $name, [scriptblock] $command, [string] $platform) {
     Write-Host "$name ... " -NoNewline
+    $needed = switch -Regex ($platform) {
+        '-windows' { if (-not $IsWindows) { 'Windows' } }
+        '-(ios|tvos)' { if ($IsLinux) { 'a Mac or Windows' } }
+    }
+    if ($needed) {
+        Write-Host "skipped, it needs $needed" -ForegroundColor Yellow
+        $script:skipped += $name
+        return
+    }
+
     $log = "$logs/$($name -replace '[^\w.-]+', '-').log"
     $watch = [Diagnostics.Stopwatch]::StartNew()
     & $command *> $log
@@ -100,9 +105,11 @@ try {
     Write-Host "Not checked: the template's own tests, see docs/template-authoring.md"
     #endif
     foreach ($project in $tests) {
-        foreach ($framework in Get-Frameworks $project.FullName) {
-            $options = Get-Options $framework
-            Invoke-Check "Test $($project.BaseName)" { dotnet test $project.FullName @options }
+        $frameworks = @(Get-Frameworks $project.FullName)
+        foreach ($framework in $frameworks) {
+            $options = @(Get-Options $framework)
+            $name = "Test $($project.BaseName)" + ($frameworks.Count -gt 1 ? " $framework" : '')
+            Invoke-Check $name { dotnet test $project.FullName @options } $framework
         }
     }
 
@@ -111,28 +118,18 @@ try {
     if (-not $quick) { $quick = @($platforms[0]) }
 
     foreach ($platform in $Full ? $platforms : $quick) {
-        if ($platform -match '-windows' -and -not $IsWindows) {
-            Skip-Check "Build $platform" 'it needs Windows'
-            continue
-        }
-        if ($platform -match '-(ios|tvos)' -and $IsLinux) {
-            Skip-Check "Build $platform" 'it needs a Mac or Windows'
-            continue
-        }
-
-        $options = Get-Options $platform
-        Invoke-Check "Build $platform" { dotnet build $app @options }
+        $options = @(Get-Options $platform)
+        Invoke-Check "Build $platform" { dotnet build $app @options } $platform
     }
 
     $windows = $platforms -match '-windows' | Select-Object -First 1
-    if ($Full -and $windows -and $IsWindows) {
+    if ($Full -and $windows) {
         # Like _build-windows.yml, in a folder of its own: it restores for one architecture only.
         Invoke-Check 'Publish trimmed Windows release' {
             dotnet publish $app -c Release -f $windows -r win-x64 -p:Platform=x64 "-p:TargetFrameworks=$windows" `
                 -p:GenerateAppxPackageOnBuild=false -p:AppChannel=Prod --artifacts-path "$logs/release" "-p:PublishDir=$PWD/$logs/release/app/"
-        }
+        } $windows
     }
-    elseif ($Full -and $windows) { Skip-Check 'Publish trimmed Windows release' 'it needs Windows' }
 }
 finally {
     Remove-Item "$logs/release" -Recurse -Force -ErrorAction Ignore

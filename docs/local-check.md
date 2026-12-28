@@ -39,7 +39,7 @@ It runs every check, even after one failed, and shows the first lines that matte
 | 1 | Something failed |
 | 2 | Nothing failed, but something was skipped because it can't run on this computer |
 
-Skipped is not passed. The output says what's missing. Usually it's a workload:
+Skipped is not passed, for tests as well as builds. The output says what's missing. Usually it's a workload:
 `dotnet workload restore src/AppTemplate.slnx` installs the one of each platform.
 <!--#if (hasWasm)-->
 WebAssembly also needs `dotnet workload install wasm-tools`.
