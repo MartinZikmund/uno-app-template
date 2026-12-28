@@ -47,6 +47,31 @@ public sealed record TemplateState(
         this with { AppliedUpgrades = [.. AppliedUpgrades.Union(ids).Order(StringComparer.Ordinal)] };
 
     /// <summary>
+    /// The choices in this file that the template doesn't have, one message each: a typo, or something it no longer offers.
+    /// <see cref="ToDotnetNewOptionArguments"/> would leave them out, and the app would be upgraded as if it had the default.
+    /// </summary>
+    public IReadOnlyList<string> Validate(TemplateManifest manifest)
+    {
+        List<string> problems = [];
+        foreach (var platform in Platforms.Where(platform => !Offers(manifest.Platforms, platform)).Order(StringComparer.Ordinal))
+        {
+            problems.Add($"The template doesn't have '{platform}', which {FileName} lists under platforms. Choose from {Names(manifest.Platforms)}.");
+        }
+
+        foreach (var parameter in manifest.Parameters)
+        {
+            if (parameter.Choices is { } choices && Options.TryGetValue(parameter.Id, out var value) && value.Length > 0 && !Offers(choices, value))
+            {
+                problems.Add(
+                    $"The template doesn't have '{value}', which {FileName} has as {parameter.Id}. Choose from {Names(choices)}. " +
+                    "If the app has something of its own there, take the closest one.");
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>
     /// Arguments that regenerate this app's options with <c>dotnet new</c>, in the manifest's vocabulary. What the manifest
     /// doesn't know came from a different template version, and <c>dotnet new</c> would refuse it.
     /// </summary>
@@ -83,4 +108,6 @@ public sealed record TemplateState(
 
     private static bool Offers(IReadOnlyList<ManifestChoice> choices, string value) =>
         choices.Any(choice => string.Equals(choice.Id, value, StringComparison.OrdinalIgnoreCase));
+
+    private static string Names(IReadOnlyList<ManifestChoice> choices) => string.Join(", ", choices.Select(choice => choice.Id));
 }

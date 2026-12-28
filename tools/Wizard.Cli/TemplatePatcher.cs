@@ -37,7 +37,8 @@ internal static class TemplatePatcher
         {
             // Each version gets the options it knows, because dotnet new refuses the others.
             var targetTree = Path.Combine(work, "target");
-            await to.GenerateAsync(state.Name, targetTree, state.ToDotnetNewOptionArguments(await to.ReadManifestAsync()));
+            var targetManifest = await to.ReadManifestAsync();
+            await to.GenerateAsync(state.Name, targetTree, state.ToDotnetNewOptionArguments(targetManifest));
             var targetState = TemplateState.Parse(await File.ReadAllTextAsync(Path.Combine(targetTree, TemplateState.FileName)));
             if (TemplateState.IsOlder(targetState.TemplateVersion, state.TemplateVersion))
             {
@@ -46,6 +47,14 @@ internal static class TemplatePatcher
                     "Update the tool: dotnet tool update -g MZikmund.UnoApp.Cli");
             }
 
+            // After the version, because an outdated tool doesn't know the newest choices.
+            var problems = state.Validate(targetManifest);
+            if (problems.Count > 0)
+            {
+                throw new CliException(string.Join(Environment.NewLine, problems));
+            }
+
+            // For a choice the old version didn't have, its default is fine: the app already has what differs from that.
             var baseTree = Path.Combine(work, "base");
             await from.GenerateAsync(state.Name, baseTree, state.ToDotnetNewOptionArguments(await from.ReadManifestAsync()));
 
@@ -76,6 +85,12 @@ internal static class TemplatePatcher
             List<SkippedFile> skipped = [];
             foreach (var (kind, path) in changes)
             {
+                // Gone from the app already, such as the former shell after switching to another one.
+                if (kind == 'D' && !File.Exists(Path.Combine(appRoot, path)))
+                {
+                    continue;
+                }
+
                 var patch = await repository.PatchForAsync(path, work);
                 string[] arguments = prefix.Length > 0
                     ? ["apply", "--3way", "--whitespace=nowarn", $"--directory={prefix}", patch]
