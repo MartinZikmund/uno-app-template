@@ -74,6 +74,43 @@ public class UpgradeTests
         TemplateFixture.Run("git", ["status", "--porcelain"], app.Root).Trim().Should().BeEmpty();
     }
 
+    /// <summary>The package's files need converting with one of the two settings, depending on where it was packed.</summary>
+    [TestMethod]
+    [DataRow("true")]
+    [DataRow("input")]
+    public void New_GitRefusesToConvertLineEndings_StillCommits(string autocrlf)
+    {
+        var output = NewWithGitConfig($"safecrlf-{autocrlf}", $"[core]\n\tautocrlf = {autocrlf}\n\tsafecrlf = true\n", out var app);
+
+        output.Should().NotContain("first commit");
+        TemplateFixture.Run("git", ["log", "--oneline"], app.Root).Should().Contain("create app");
+    }
+
+    [TestMethod]
+    public void New_GitCannotAddTheFiles_ShowsWhatGitSaid()
+    {
+        var attributes = Path.Combine(TemplateFixture.WorkRoot, "broken.gitattributes");
+        File.WriteAllText(attributes, "* filter=broken\n");
+
+        var output = NewWithGitConfig(
+            "broken-filter",
+            $"[core]\n\tattributesFile = {attributes.Replace('\\', '/')}\n[filter \"broken\"]\n\tclean = false\n\trequired = true\n",
+            out _);
+
+        output.Should().Contain("clean filter 'broken' failed").And.NotContain("user.name");
+    }
+
+    private static string NewWithGitConfig(string scenario, string config, out GeneratedApp app)
+    {
+        app = new(Path.Combine(TemplateFixture.WorkRoot, $"tool-{scenario}"), "ContosoNotes");
+        var configFile = Path.Combine(TemplateFixture.WorkRoot, $"{scenario}.gitconfig");
+        File.WriteAllText(configFile, config);
+        return ToolWithEnvironment(
+            TemplateFixture.WorkRoot,
+            new() { ["GIT_CONFIG_GLOBAL"] = configFile },
+            "new", "ContosoNotes", "-o", app.Root, "--yes", "--platforms", "desktop", "--template-source", TemplateFixture.PackagePath);
+    }
+
     [TestMethod]
     public void New_RefusesANonEmptyFolder()
     {
