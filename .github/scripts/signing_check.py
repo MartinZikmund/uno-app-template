@@ -44,6 +44,9 @@ PROFILE_PREFIXES = {"iOS": "APPLE_", "tvOS": "APPLE_TVOS_", "macOS": "APPLE_MACO
 # What a profile calls each platform.
 PROFILE_PLATFORMS = {"iOS": "iOS", "tvOS": "tvOS", "macOS": "OSX"}
 
+# The files the workflows save a profile as. The build finds it by that name too.
+PROFILE_FILES = {"iOS": "build", "tvOS": "build-tvos"}
+
 # For iOS and tvOS, the build takes any name of a kind as "a certificate of this kind".
 CERTIFICATE_KINDS = (
     ("Apple Distribution", "iPhone Distribution", "iOS Distribution"),
@@ -70,10 +73,10 @@ class Report:
     warnings: list[str] = field(default_factory=list)
     facts: list[str] = field(default_factory=list)
 
-    def expiry(self, what: str, expires: datetime, fix: str) -> None:
+    def expiry(self, what: str, expires: datetime, fix: str, stops_the_build: bool = True) -> None:
         self.facts.append(f"{what}: valid until {expires:%Y-%m-%d}")
         if expires <= self.now:
-            self.errors.append(f"{what} expired on {expires:%Y-%m-%d}. {fix}")
+            (self.errors if stops_the_build else self.warnings).append(f"{what} expired on {expires:%Y-%m-%d}. {fix}")
         elif expires - self.now < WARN_BEFORE:
             self.warnings.append(f"{what} expires on {expires:%Y-%m-%d}. {fix}")
 
@@ -168,21 +171,25 @@ def covers(profile: dict, bundle_id: str) -> bool:
 def check_profile(report: Report, profile: dict, platform: str, channel: str, bundle_id: str, name: str) -> None:
     secret = profile_secret(platform, channel)
     what = f"The profile in {secret}"
+    # The build signs with an expired or an ad hoc profile. App Store Connect is what rejects them, and only iOS and macOS
+    # releases go there.
+    uploaded = channel == "Prod" and platform != "tvOS"
     expires = profile["ExpirationDate"].replace(tzinfo=timezone.utc)
-    report.expiry(what, expires, f"Renew it in the Developer portal, download it and update {secret}.")
+    report.expiry(what, expires, f"Renew it in the Developer portal, download it and update {secret}.", stops_the_build=uploaded)
 
     if PROFILE_PLATFORMS[platform] not in profile.get("Platform", [PROFILE_PLATFORMS[platform]]):
         report.errors.append(f"{what} isn't for {platform}. Every platform needs its own.")
     if not covers(profile, bundle_id):
         report.errors.append(f"{what} isn't for {bundle_id}, the bundle id of a {channel} build.")
-    if name and not name.startswith("Automatic") and name not in (profile.get("Name"), profile.get("UUID")):
+    name = unquote(name)
+    found_by = (profile.get("Name"), profile.get("UUID"))
+    if name and not name.startswith("Automatic") and name not in found_by and name.lower() != PROFILE_FILES.get(platform):
         variable = f"{PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME"
         report.errors.append(f"{what} isn't called what the variable {variable} says, so the build won't find it.")
 
     for_app_store = not profile.get("ProvisionedDevices") and not profile.get("ProvisionsAllDevices")
     if channel == "Prod" and not for_app_store:
-        # Nothing uploads the tvOS build, so it can be an ad hoc one for your own Apple TV.
-        found = report.warnings if platform == "tvOS" else report.errors
+        found = report.errors if uploaded else report.warnings
         found.append(f"{what} isn't an App Store profile, so App Store Connect would reject this build.")
     if channel == "Dev" and for_app_store:
         report.warnings.append(f"{what} is an App Store profile, so nobody can install this Dev build. Use an ad hoc one.")
