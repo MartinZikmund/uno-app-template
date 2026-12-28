@@ -49,6 +49,13 @@ public sealed partial class BottomBar : UserControl
             button.Flyout = CreateMoreMenu(sections);
         }
 
+        // Screen readers say "2 of 5".
+        foreach (var button in _buttons.Keys)
+        {
+            AutomationProperties.SetPositionInSet(button, Grid.GetColumn(button) + 1);
+            AutomationProperties.SetSizeOfSet(button, _buttons.Count);
+        }
+
         sections.PropertyChanged += (_, _) => UpdateSelection(sections.Selected);
         UpdateSelection(sections.Selected);
     }
