@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 
@@ -283,6 +284,35 @@ public class UpgradeTests
 
         output.Should().Contain("cleanly");
         app.Read("src/ContosoNotes/App.xaml.cs").Should().NotContain("<<<<<<<");
+    }
+
+    /// <summary>Neither the attributes nor the settings say what git has, because files committed earlier stay as they were.</summary>
+    [TestMethod]
+    [DataRow("crlf-own", "\r\n", "*.md diff=markdown\n")]
+    [DataRow("crlf-auto", "\r\n", "* text=auto\n")]
+    [DataRow("lf-own", "\n", "*.md diff=markdown\n")]
+    public void Patch_AnyLineEndingInGit_KeepsItWithoutConflicts(string scenario, string lineEnding, string attributes)
+    {
+        var app = CreateApp($"tool-{scenario}", "--platforms", "desktop");
+        TemplateFixture.Run("git", ["config", "core.autocrlf", "false"], app.Root);
+        TemplateFixture.Run("git", ["rm", "--quiet", ".gitattributes"], app.Root);
+        foreach (var file in app.TextFiles())
+        {
+            // Latin-1 keeps every byte as it is, byte order marks included.
+            var text = File.ReadAllText(app.Path(file), Encoding.Latin1).Replace("\r\n", "\n").Replace("\n", lineEnding);
+            File.WriteAllText(app.Path(file), text, Encoding.Latin1);
+        }
+
+        Commit(app, "line endings");
+        File.WriteAllText(app.Path(".gitattributes"), attributes);
+        Commit(app, "attributes");
+
+        var output = Patch(app, NextVersion(scenario, _appCodeEdit));
+
+        output.Should().Contain("cleanly");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
+        TemplateFixture.Run("git", ["ls-files", "--eol", "src/ContosoNotes/App.xaml.cs"], app.Root)
+            .Should().StartWith(lineEnding == "\n" ? "i/lf " : "i/crlf ");
     }
 
     [TestMethod]
