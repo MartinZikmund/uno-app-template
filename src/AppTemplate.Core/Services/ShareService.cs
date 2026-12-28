@@ -4,9 +4,17 @@ namespace AppTemplate.Core.Services;
 
 public sealed class ShareService(ISharePlatform platform, ILogger<ShareService> logger) : IShareService
 {
-    public Task<ShareResult> ShareAsync(string title, string uri) => Task.FromResult(Share(new(title, uri, new Uri(uri))));
+    public Task<ShareResult> ShareAsync(string title, string uri) => Task.FromResult(Share(new(title, uri, ParseLink(uri))));
 
     public Task<ShareResult> ShareTextAsync(string title, string text) => Task.FromResult(Share(new(title, text, Link: null)));
+
+    private static Uri ParseLink(string uri)
+    {
+        Uri link = new(uri);
+
+        // Only Windows rejects "/docs". Elsewhere it's a path, so it becomes file:///docs.
+        return link.IsFile ? throw new UriFormatException("A shared link must be an absolute web address.") : link;
+    }
 
     private ShareResult Share(ShareContent content)
     {
