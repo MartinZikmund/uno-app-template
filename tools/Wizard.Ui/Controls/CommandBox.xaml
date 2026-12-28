@@ -4,22 +4,24 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid
+        x:Name="Box"
         Padding="12"
         Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
         BorderThickness="1"
         CornerRadius="{ThemeResource ControlCornerRadius}"
-        RowSpacing="12">
+        RowSpacing="12"
+        SizeChanged="OnBoxSizeChanged">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock
+            x:Name="CommandText"
             AutomationProperties.AutomationId="CommandText"
             FontFamily="{StaticResource CodeFontFamily}"
             IsTextSelectionEnabled="True"
             Style="{StaticResource CaptionTextBlockStyle}"
-            Text="{x:Bind Text, Mode=OneWay}"
             TextWrapping="Wrap" />
         <Button
             Grid.Row="1"
