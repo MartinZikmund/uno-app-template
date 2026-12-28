@@ -132,6 +132,10 @@ public sealed partial class WizardViewModel : ObservableObject
     [ObservableProperty]
     public partial string? NextNote { get; set; }
 
+    /// <summary>What didn't work, though the app is there.</summary>
+    [ObservableProperty]
+    public partial string? CreateWarning { get; set; }
+
     [ObservableProperty]
     public partial string? CreateError { get; set; }
 
@@ -287,6 +291,7 @@ public sealed partial class WizardViewModel : ObservableObject
             {
                 NextSteps = string.Join('\n', [$"cd \"{response.Path}\"", .. response.NextCommands ?? []]);
                 NextNote = response.NextNote;
+                CreateWarning = response.Warning;
                 IsCreated = true;
             }
             else

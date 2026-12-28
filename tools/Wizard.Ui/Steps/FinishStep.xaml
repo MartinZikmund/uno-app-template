@@ -25,6 +25,24 @@
                     Style="{StaticResource SecondaryTextBlockStyle}"
                     Text="{x:Bind ViewModel.NextNote, Mode=OneWay}"
                     Visibility="{x:Bind local:View.ShowText(ViewModel.NextNote), Mode=OneWay}" />
+                <Grid ColumnSpacing="8" Visibility="{x:Bind local:View.ShowText(ViewModel.CreateWarning), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        VerticalAlignment="Top"
+                        AutomationProperties.AccessibilityView="Raw"
+                        FontSize="16"
+                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                        Glyph="&#xE7BA;" />
+                    <TextBlock
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="CreateWarning"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.CreateWarning, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </Grid>
             </StackPanel>
         </InfoBar>
         <InfoBar

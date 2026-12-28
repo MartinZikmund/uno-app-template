@@ -293,12 +293,14 @@ public sealed record CreateRequest(
 
 /// <param name="NextCommands">Build the new app. There are none when the computer can't build any platform the app has.</param>
 /// <param name="NextNote">What can get in the way of those commands.</param>
+/// <param name="Warning">What didn't work, though the app is there.</param>
 public sealed record CreateResponse(
     bool Success,
     string Message,
     string? Path,
     IReadOnlyList<string>? NextCommands = null,
-    string? NextNote = null);
+    string? NextNote = null,
+    string? Warning = null);
 
 /// <param name="CanCreate"><see langword="false"/> in a hosted preview, where nothing can write to the visitor's disk.</param>
 public sealed record WizardInfo(string Version, string OutputRoot, bool CanCreate = true);
