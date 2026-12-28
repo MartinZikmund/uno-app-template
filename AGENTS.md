@@ -127,8 +127,8 @@ label) go in **`tests/Template.SelfTests`** instead, because apps don't receive 
 - **Keep comments lean.** No walls of text. Comment the *why* in a line or two; let clear names and
   small methods carry the *what*.
 <!--#if (xamlStyler)-->
-- **XAML formatting is CI-enforced.** Run `dotnet xstyler -c Settings.XamlStyler -r -d ./src` before
-  committing XAML, or the **XAML Style Check** workflow fails the PR.
+- **XAML formatting is CI-enforced.** Run `pwsh build/format-xaml.ps1` before committing XAML, or the
+  **XAML Style Check** workflow fails the PR.
 <!--#endif-->
 - **Report Uno divergences upstream.** WinUI is the reference behavior. If during development you find
   something that's buggy or behaves differently on an Uno target (e.g. `net11.0-desktop`) than on

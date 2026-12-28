@@ -5,14 +5,25 @@ XAML formatting is kept consistent with [XAML Styler](https://github.com/Xavalon
 From the repository root, format all XAML files under `src/`:
 
 ```bash
-dotnet xstyler -c Settings.XamlStyler -r -d ./src
+pwsh build/format-xaml.ps1
 ```
 
-Or verify formatting without writing changes (useful in CI):
+Or verify formatting without writing changes:
 
 ```bash
-dotnet xstyler -c Settings.XamlStyler -r -d ./src --passive
+pwsh build/format-xaml.ps1 -Check
 ```
+
+Don't run `dotnet xstyler -r -d ./src` yourself. Builds put copies of the XAML files into `bin` and `obj`, and the styler
+can't skip a folder: it would report them as badly formatted, or rewrite them. The script leaves those folders out. Without
+[PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/install-powershell), let Git list the files:
+
+```bash
+dotnet xstyler -c Settings.XamlStyler -f "$(git ls-files --cached --others --exclude-standard 'src/*.xaml' | paste -sd, -)"
+```
+
+The styler also wants the line endings of your system: CRLF on Windows, LF everywhere else. If the check reports a file that
+looks right, format it. Git shows no change then.
 
 ## Enforcement
 
