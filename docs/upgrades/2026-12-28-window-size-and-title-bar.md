@@ -18,7 +18,8 @@ Five things about the window were missing or wrong:
   name, without the page's. `TitleBar` writes its own title over the window's.
 - **Buttons and search box in the title bar.** After the first navigation, the menu button ignored the mouse and dragged
   the window instead, because the back button had moved it. The same happened to a search box after maximising a narrow
-  window. `TitleBar` works out which parts take the mouse too early.
+  window, and to both after moving the window to a display with another scale. `TitleBar` works out which parts take the
+  mouse too early, and in pixels.
 - **Closing.** The window's service scope was never disposed, so nothing disposed the services in it.
 
 ## Who is affected
@@ -132,6 +133,13 @@ first, because step 4 uses its `_hasTitleBar` field.
    }
    ```
 
+   And when the window comes to a display with another scale, in `WindowShell_Loading` after the call of `SetXamlRoot`:
+
+   ```csharp
+   // TitleBar keeps the places of its buttons in pixels, so they're wrong on a display with another scale.
+   XamlRoot.Changed += (_, _) => UpdateTitleBarInput();
+   ```
+
    If your app has no `private bool _isWindowClosed;` field yet, add it. Step 5 sets it.
 
    `RecomputeDragRegions` needs Windows App SDK 2.1.3 or newer. If your app changes the title bar in other places, call
@@ -183,8 +191,9 @@ first, because step 4 uses its `_hasTitleBar` field.
 `dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj` passes. Then run the app on Windows:
 
 - The window opens at 1180x800, or smaller on a small screen, and can't be made narrower than 390.
-- If you have displays with different scales: drag the window from the one with the higher scale to the other. It keeps
-  its size in proportion and doesn't get too tall.
+- If you have displays with different scales: open Settings, then drag the window from the one with the higher scale to the
+  other. It keeps its size in proportion and doesn't get too tall. The back and menu buttons still react to the mouse
+  there, and after dragging the window back.
 - Open Settings, then make the window as narrow as it gets and wide again. The taskbar still shows "Settings".
 - Open Settings, then click the menu button in the title bar with the mouse. The menu opens or closes.
 - If your title bar has a search box: make the window narrow, maximise it, then click the search box. It gets the focus.
