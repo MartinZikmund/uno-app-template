@@ -24,9 +24,8 @@ dotnet xstyler -c Settings.XamlStyler -f "$(git ls-files --cached --others --exc
 
 ## Line endings
 
-The check accepts any line endings. Formatting writes the ones of your system: CRLF on Windows, LF everywhere else. With
-`core.autocrlf` set to `true`, the default of Git for Windows, Git converts them back and shows only real changes. Without it,
-Git shows a whole file as changed when its line endings were different before.
+The script accepts any line endings, and every file keeps its own. The styler alone doesn't: it wants the ones of your system,
+CRLF on Windows and LF everywhere else. That goes for the last command above and for editor extensions too.
 
 ## Enforcement
 
@@ -40,5 +39,5 @@ unformatted XAML, the check fails, uploads a `xaml-style-patch` artifact, and co
 - **Forks:** download the `xaml-style-patch` artifact and apply it locally (`git apply xaml-style.patch`),
   or just re-run the formatter command above and commit the result.
 
-Running the formatter before committing is cheaper than either. It rewrites the BOM, attribute
-order, and comment spacing, so a file that looks untouched can still drift.
+Running the formatter before committing is cheaper than either. It also changes attribute
+order and comment spacing, so a file that looks untouched can still drift.

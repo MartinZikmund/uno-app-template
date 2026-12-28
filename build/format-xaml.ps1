@@ -10,24 +10,34 @@
 param([switch] $Check)
 
 $ErrorActionPreference = 'Stop'
-$copies = "$(Split-Path $PSScriptRoot)/artifacts/xaml"
-Push-Location (Split-Path $PSScriptRoot)
+$root = Split-Path $PSScriptRoot
+$copies = "$root/artifacts/xaml"
+Push-Location $root
 try {
     $files = Get-ChildItem src -Recurse -File -Filter *.xaml | Resolve-Path -Relative | Where-Object { $_ -notmatch '[\\/](bin|obj)[\\/]' }
-    $options = @('-c', "$PWD/Settings.XamlStyler", '-f', ($files -join ','))
+    $options = @('-c', "$root/Settings.XamlStyler", '-f', ($files -join ','))
+    if ($Check) { $options += '--passive' }
     dotnet tool restore | Out-Null
-    if ($Check) {
-        # The styler rejects every file whose line endings aren't the system's, so it gets copies that have those.
-        foreach ($file in $files) {
-            $text = (Get-Content $file -Raw) -replace '\r?\n', [Environment]::NewLine
-            New-Item "$copies/$file" -Value $text -Force | Out-Null
-        }
-        Set-Location $copies
-        $options += '--passive'
-    }
 
+    # The styler only accepts and writes the system's line endings. So it gets copies, and every file keeps its own.
+    $before = @{}
+    foreach ($file in $files) {
+        $before[$file] = (Get-Content $file -Raw) -replace '\r?\n', [Environment]::NewLine
+        New-Item "$copies/$file" -Value $before[$file] -Force | Out-Null
+    }
+    Set-Location $copies
     dotnet xstyler @options
-    exit $LASTEXITCODE
+    $result = $LASTEXITCODE
+    Set-Location $root
+
+    foreach ($file in $files) {
+        $after = Get-Content "$copies/$file" -Raw
+        if ($after -ceq $before[$file]) { continue }
+        $ending = (Get-Content $file -Raw) -match '\r\n' ? "`r`n" : "`n"
+        $encoding = (Get-Content $file -AsByteStream -TotalCount 1) -eq 0xEF ? 'utf8BOM' : 'utf8'
+        Set-Content $file ($after -replace '\r?\n', $ending) -NoNewline -Encoding $encoding
+    }
+    exit $result
 }
 finally {
     Pop-Location

@@ -16,7 +16,7 @@ other platforms and a trimmed Windows release. See
 
 It also fixes the documented XAML Styler commands. `dotnet xstyler -r -d ./src` goes through `bin` and `obj` too, where builds
 put copies of the XAML files. After a Windows build, the check failed in a correctly formatted app, and the formatting command
-rewrote those copies. The styler also rejects files whose line endings aren't the system's. The new check accepts both.
+rewrote those copies. The styler also rejects files whose line endings aren't the system's. The script accepts both, and keeps them.
 
 ## Who is affected
 
