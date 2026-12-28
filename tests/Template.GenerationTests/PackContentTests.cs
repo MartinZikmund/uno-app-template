@@ -3,26 +3,76 @@ using AwesomeAssertions;
 
 namespace Template.GenerationTests;
 
-/// <summary>Packing takes files from the folder, not from git, so what git ignores has to be left out there too.</summary>
+/// <summary>A working folder can hold signing keys, so the package may only take what git tracks.</summary>
 [TestClass]
 public class PackContentTests
 {
     [TestMethod]
-    public void Pack_AfterThePythonTestsRan_LeavesTheirCacheOut()
+    public void Pack_WorkingFolderWithKeys_TakesOnlyWhatGitTracks()
     {
-        var repository = Path.Combine(TemplateFixture.WorkRoot, "python-cache");
-        var cache = Directory.CreateDirectory(Path.Combine(repository, ".github", "scripts", "__pycache__")).FullName;
-        File.WriteAllText(Path.Combine(cache, "release_notes.cpython-313.pyc"), "");
-        File.WriteAllText(Path.Combine(repository, ".github", "scripts", "release_notes.py"), "");
+        var folder = CreateFolder("pack-tracked", ".gitignore", "src/App.cs", "src/_headers", "docs/Příručka s mezerou.md", "docs/deleted.md", "tools/tool.cs");
+        File.WriteAllText(Path.Combine(folder, ".gitignore"), "fastlane/.env\n__pycache__/\n");
+        Git(folder, "init", "--quiet");
+        Git(folder, "add", ".");
+        File.Delete(Path.Combine(folder, "docs", "deleted.md"));
+        AddFiles(folder, "fastlane/.env", "scripts/__pycache__/notes.pyc", "upload.keystore", ".claude/worktrees/other/src/App.cs");
+        Git(Path.Combine(folder, ".claude", "worktrees", "other"), "init", "--quiet");
 
-        var output = TemplateFixture.Run(
+        var (files, log) = CollectFiles(folder);
+
+        files.Should().BeEquivalentTo(
+            "content/UnoApp/.gitignore",
+            "content/UnoApp/src/App.cs",
+            "content/UnoApp/src/_headers",
+            "content/UnoApp/docs/Příručka s mezerou.md");
+        log.Should().Contain("git doesn't track them: upload.keystore.");
+    }
+
+    [TestMethod]
+    public void Pack_FolderWithoutRepository_FailsAndSaysWhatToDo()
+    {
+        var folder = CreateFolder("pack-no-repository", "src/App.cs");
+
+        var act = () => CollectFiles(folder);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*git init*");
+    }
+
+    /// <summary>Runs only the step that picks the files, and returns where each one goes in the package.</summary>
+    private static (IReadOnlyList<string> Files, string Log) CollectFiles(string folder)
+    {
+        var result = folder + ".json";
+        var log = TemplateFixture.Run(
             "dotnet",
-            ["msbuild", Path.Combine(TemplateFixture.RepoRoot, "tools", "TemplatePack", "MZikmund.UnoApp.Templates.csproj"), "-getItem:_TemplateFile", $"-p:RepoRoot={repository}/"],
+            [
+                "msbuild", Path.Combine(TemplateFixture.RepoRoot, "tools", "TemplatePack", "MZikmund.UnoApp.Templates.csproj"),
+                "-t:CollectTemplateFiles", "-getItem:_TemplateFile", $"-getResultOutputFile:{result}", $"-p:RepoRoot={folder}/",
+            ],
             TemplateFixture.WorkRoot);
 
-        using var items = JsonDocument.Parse(output);
-        items.RootElement.GetProperty("Items").GetProperty("_TemplateFile").EnumerateArray()
-            .Select(item => item.GetProperty("Filename").GetString() + item.GetProperty("Extension").GetString())
-            .Should().Equal("release_notes.py");
+        using var items = JsonDocument.Parse(File.ReadAllText(result));
+        var files = items.RootElement.GetProperty("Items").GetProperty("_TemplateFile").EnumerateArray()
+            .Select(item => (item.GetProperty("PackagePath").GetString() + item.GetProperty("Filename").GetString() + item.GetProperty("Extension").GetString()).Replace('\\', '/'))
+            .ToList();
+        return (files, log);
     }
+
+    private static string CreateFolder(string name, params string[] files)
+    {
+        var folder = Path.Combine(TemplateFixture.WorkRoot, name);
+        AddFiles(folder, files);
+        return folder;
+    }
+
+    private static void AddFiles(string folder, params string[] files)
+    {
+        foreach (var file in files)
+        {
+            var path = Path.Combine(folder, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "");
+        }
+    }
+
+    private static void Git(string folder, params string[] arguments) => TemplateFixture.Run("git", arguments, folder);
 }
