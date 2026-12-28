@@ -204,6 +204,7 @@
                             <ColumnDefinition x:Name="NextColumn" Width="*" />
                         </Grid.ColumnDefinitions>
                         <Button
+                            x:Name="BackButton"
                             MinWidth="112"
                             MinHeight="{StaticResource TouchTargetSize}"
                             HorizontalAlignment="Stretch"
@@ -228,7 +229,7 @@
                             MinHeight="{StaticResource TouchTargetSize}"
                             HorizontalAlignment="Stretch"
                             AutomationProperties.AutomationId="NextButton"
-                            Click="OnNextClick"
+                            Command="{x:Bind ViewModel.NextCommand}"
                             Content="Next"
                             Style="{StaticResource AccentButtonStyle}"
                             Visibility="{x:Bind local:View.Hide(ViewModel.IsFinishStep), Mode=OneWay}" />

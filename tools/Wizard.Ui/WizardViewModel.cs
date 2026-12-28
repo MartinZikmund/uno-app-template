@@ -15,6 +15,7 @@ public sealed partial class WizardViewModel : ObservableObject
     private TemplateManifest? _manifest;
     private WizardSelection? _selection;
     private StartingPointItem? _ownMix;
+    private ParameterItem? _requestedDetail;
 
     public WizardViewModel(IWizardApi api)
     {
@@ -89,6 +90,9 @@ public sealed partial class WizardViewModel : ObservableObject
 
     [ObservableProperty]
     public partial ShellItem? SelectedShell { get; set; }
+
+    /// <summary>The detail somebody came to this step to fix, or <see langword="null"/>.</summary>
+    public ParameterItem? RequestedDetail { get; private set; }
 
     [ObservableProperty]
     public partial string CommandLine { get; set; }
@@ -242,6 +246,8 @@ public sealed partial class WizardViewModel : ObservableObject
 
     partial void OnSelectedStepChanged(StepItem? oldValue, StepItem? newValue)
     {
+        RequestedDetail = _requestedDetail;
+        _requestedDetail = null;
         if (oldValue is not null)
         {
             oldValue.NeedsAttention = HasProblem(oldValue);
@@ -343,6 +349,12 @@ public sealed partial class WizardViewModel : ObservableObject
 
     private void Open(StepItem step) => SelectedStep = step;
 
+    private void Fix(string field)
+    {
+        _requestedDetail = Details.FirstOrDefault(detail => detail.Id == field);
+        SelectedStep = StepFor(field);
+    }
+
     private void Refresh()
     {
         if (_selection is null || _manifest is null)
@@ -401,7 +413,7 @@ public sealed partial class WizardViewModel : ObservableObject
             }.OfType<string>().Select(part => part.Replace(' ', '\u00A0')));
 
         Overview = [.. BuildOverview(picked, [.. features.Except(picked)])];
-        Problems = [.. _selection.FindProblems().Select(problem => new OverviewItem("", problem.Message, StepFor(problem.Field), Open))];
+        Problems = [.. _selection.FindProblems().Select(problem => new OverviewItem("", problem.Message, StepFor(problem.Field), _ => Fix(problem.Field)))];
         CommandHint = Problems.Count == 0 ? ""
             : _selection.Name.Length == 0 ? $"{ExampleName} is only an example. Name your app to get your own command."
             : Problems[0].Text;

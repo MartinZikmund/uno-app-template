@@ -68,17 +68,6 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private void OnNextClick(object sender, RoutedEventArgs e)
-    {
-        // Somebody with a keyboard would otherwise have to go back up to what they came for.
-        var byKeyboard = NextButton.FocusState == FocusState.Keyboard;
-        ViewModel.NextCommand.Execute(null);
-        if (byKeyboard)
-        {
-            DispatcherQueue.TryEnqueue(() => (FocusManager.FindFirstFocusableElement(StepHost) as Control)?.Focus(FocusState.Keyboard));
-        }
-    }
-
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(WizardViewModel.SelectedStep) && ViewModel.SelectedStep is { } step)
@@ -103,14 +92,75 @@ public sealed partial class MainPage : Page
             _steps[step.Kind] = content;
         }
 
+        // In the list of steps the focus stays, so arrow keys go on from there.
+        var isFromList = ReferenceEquals(Navigation.SelectedItem, step);
+        var focus = isFromList ? null : FocusForNewStep();
         StepHost.Content = content;
         StepScroller.ChangeView(null, 0, null, disableAnimation: true);
-        if (!ReferenceEquals(Navigation.SelectedItem, step))
+        if (!isFromList)
         {
             Navigation.SelectedItem = step;
         }
 
+        if (focus is { } state)
+        {
+            // The step can't take the focus before it has loaded.
+            DispatcherQueue.TryEnqueue(() => FocusStep(state));
+        }
+
         FrameworkElementAutomationPeer.FromElement(StepTitle)?.RaiseNotificationEvent(
             AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent, StepName(ViewModel.StepPosition, step), "Step");
+    }
+
+    private void FocusStep(FocusState state)
+    {
+        StepHost.UpdateLayout();
+        var detail = ViewModel.RequestedDetail is { } requested ? Find(StepHost, requested.AutomationId) : null;
+        (detail ?? FocusManager.FindFirstFocusableElement(StepHost) as Control)?.Focus(state);
+    }
+
+    /// <summary>How to focus the new step, or <see langword="null"/> to leave the focus where it is.</summary>
+    private FocusState? FocusForNewStep()
+    {
+        var focused = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
+
+        // Enter in a text box counts as well, however the focus got there.
+        var state = focused is TextBox or { FocusState: FocusState.Keyboard } ? FocusState.Keyboard : FocusState.Pointer;
+        if (IsInStep(focused))
+        {
+            return state;
+        }
+
+        // After a click it stays on the button as long as that's there. In the step, a space would switch something,
+        // and a phone would open its keyboard.
+        var isLeaving = (focused == NextButton && !ViewModel.CanGoNext) || (focused == BackButton && !ViewModel.CanGoBack);
+        return (focused == NextButton || focused == BackButton) && (state == FocusState.Keyboard || isLeaving) ? state : null;
+    }
+
+    private bool IsInStep(DependencyObject? element)
+    {
+        while (element is not null && element != StepHost)
+        {
+            element = VisualTreeHelper.GetParent(element);
+        }
+
+        return element is not null;
+    }
+
+    private static Control? Find(DependencyObject parent, string automationId)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            var found = child is Control { Visibility: Visibility.Visible } control && AutomationProperties.GetAutomationId(control) == automationId
+                ? control
+                : Find(child, automationId);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 }

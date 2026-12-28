@@ -35,7 +35,7 @@ public sealed partial class ChoiceCards : ItemsRepeater
 
     private void OnGettingFocus(UIElement sender, GettingFocusEventArgs args)
     {
-        if (args.InputDevice == FocusInputDeviceKind.Keyboard
+        if (args.FocusState == FocusState.Keyboard
             && !Cards().Contains(args.OldFocusedElement)
             && Cards().FirstOrDefault(card => card.IsChecked == true) is { } chosen)
         {
