@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using AppTemplate.Core.Infrastructure;
 using AwesomeAssertions;
 using Template.SelfTests.Wizard;
 
@@ -62,6 +63,14 @@ public class ShellLayoutTests
         files.Should().MatchRegex(@"\.ShowSections\(|""SettingsItem""|\{x:Bind AutomationId\}|section\.AutomationId");
     }
 
+    // Apps may choose other sizes, so this isn't in their tests.
+    [TestMethod]
+    public void Window_CanShowThePhoneLayoutAndStartsWithTheWideOne()
+    {
+        ((double)WindowSizing.MinimumWidth).Should().BeLessThan(GetWindowWidth("MediumWindowWidth"));
+        ((double)WindowSizing.DefaultWidth).Should().BeGreaterThanOrEqualTo(GetWindowWidth("WideWindowWidth"));
+    }
+
     [TestMethod]
     public void DevBadge_InANarrowWindow_LeavesOutTheWorktree()
     {
@@ -74,6 +83,9 @@ public class ShellLayoutTests
 
     public static IEnumerable<object[]> Shells =>
         Directory.EnumerateFiles(Path.Combine(_folder, "Shells"), "*Shell.xaml").Select(file => new object[] { Path.GetFileNameWithoutExtension(file) });
+
+    private static double GetWindowWidth(string key) =>
+        (double)Parse("Resources/Styles.xaml").Descendants().Single(e => (string?)e.Attribute(_x + "Key") == key);
 
     private static XDocument Parse(string file) => XDocument.Load(Path.Combine(_folder, file));
 }
