@@ -363,6 +363,30 @@ public class UpgradeTests
         TemplateFixture.Run("git", ["ls-files", "--eol", "src/ContosoNotes/App.xaml.cs"], app.Root).Should().StartWith($"i/{inGit} ");
     }
 
+    /// <summary>
+    /// Git writes names as UTF-8, and a console on Windows has a code page. Read with the Japanese one, the last two files
+    /// have the same name, and the app's folder doesn't exist.
+    /// </summary>
+    [TestMethod]
+    public void Patch_NamesOutsideAscii_DoNotStopIt()
+    {
+        var app = CreateApp("tool-příliš", "--platforms", "desktop");
+        foreach (var name in new[] { "příliš žluťoučký", "あ", "い" })
+        {
+            File.WriteAllText(app.Path($"docs/{name}.md"), "The app's own file");
+        }
+
+        Commit(app, "own files");
+        string[] upgrade = ["dotnet", _tool, "upgrade", "--patch", "--from-source", TemplateFixture.PackagePath, "--template-source", NextVersion("names-ascii", _appCodeEdit)];
+
+        var output = OperatingSystem.IsWindows()
+            ? TemplateFixture.Run("cmd", ["/d", "/c", "chcp", "932", ">nul", "&", .. upgrade], app.Root, ownConsole: true)
+            : TemplateFixture.Run(upgrade[0], upgrade[1..], app.Root);
+
+        output.Should().Contain("cleanly (1 files)");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
+    }
+
     [TestMethod]
     public void Patch_ConflictList_HasOnlyRealFileNames()
     {
