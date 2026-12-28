@@ -30,7 +30,7 @@ page, a bug fix — or when the user asks to click around, screenshot, or inspec
 
 ## Prerequisites (usually already satisfied)
 
-- .NET 10 SDK (`dotnet --version` → 10.x). The repo's `global.json` pins the Uno SDK.
+- .NET 11 SDK (`dotnet --version` → 11.x). The repo's `global.json` pins it, and the Uno SDK too.
 - `winapp` CLI: `winapp --version` should print `0.3.x` or newer. If missing:
   `winget install Microsoft.WinAppCli` (or `npm install -g @microsoft/winappcli`).
 - No extra NuGet package is needed — `Uno.Sdk` already emits a packaged loose layout with an

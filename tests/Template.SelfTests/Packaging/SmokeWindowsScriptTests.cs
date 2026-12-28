@@ -1,0 +1,164 @@
+using System.Diagnostics;
+using AwesomeAssertions;
+using Template.SelfTests.Wizard;
+
+namespace Template.SelfTests.Packaging;
+
+/// <summary>
+/// Runs <c>smoke_windows.ps1</c> against a pretend <c>winapp</c>, one broken app at a time. A smoke test that can't fail
+/// is worth nothing, and the real one only runs after a merge.
+/// </summary>
+[TestClass]
+[OSCondition(OperatingSystems.Windows)]
+public class SmokeWindowsScriptTests
+{
+    // The app is a ping that runs for a minute, and `winapp ui` answers from the variables.
+    private const string _pretendApp = """
+        param([string] $Scenario, [string] $Script, [string] $Folder, [string] $ThemeBox)
+
+        $env:LOCALAPPDATA = $Folder
+        $global:scenario = $Scenario
+        $global:calls = Join-Path $Folder 'calls.txt'
+        $global:saved = $global:shown = 'System default'
+        $global:searches = 0
+
+        function global:winapp {
+            $global:LASTEXITCODE = 0
+            Add-Content $global:calls "$args"
+            switch -Wildcard ("$args") {
+                'run *' {
+                    $global:process = Start-Process ping.exe -ArgumentList '-n', '60', '127.0.0.1' -WindowStyle Hidden -PassThru
+                    $global:shown = $global:saved
+                    return @{ AUMID = 'Pretend_1!App'; ProcessId = $global:process.Id } | ConvertTo-Json
+                }
+                'ui invoke SettingsItem *' {
+                    if ($global:scenario -eq 'CrashInSettings') { Stop-Process -InputObject $global:process -Force }
+                }
+                'ui inspect *' {
+                    # A crashed app has no window, but stays around while Windows writes the crash report.
+                    if ($global:scenario -like '*CrashInSettings' -and (Select-String 'ui invoke SettingsItem' $global:calls -Quiet)) {
+                        if ($global:scenario -like 'Slow*') {
+                            $null = Start-ThreadJob { Start-Sleep 3; Stop-Process -Id $args[0] -Force } -ArgumentList $global:process.Id
+                        }
+                        return '{ "windows": [] }'
+                    }
+                    return '{ "windows": [ {} ] }'
+                }
+                'ui wait-for ThemeComboBox *' {
+                    if ($global:scenario -eq 'NoThemeBox') { $global:LASTEXITCODE = 1 }
+                    return '{ "element": { "selector": "box" } }'
+                }
+                'ui search *' {
+                    # The drop-down opens a moment later, and winapp fails when it finds nothing.
+                    $global:searches++
+                    if ($global:searches -lt 3 -or $global:scenario -eq 'NoChoices') { $global:LASTEXITCODE = 1; return '{ "matches": [] }' }
+                    return '{ "matches": [ { "name": "System default", "selector": "default" }, { "name": "Dark", "selector": "dark" } ] }'
+                }
+                'ui invoke dark *' {
+                    if ($global:scenario -eq 'ThemeThrows') { $global:LASTEXITCODE = 1; return }
+                    if ($global:scenario -ne 'ThemeIgnored') { $global:shown = 'Dark' }
+                    if ($global:scenario -ne 'ThemeNotSaved') { $global:saved = $global:shown }
+                }
+                'ui wait-for box --value *' {
+                    if ($args[4] -ne $global:shown) { $global:LASTEXITCODE = 1 }
+                }
+                'ui get-value *' { return @{ text = $global:shown } | ConvertTo-Json }
+            }
+            '{}'
+        }
+
+        & $Script -Layout $Folder -Manifest "$Folder/AppxManifest.xml" -Output "$Folder/out" -ThemeBox $ThemeBox
+        exit $LASTEXITCODE
+        """;
+
+    private string _folder = "";
+
+    [TestInitialize]
+    public void CreateFolder()
+    {
+        _folder = Directory.CreateTempSubdirectory("smoke").FullName;
+        File.WriteAllText(Path.Combine(_folder, "pretend.ps1"), _pretendApp);
+        File.WriteAllText(
+            Path.Combine(_folder, "AppxManifest.xml"),
+            """<Package><Dependencies /><Applications><Application Executable="Pretend.exe" /></Applications></Package>""");
+        var logs = Directory.CreateDirectory(Path.Combine(_folder, "Packages", "Pretend_1", "LocalState", "Logs")).FullName;
+        File.WriteAllText(Path.Combine(logs, "app.log"), "");
+    }
+
+    [TestCleanup]
+    public void DeleteFolder() => Directory.Delete(_folder, recursive: true);
+
+    [TestMethod]
+    public void Healthy_Passes()
+    {
+        var (exitCode, output) = Run("Healthy");
+
+        exitCode.Should().Be(0, output);
+        Calls().Count(call => call.StartsWith("run ", StringComparison.Ordinal)).Should().Be(2, "the theme has to survive a restart");
+    }
+
+    [TestMethod]
+    [DataRow("CrashInSettings", "Open Settings: the app exited with code 0x")]
+    [DataRow("SlowCrashInSettings", "Open Settings: the app exited with code 0x")]
+    [DataRow("NoChoices", "Change the theme: 'ThemeComboBox' opened, but its choices can't be found")]
+    [DataRow("ThemeThrows", "Change the theme: picking 'Dark' failed")]
+    [DataRow("ThemeIgnored", "Change the theme: picked 'Dark', but the setting shows 'System default'")]
+    [DataRow("ThemeNotSaved", "Check that the theme was kept: picked 'Dark' before the restart, but it wasn't kept: the setting shows 'System default'")]
+    public void BrokenApp_FailsAndNamesTheStep(string scenario, string message)
+    {
+        var (exitCode, output) = Run(scenario);
+
+        exitCode.Should().Be(1, output);
+        output.Should().Contain($"::error title=Smoke test::{message}");
+    }
+
+    [TestMethod]
+    public void NoThemeBox_SaysWhatToChange()
+    {
+        var (exitCode, output) = Run("NoThemeBox");
+
+        exitCode.Should().Be(1, output);
+        output.Should().Contain("ThemeComboBox").And.Contain("-ThemeBox").And.Contain("_build-windows.yml");
+    }
+
+    [TestMethod]
+    public void NoThemeBox_ThemeSkipped_Passes()
+    {
+        var (exitCode, output) = Run("NoThemeBox", themeBox: "");
+
+        exitCode.Should().Be(0, output);
+    }
+
+    [TestMethod]
+    public void Failure_KeepsTheLogAndRemovesTheApp()
+    {
+        Run("NoThemeBox");
+
+        File.Exists(Path.Combine(_folder, "out", "app.log")).Should().BeTrue();
+        File.Exists(Path.Combine(_folder, "out", "failure-elements.txt")).Should().BeTrue();
+        Calls().Should().Contain(call => call.StartsWith("ui screenshot ", StringComparison.Ordinal));
+        Calls()[^1].Should().StartWith("unregister ");
+    }
+
+    private static string ScriptPath => Path.Combine(WizardTestData.RepoRoot, ".github", "scripts", "smoke_windows.ps1");
+
+    private string[] Calls() => File.ReadAllLines(Path.Combine(_folder, "calls.txt"));
+
+    private (int ExitCode, string Output) Run(string scenario, string themeBox = "ThemeComboBox")
+    {
+        ProcessStartInfo info = new("pwsh") { RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (var argument in new[]
+        {
+            "-NoProfile", "-File", Path.Combine(_folder, "pretend.ps1"),
+            "-Scenario", scenario, "-Script", ScriptPath, "-Folder", _folder, "-ThemeBox", themeBox,
+        })
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(info)!;
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return (process.ExitCode, output);
+    }
+}

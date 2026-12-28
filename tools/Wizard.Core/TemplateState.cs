@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MZikmund.UnoApp.Wizard;
 
@@ -35,6 +36,8 @@ public sealed record TemplateState(
     public bool HasOption(string option) =>
         Options.TryGetValue(option, out var value) && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Read from <see cref="Options"/>, which is where the file keeps them.</summary>
+    [JsonIgnore]
     public IReadOnlySet<string> Platforms =>
         Options.TryGetValue("platforms", out var value)
             ? value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase)
