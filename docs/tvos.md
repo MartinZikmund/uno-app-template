@@ -42,7 +42,7 @@ The Dev badge stays inside the icon's parallax safe zone - see [dev-assets.md](.
   page can be reached and used with focus alone. The template's pages have not been reviewed for this
   yet, and the smoke test below only proves the app starts.
 <!--#if (share)-->
-- **There is no share sheet.** `ShareService.ShareAsync` does nothing on tvOS.
+- **There is no share sheet.** There's no clipboard either, so [`IShareService`](./sharing.md) always returns `Failed`.
 <!--#endif-->
 <!--#if (useLauncher)-->
 - **Opening links doesn't work yet.** `Launcher.LaunchUriAsync` returns `false` on tvOS

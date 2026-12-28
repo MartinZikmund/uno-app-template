@@ -37,6 +37,9 @@ One page per topic. Keep it that way.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->
+<!--#if (share)-->
+- [sharing.md](./sharing.md) — sharing links and text with `IShareService`, and what happens where there's no share sheet.
+<!--#endif-->
 <!--#if (sqlite)-->
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->

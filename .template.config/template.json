@@ -601,8 +601,15 @@
         {
           "condition": "(!share)",
           "exclude": [
-            "src/AppTemplate/Services/IShareService.cs",
-            "src/AppTemplate/Services/ShareService.cs"
+            "docs/sharing.md",
+            "src/AppTemplate.Core/Services/IShareService.cs",
+            "src/AppTemplate.Core/Services/ShareService.cs",
+            "src/AppTemplate.Core/Services/ISharePlatform.cs",
+            "src/AppTemplate.Core/Services/ShareContent.cs",
+            "src/AppTemplate.Core/Services/ShareResult.cs",
+            "src/AppTemplate/Services/SharePlatform.cs",
+            "tests/AppTemplate.Core.Tests/Services/ShareContentTests.cs",
+            "tests/AppTemplate.Core.Tests/Services/ShareServiceTests.cs"
           ]
         },
         {

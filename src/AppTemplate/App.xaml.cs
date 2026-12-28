@@ -176,6 +176,7 @@ public partial class App : Application, IApplication
         services.AddScoped<ILauncherService, LauncherService>();
         //#endif
         //#if (share)
+        services.AddScoped<ISharePlatform, SharePlatform>();
         services.AddScoped<IShareService, ShareService>();
         //#endif
         services.AddScoped<INavigationService>(sp =>

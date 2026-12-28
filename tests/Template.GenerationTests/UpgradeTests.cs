@@ -227,19 +227,19 @@ public class UpgradeTests
     public void Patch_AppEditedAFileTheTemplateDeleted_KeepsItAndMergesTheRest()
     {
         var app = CreateApp("tool-kept", "--platforms", "desktop");
-        var share = app.Path("src/ContosoNotes/Services/ShareService.cs");
+        var share = app.Path("src/ContosoNotes/Services/SharePlatform.cs");
         File.WriteAllText(share, File.ReadAllText(share) + "\n// the app's own change\n");
         Commit(app, "customize share");
         Dictionary<string, Func<string, string?>> edits = new(_appCodeEdit)
         {
-            ["src/AppTemplate/Services/ShareService.cs"] = _ => null,
+            ["src/AppTemplate/Services/SharePlatform.cs"] = _ => null,
         };
 
         var output = Patch(app, NextVersion("kept", edits));
 
         File.ReadAllText(share).Should().Contain("the app's own change");
         app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
-        output.Should().Contain("ShareService.cs").And.Contain("Skipped");
+        output.Should().Contain("SharePlatform.cs").And.Contain("Skipped");
     }
 
     [TestMethod]
@@ -247,9 +247,9 @@ public class UpgradeTests
     {
         var app = CreateApp("tool-removed", "--platforms", "desktop");
 
-        Patch(app, NextVersion("removed", new() { ["src/AppTemplate/Services/ShareService.cs"] = _ => null }));
+        Patch(app, NextVersion("removed", new() { ["src/AppTemplate/Services/SharePlatform.cs"] = _ => null }));
 
-        app.Exists("src/ContosoNotes/Services/ShareService.cs").Should().BeFalse();
+        app.Exists("src/ContosoNotes/Services/SharePlatform.cs").Should().BeFalse();
     }
 
     [TestMethod]
