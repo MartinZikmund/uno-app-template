@@ -88,8 +88,8 @@ after a patch, also delete the files listed in step 1 and undo the changes from 
    await _rating.TryPromptForRatingAsync();
    ```
 
-   Don't call it during startup or from a button. It does nothing until the fifth launch, and asks only once. After an
-   error, for example without a connection, it asks again in the next run of the app.
+   Call it on the UI thread, but not during startup or from a button. It does nothing until the fifth launch, and asks
+   only once. After an error, for example without a connection, it asks again in the next run of the app.
 
    To take the template's moment, copy everything between `//#if (rating)` and `//#endif` in its `WindowShellViewModel`,
    without those two comments. It needs the `ShowPage` method. If yours doesn't have one, apply
