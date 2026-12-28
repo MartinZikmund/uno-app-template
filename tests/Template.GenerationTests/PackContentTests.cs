@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using AwesomeAssertions;
 
@@ -7,6 +8,8 @@ namespace Template.GenerationTests;
 [TestClass]
 public class PackContentTests
 {
+    private static readonly string _project = Path.Combine(TemplateFixture.RepoRoot, "tools", "TemplatePack", "MZikmund.UnoApp.Templates.csproj");
+
     [TestMethod]
     public void Pack_WorkingFolderWithKeys_TakesOnlyWhatGitTracks()
     {
@@ -15,7 +18,7 @@ public class PackContentTests
         Git(folder, "init", "--quiet");
         Git(folder, "add", ".");
         File.Delete(Path.Combine(folder, "docs", "deleted.md"));
-        AddFiles(folder, "fastlane/.env", "scripts/__pycache__/notes.pyc", "upload.keystore", ".claude/worktrees/other/src/App.cs");
+        AddFiles(folder, "", "fastlane/.env", "scripts/__pycache__/notes.pyc", ".new-dotfile", "upload.keystore", ".claude/worktrees/other/src/App.cs");
         Git(Path.Combine(folder, ".claude", "worktrees", "other"), "init", "--quiet");
 
         var (files, log) = CollectFiles(folder);
@@ -25,7 +28,24 @@ public class PackContentTests
             "content/UnoApp/src/App.cs",
             "content/UnoApp/src/_headers",
             "content/UnoApp/docs/Příručka s mezerou.md");
-        log.Should().Contain("git doesn't track them: upload.keystore.");
+        log.Should().Contain("git doesn't track them: .new-dotfile, upload.keystore.");
+    }
+
+    /// <summary>Untracking a file changes no timestamp and no version, and NuGet goes by those when it decides whether to pack.</summary>
+    [TestMethod]
+    public void Pack_FileUntrackedSinceTheLastPack_IsGoneFromThePackage()
+    {
+        var folder = CreateFolder("pack-again", "key.txt", "src/App.cs");
+        AddFiles(folder, "{}", ".template.config/template.json", "template/overlay/.template-state.json");
+        Git(folder, "init", "--quiet");
+        Git(folder, "add", ".");
+        var first = Pack(folder);
+
+        Git(folder, "rm", "--quiet", "--cached", "key.txt");
+        var second = Pack(folder);
+
+        first.Should().Contain("content/UnoApp/key.txt");
+        second.Should().Contain("content/UnoApp/src/App.cs").And.NotContain("content/UnoApp/key.txt");
     }
 
     [TestMethod]
@@ -45,7 +65,7 @@ public class PackContentTests
         var log = TemplateFixture.Run(
             "dotnet",
             [
-                "msbuild", Path.Combine(TemplateFixture.RepoRoot, "tools", "TemplatePack", "MZikmund.UnoApp.Templates.csproj"),
+                "msbuild", _project,
                 "-t:CollectTemplateFiles", "-getItem:_TemplateFile", $"-getResultOutputFile:{result}", $"-p:RepoRoot={folder}/",
             ],
             TemplateFixture.WorkRoot);
@@ -57,20 +77,29 @@ public class PackContentTests
         return (files, log);
     }
 
+    private static List<string> Pack(string folder)
+    {
+        var output = folder + "-package";
+        TemplateFixture.Run("dotnet", ["pack", _project, "-c", "Release", "-o", output, $"-p:RepoRoot={folder}/"], TemplateFixture.WorkRoot);
+
+        using var package = ZipFile.OpenRead(Directory.GetFiles(output, "*.nupkg").Single());
+        return [.. package.Entries.Select(entry => entry.FullName)];
+    }
+
     private static string CreateFolder(string name, params string[] files)
     {
         var folder = Path.Combine(TemplateFixture.WorkRoot, name);
-        AddFiles(folder, files);
+        AddFiles(folder, "", files);
         return folder;
     }
 
-    private static void AddFiles(string folder, params string[] files)
+    private static void AddFiles(string folder, string content, params string[] files)
     {
         foreach (var file in files)
         {
             var path = Path.Combine(folder, file);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, "");
+            File.WriteAllText(path, content);
         }
     }
 
