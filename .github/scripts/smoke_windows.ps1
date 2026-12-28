@@ -1,0 +1,238 @@
+#Requires -Version 7
+<#
+.SYNOPSIS
+    Uses the published Windows app the way a person would: opens Settings, changes the theme and restarts.
+
+.DESCRIPTION
+    A trimmed app can start fine and still break on the first list it shows or the first setting it saves, and no build
+    step notices. CI runs this after packaging; you can run it too. See docs/windows-packaging.md.
+
+    Everything is found by AutomationId, so the app's language doesn't matter. If you change the app's pages on purpose,
+    pass the new ids. An empty id skips that part.
+
+    It removes the app when it's done, together with its settings.
+
+.EXAMPLE
+    ./.github/scripts/smoke_windows.ps1 -Layout <publish folder> -Manifest <final AppxManifest.xml> -Output smoke
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)] [string] $Layout,
+    [Parameter(Mandatory)] [string] $Manifest,
+
+    # Gets the screenshots, and the app's log when something fails.
+    [Parameter(Mandatory)] [string] $Output,
+
+    # Opened one after another before Settings, such as the navigation items of the pages that show lists.
+    [string[]] $Open = @(),
+
+    [string] $SettingsItem = 'SettingsItem',
+    [string] $ThemeBox = 'ThemeComboBox'
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Install-WindowsAppRuntime([xml] $AppManifest) {
+    # The package is framework-dependent and a CI runner has no Windows App Runtime: install the one this build restored,
+    # the way the Store would. A same-named runtime older than MinVersion would not satisfy the dependency.
+    $architecture = $AppManifest.Package.Identity.ProcessorArchitecture
+    $runtime = $AppManifest.Package.Dependencies.ChildNodes |
+        Where-Object { $_.LocalName -eq 'PackageDependency' -and $_.Name -like 'Microsoft.WindowsAppRuntime.*' }
+    if (-not $runtime -or (Get-AppxPackage -Name $runtime.Name |
+            Where-Object { $_.Architecture -eq $architecture -and [version]$_.Version -ge [version]$runtime.MinVersion })) {
+        return
+    }
+
+    # WinAppSDK 2.x ships the runtime in its own package. Pick the newest one that satisfies MinVersion.
+    $packages = (dotnet nuget locals global-packages --list) -replace '^global-packages:\s*', ''
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $msix = Get-ChildItem (Join-Path $packages 'microsoft.windowsappsdk.runtime') -Recurse -Filter "$($runtime.Name).msix" |
+        Where-Object FullName -like "*win10-$architecture*" |
+        ForEach-Object {
+            $zip = [IO.Compression.ZipFile]::OpenRead($_.FullName)
+            try {
+                $reader = [IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
+                [pscustomobject]@{ Path = $_.FullName; Version = [version]([xml]$reader.ReadToEnd()).Package.Identity.Version }
+            }
+            finally { $zip.Dispose() }
+        } |
+        Where-Object Version -ge ([version]$runtime.MinVersion) | Sort-Object Version | Select-Object -Last 1
+    if (-not $msix) { throw "no $($runtime.Name).msix >= $($runtime.MinVersion) in $packages" }
+    Add-AppxPackage -Path $msix.Path
+}
+
+function Start-Step([string] $Name) {
+    $script:step = $Name
+    Write-Host "[$([int]$clock.Elapsed.TotalSeconds) s] $Name"
+}
+
+function Start-App {
+    $run = winapp run $Layout --manifest $Manifest --detach --json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or -not $run.ProcessId) { throw "winapp run failed ($LASTEXITCODE)" }
+    $script:family = ($run.AUMID -split '!')[0]
+    $script:app = Get-Process -Id $run.ProcessId -ErrorAction SilentlyContinue
+    if (-not $app) { throw 'the app exited right after it started' }
+    $null = $app.Handle # Keeps the exit code readable once the app is gone.
+}
+
+function Stop-App {
+    if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(10000)) {
+        Stop-Process -InputObject $app -Force -ErrorAction SilentlyContinue
+        $null = $app.WaitForExit(5000)
+    }
+}
+
+# A crashed app lingers for seconds while Windows writes the crash report, but it has no window any more. So let the app
+# settle, then ask for its windows.
+function Assert-Running {
+    if (-not $app.WaitForExit(1500)) {
+        $windows = (winapp ui inspect -a $app.Id --depth 3 --json 2>$null | ConvertFrom-Json -ErrorAction SilentlyContinue).windows
+        if ($windows) { return }
+        if (-not $app.WaitForExit(30000)) { throw 'the app has no window any more, but is still running' }
+    }
+    throw ('the app exited with code 0x{0:X8}' -f $app.ExitCode)
+}
+
+# $Problem is what to say when it fails: a text, or a script block that builds one from what the app shows by then.
+function Invoke-Ui([string[]] $Arguments, $Problem) {
+    $result = winapp ui @Arguments -a $app.Id --json 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        Assert-Running
+        Write-Host "winapp ui $Arguments`: $($result.Trim())"
+        throw ($Problem -is [scriptblock] ? (& $Problem) : $Problem)
+    }
+    $result | ConvertFrom-Json
+}
+
+function Open-Item([string] $Id, [string] $Hint) {
+    $null = Invoke-Ui 'wait-for', $Id, '--timeout', 30000 "nothing with the AutomationId '$Id' appeared. $Hint"
+    $null = Invoke-Ui 'invoke', $Id "'$Id' could not be opened"
+    Assert-Running
+}
+
+function Open-Settings {
+    Open-Item $SettingsItem "If the app opens Settings another way now, pass that AutomationId as -SettingsItem, or '' to skip Settings, $where"
+}
+
+# An open drop-down shows up twice under its AutomationId, so the steps use the selector winapp returns for it.
+function Find-ThemeBox {
+    (Invoke-Ui 'wait-for', $ThemeBox, '--timeout', 15000 ("nothing with the AutomationId '$ThemeBox' appeared. If the app " +
+        "has no theme setting there any more, pass its new AutomationId as -ThemeBox, or '' to skip the theme, $where")).element.selector
+}
+
+# winapp's wait-for accepts one match only, so this searches until the drop-down has its items. It looks for them by class,
+# because the drop-down is a window of its own, and where that puts them in the tree differs between machines.
+function Find-ThemeChoice([string] $Current) {
+    foreach ($attempt in 1..20) {
+        $result = winapp ui search --class-name ComboBoxItem -a $app.Id --json 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0) { break }
+        Start-Sleep -Milliseconds 250
+    }
+    if ($LASTEXITCODE -ne 0) {
+        Assert-Running
+        Write-Host "winapp ui search: $($result.Trim())"
+        throw "'$ThemeBox' opened, but its choices can't be found"
+    }
+    $choice = ($result | ConvertFrom-Json).matches | Where-Object name -ne $Current | Select-Object -Last 1
+    if (-not $choice) { throw "'$ThemeBox' offers nothing but '$Current'" }
+    $choice
+}
+
+function Get-Theme([string] $Box) { (Invoke-Ui 'get-value', $Box "'$ThemeBox' has no value").text }
+
+function Assert-Theme([string] $Box, [string] $Theme, [string] $Complaint) {
+    $null = Invoke-Ui 'wait-for', $Box, '--value', $Theme, '--timeout', 5000 { "$Complaint '$(Get-Theme $Box)'" }
+}
+
+function Save-Screenshot([string] $Name) {
+    winapp ui screenshot -a $app.Id --output (Join-Path $Output "$Name.png") | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Host '::warning::smoke screenshot failed' }
+}
+
+function Save-Diagnostics {
+    if ($app -and $app.HasExited) {
+        # Windows writes the crash into the event log a moment later.
+        foreach ($attempt in 1..10) {
+            $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started } -ErrorAction SilentlyContinue |
+                Where-Object { $_.ProviderName -in 'Application Error', '.NET Runtime' -and $_.Message -like "*$executable*" } |
+                Select-Object -First 2
+            if ($events) { break }
+            Start-Sleep -Milliseconds 500
+        }
+        $events | ForEach-Object { Write-Host $_.Message }
+    }
+    elseif ($app) {
+        Save-Screenshot 'failure'
+        winapp ui inspect -a $app.Id --depth 20 2>&1 | Out-String | ForEach-Object { $_ -replace '\e\[[\d;]*m' } |
+            Set-Content (Join-Path $Output 'failure-elements.txt')
+    }
+
+    if ($family) {
+        Get-ChildItem "$env:LOCALAPPDATA/Packages/$family/LocalState/Logs" -Filter *.log -ErrorAction SilentlyContinue |
+            Copy-Item -Destination $Output
+    }
+}
+
+$where = 'where .github/workflows/_build-windows.yml runs smoke_windows.ps1.'
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$started = Get-Date
+$app = $family = $null
+$null = New-Item $Output -ItemType Directory -Force
+
+try {
+    Start-Step 'Install the Windows App Runtime'
+    [xml]$appManifest = Get-Content $Manifest -Raw
+    $executable = $appManifest.Package.Applications.Application.Executable
+    Install-WindowsAppRuntime $appManifest
+
+    Start-Step 'Start the app'
+    Start-App
+    $null = Invoke-Ui 'wait-for', '--type', 'Window', '--timeout', 60000 'the app showed no window within 60 s'
+    Assert-Running
+
+    foreach ($id in $Open) {
+        Start-Step "Open $id"
+        Open-Item $id "If the app changed on purpose, update -Open $where"
+    }
+
+    if ($SettingsItem) {
+        Start-Step 'Open Settings'
+        Open-Settings
+    }
+
+    if ($SettingsItem -and $ThemeBox) {
+        Start-Step 'Change the theme'
+        $box = Find-ThemeBox
+        $before = Get-Theme $box
+        $null = Invoke-Ui 'invoke', $box, '--action', 'expand' "'$ThemeBox' did not open"
+        $choice = Find-ThemeChoice $before
+        $null = Invoke-Ui 'invoke', $choice.selector, '--action', 'select' "picking '$($choice.name)' failed inside the app"
+        $null = Invoke-Ui 'invoke', $box, '--action', 'collapse' "'$ThemeBox' did not close"
+        Assert-Theme $box $choice.name "picked '$($choice.name)', but the setting shows"
+        Assert-Running
+        Save-Screenshot 'theme'
+
+        Start-Step 'Restart the app'
+        Stop-App
+        Start-App
+
+        Start-Step 'Check that the theme was kept'
+        Open-Settings
+        Assert-Theme (Find-ThemeBox) $choice.name "picked '$($choice.name)' before the restart, but it wasn't kept: the setting shows"
+    }
+
+    Save-Screenshot 'smoke'
+    Start-Step 'Done'
+}
+catch {
+    Write-Host "::error title=Smoke test::$step`: $($_.Exception.Message)"
+    Save-Diagnostics
+    exit 1
+}
+finally {
+    if ($app -and -not $app.HasExited) { Stop-App }
+    # --force: winapp run registers a staged copy of the layout, not the manifest's own folder
+    if ($family) { winapp unregister --manifest $Manifest --force | Out-Null }
+}
+
+exit 0

@@ -7,13 +7,15 @@ platforms: [windows, desktop]
 
 ## Why
 
-Four things about the window were missing or wrong:
+Five things about the window were missing or wrong:
 
 - **Size.** Nothing set a size, so the window opened at whatever size the system picked and could be shrunk until only
   the caption buttons were left. It now opens at 1180x800 and stops at 390x500, both scaled to the display and limited
-  to the screen's work area.
+  to the screen's work area. The minimum follows the window to displays with another scale.
 - **Starting minimised.** The Windows (WinAppSDK) app crashed if its window was minimised before the first layout, for
   example while it was still starting.
+- **The window's title.** After making the window narrow and wide again, the taskbar and Alt+Tab showed only the app's
+  name, without the page's. `TitleBar` writes its own title over the window's.
 - **Buttons and search box in the title bar.** After the first navigation, the menu button ignored the mouse and dragged
   the window instead, because the back button had moved it. The same happened to a search box after maximising a narrow
   window. `TitleBar` works out which parts take the mouse too early.
@@ -115,7 +117,19 @@ first, because step 4 uses its `_hasTitleBar` field.
    Then when the title bar changes size, in the constructor of `WindowShell`, before `UpdateWindowTitle();`:
 
    ```csharp
-   AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarInput();
+   AppTitleBar.SizeChanged += AppTitleBar_SizeChanged;
+   ```
+
+   Its handler also restores the window's title:
+
+   ```csharp
+   private void AppTitleBar_SizeChanged(object sender, SizeChangedEventArgs e)
+   {
+       UpdateTitleBarInput();
+
+       // TitleBar writes its own title over the window's at its first layout, and when a narrow window gets wide again.
+       UpdateWindowTitle();
+   }
    ```
 
    If your app has no `private bool _isWindowClosed;` field yet, add it. Step 5 sets it.
@@ -169,5 +183,8 @@ first, because step 4 uses its `_hasTitleBar` field.
 `dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj` passes. Then run the app on Windows:
 
 - The window opens at 1180x800, or smaller on a small screen, and can't be made narrower than 390.
+- If you have displays with different scales: drag the window from the one with the higher scale to the other. It keeps
+  its size in proportion and doesn't get too tall.
+- Open Settings, then make the window as narrow as it gets and wide again. The taskbar still shows "Settings".
 - Open Settings, then click the menu button in the title bar with the mouse. The menu opens or closes.
 - If your title bar has a search box: make the window narrow, maximise it, then click the search box. It gets the focus.

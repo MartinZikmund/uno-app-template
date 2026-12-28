@@ -11,7 +11,14 @@ namespace AppTemplate.Infrastructure;
 internal static class DesktopWindowSize
 {
     private const uint NearestMonitor = 2;
+    private const uint WindowDestroyed = 0x0082;
+    private const uint DpiChanged = 0x02E0;
     private const double DefaultDpi = 96;
+
+    // Keeps them from being garbage collected, because only Windows calls them.
+    private static readonly Dictionary<nint, MessageHandler> _messageHandlers = [];
+
+    private delegate nint MessageHandler(nint window, uint message, nint wParam, nint lParam, nuint id, nint data);
 
     /// <summary>
     /// Call it before the window shows.
@@ -20,6 +27,14 @@ internal static class DesktopWindowSize
     {
         ApplyDefault(window);
 
+        if (GetHandle(window) is not 0 and var handle)
+        {
+            ApplyMinimum(window, GetDpiForWindow(handle) / DefaultDpi);
+            FollowDisplayScale(window, handle);
+            return;
+        }
+
+        // macOS and Linux
         content.Loading += (_, _) =>
         {
             var appliedScale = 0.0;
@@ -53,17 +68,43 @@ internal static class DesktopWindowSize
         window.AppWindow.Resize(new(bounds.Width, bounds.Height));
     }
 
-    private static void ApplyMinimum(Window window, double scale)
+    // Windows resizes the window during this message when it comes to a display with another scale. The minimum of the
+    // old display would keep the window too large there, so it's off until the new size is set.
+    private static void FollowDisplayScale(Window window, nint handle)
     {
-        if (window.AppWindow.Presenter is not OverlappedPresenter presenter)
-        {
-            return;
-        }
+        _messageHandlers[handle] = OnMessage;
+        SetWindowSubclass(handle, _messageHandlers[handle], 0, 0);
 
-        // On macOS, Uno takes points here instead of pixels: https://github.com/unoplatform/uno/issues/26110
-        var size = WindowSizing.GetMinimumSize(GetWorkArea(window), OperatingSystem.IsMacOS() ? 1 : scale);
-        presenter.PreferredMinimumWidth = size.Width;
-        presenter.PreferredMinimumHeight = size.Height;
+        nint OnMessage(nint _, uint message, nint wParam, nint lParam, nuint id, nint data)
+        {
+            if (message == DpiChanged)
+            {
+                SetMinimum(window, null);
+                var result = DefSubclassProc(handle, message, wParam, lParam);
+                ApplyMinimum(window, (ushort)wParam / DefaultDpi);
+                return result;
+            }
+
+            if (message == WindowDestroyed && _messageHandlers.Remove(handle, out var handler))
+            {
+                RemoveWindowSubclass(handle, handler, 0);
+            }
+
+            return DefSubclassProc(handle, message, wParam, lParam);
+        }
+    }
+
+    // On macOS, Uno takes points here instead of pixels: https://github.com/unoplatform/uno/issues/26110
+    private static void ApplyMinimum(Window window, double scale)
+        => SetMinimum(window, WindowSizing.GetMinimumSize(GetWorkArea(window), OperatingSystem.IsMacOS() ? 1 : scale));
+
+    private static void SetMinimum(Window window, SizeInt32? size)
+    {
+        if (window.AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = size?.Width;
+            presenter.PreferredMinimumHeight = size?.Height;
+        }
     }
 
     /// <returns>Null on macOS and Linux.</returns>
@@ -87,6 +128,15 @@ internal static class DesktopWindowSize
 #else
         WinRT.Interop.WindowNative.GetWindowHandle(window);
 #endif
+
+    [DllImport("comctl32.dll")]
+    private static extern bool SetWindowSubclass(nint window, MessageHandler handler, nuint id, nint data);
+
+    [DllImport("comctl32.dll")]
+    private static extern bool RemoveWindowSubclass(nint window, MessageHandler handler, nuint id);
+
+    [DllImport("comctl32.dll")]
+    private static extern nint DefSubclassProc(nint window, uint message, nint wParam, nint lParam);
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint window);

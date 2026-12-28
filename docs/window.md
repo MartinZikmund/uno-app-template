@@ -19,7 +19,8 @@ public const int MinimumHeight = 500;
 They're in device-independent pixels, for the whole window with its title bar. `DesktopWindowSize` in the head applies them:
 
 - It scales them to the display, because `AppWindow` takes the screen's own pixels. The minimum follows when the window
-  moves to a display with another scale.
+  moves to a display with another scale. On Windows it's off while the system resizes the window for that display,
+  because the old one would keep the window too large there.
 - Neither size gets larger than the work area, which is the screen without the taskbar. The window stays where the system
   put it, unless it has to move to fit.
 
@@ -41,6 +42,9 @@ Windows, and desktop on Windows and macOS, have the `TitleBar` control in the wi
 
 - **Starting minimised.** WinUI's `TitleBar` throws when its first layout happens in a minimised window, so the Windows
   head shows it only once the window opens. Uno's doesn't throw.
+- **The window's title.** `TitleBar` replaces it with its own `Title`, the plain app name, at its first layout and when a
+  narrow window gets wide enough for the text again. The shell sets the title with the page's name again when the title
+  bar changes size.
 - **Your own content.** A shell can put something in the middle, such as a search box: see
   [shells.md](./shells.md#put-something-in-the-title-bar).
 - **Clickable buttons.** `TitleBar` works out which parts take the mouse before it lays them out again. `WindowShell`
