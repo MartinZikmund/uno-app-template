@@ -54,6 +54,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         Loaded += (_, _) => _sections.OpenFirst();
         Loaded += (_, _) => UpdateStatusBarForeground();
         ActualThemeChanged += (_, _) => UpdateStatusBarForeground();
+        AppTitleBar.Loaded += (_, _) => UpdateTitleBarInput();
         AppTitleBar.SizeChanged += AppTitleBar_SizeChanged;
         SizeChanged += (_, _) => UpdateSubtitle();
 
@@ -117,9 +118,29 @@ public sealed partial class WindowShell : Page, IWindowShell
         {
             if (!_isWindowClosed)
             {
+                UpdateRoomForWindowButtons();
                 AppTitleBar.RecomputeDragRegions();
             }
         });
+    }
+
+    // Part of TitleBar's template, so it may look different one day. Then the title bar just keeps its own widths.
+    private Grid? TitleBarLayout =>
+        VisualTreeHelper.GetChildrenCount(AppTitleBar) > 0 ? VisualTreeHelper.GetChild(AppTitleBar, 0) as Grid : null;
+
+    // TitleBar keeps room for the window's buttons in pixels, so at 250 % it takes two and a half times too much.
+    private void UpdateRoomForWindowButtons()
+    {
+        if (XamlRoot is { RasterizationScale: var scale }
+            && TitleBarLayout?.ColumnDefinitions is [{ Width.IsAbsolute: true } start, .., { Width.IsAbsolute: true } end])
+        {
+            var titleBar = _associatedWindow.AppWindow.TitleBar;
+            var isLeftToRight = AppTitleBar.FlowDirection == FlowDirection.LeftToRight;
+
+            // The insets are negative in a minimised window.
+            start.Width = new(Math.Max(0, isLeftToRight ? titleBar.LeftInset : titleBar.RightInset) / scale);
+            end.Width = new(Math.Max(0, isLeftToRight ? titleBar.RightInset : titleBar.LeftInset) / scale);
+        }
     }
 
     private void UpdateWindowTitle()

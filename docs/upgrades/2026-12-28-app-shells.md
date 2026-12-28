@@ -15,6 +15,7 @@ bottom bar in narrow windows and on phones. New apps can choose another shell, a
 
 - Back selects the right section again, also for sections other than the first one and Settings.
 - In a narrow window, the page's title and the Dev badge no longer cover the window's own buttons.
+- On a scaled display, the title bar no longer keeps too much room free next to the window's buttons.
 - The search box in the title bar is gone. It never did anything.
 
 ## Who is affected
@@ -163,6 +164,42 @@ yourself in any case, because only you know your pages.
 
      ```csharp
      void UpdateTitleBarInput();
+     ```
+
+   - On a scaled display, `TitleBar` keeps too much room for the window's buttons. Add these methods:
+
+     ```csharp
+     // Part of TitleBar's template, so it may look different one day. Then the title bar just keeps its own widths.
+     private Grid? TitleBarLayout =>
+         VisualTreeHelper.GetChildrenCount(AppTitleBar) > 0 ? VisualTreeHelper.GetChild(AppTitleBar, 0) as Grid : null;
+
+     // TitleBar keeps room for the window's buttons in pixels, so at 250 % it takes two and a half times too much.
+     private void UpdateRoomForWindowButtons()
+     {
+         if (XamlRoot is { RasterizationScale: var scale }
+             && TitleBarLayout?.ColumnDefinitions is [{ Width.IsAbsolute: true } start, .., { Width.IsAbsolute: true } end])
+         {
+             var titleBar = _associatedWindow.AppWindow.TitleBar;
+             var isLeftToRight = AppTitleBar.FlowDirection == FlowDirection.LeftToRight;
+
+             // The insets are negative in a minimised window.
+             start.Width = new(Math.Max(0, isLeftToRight ? titleBar.LeftInset : titleBar.RightInset) / scale);
+             end.Width = new(Math.Max(0, isLeftToRight ? titleBar.RightInset : titleBar.LeftInset) / scale);
+         }
+     }
+     ```
+
+     In `UpdateTitleBarInput`, call the second one right before `RecomputeDragRegions`:
+
+     ```csharp
+     UpdateRoomForWindowButtons();
+     AppTitleBar.RecomputeDragRegions();
+     ```
+
+     And in the constructor, before `AppTitleBar.SizeChanged`, for the title bar's first layout:
+
+     ```csharp
+     AppTitleBar.Loaded += (_, _) => UpdateTitleBarInput();
      ```
 
 5. In `RegisterServices` in `src/AppTemplate/App.xaml.cs`, register both, with `using AppTemplate.Core.Navigation;` and
