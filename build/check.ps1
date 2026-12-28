@@ -75,9 +75,11 @@ function Get-Frameworks([string] $project) {
     ($json | ConvertFrom-Json).Properties.PSObject.Properties.Value -split ';' | ForEach-Object Trim | Where-Object { $_ }
 }
 
-function Get-Options([string] $framework) {
-    '-f', $framework
-    if (-not $restored) { "-p:TargetFrameworks=$framework" }
+function Invoke-DotNet([string] $command, [string] $project, [string] $framework) {
+    # A restore needs the workload of every platform the project has. Without one, only this platform is restored.
+    dotnet restore $project -p:EnableWindowsTargeting=true *> "$logs/Restore.log"
+    $option = $LASTEXITCODE -eq 0 ? '--no-restore' : "-p:TargetFrameworks=$framework"
+    dotnet $command $project -f $framework $option
 }
 
 $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -93,11 +95,6 @@ try {
         Invoke-Check 'XAML formatting' { & build/format-xaml.ps1 -Check:(-not $Fix) }
     }
 
-    # Restoring everything at once is the fastest, but needs the workload of every platform. Without one, each check
-    # restores its own platform, so only that platform is skipped.
-    dotnet restore src/AppTemplate.slnx *> "$logs/Restore.log"
-    $restored = $LASTEXITCODE -eq 0
-
     $tests = Get-ChildItem tests -Recurse -Filter *.csproj -ErrorAction Ignore
     #if (false)
     # They take up to an hour.
@@ -107,9 +104,8 @@ try {
     foreach ($project in $tests) {
         $frameworks = @(Get-Frameworks $project.FullName)
         foreach ($framework in $frameworks) {
-            $options = @(Get-Options $framework)
             $name = "Test $($project.BaseName)" + ($frameworks.Count -gt 1 ? " $framework" : '')
-            Invoke-Check $name { dotnet test $project.FullName @options } $framework
+            Invoke-Check $name { Invoke-DotNet test $project.FullName $framework } $framework
         }
     }
 
@@ -118,8 +114,7 @@ try {
     if (-not $quick) { $quick = @($platforms[0]) }
 
     foreach ($platform in $Full ? $platforms : $quick) {
-        $options = @(Get-Options $platform)
-        Invoke-Check "Build $platform" { dotnet build $app @options } $platform
+        Invoke-Check "Build $platform" { Invoke-DotNet build $app $platform } $platform
     }
 
     $windows = $platforms -match '-windows' | Select-Object -First 1

@@ -40,7 +40,8 @@ It runs every check, even after one failed, and shows the first lines that matte
 | 2 | Nothing failed, but something was skipped because it can't run on this computer |
 
 Skipped is not passed, for tests as well as builds. The output says what's missing. Usually it's a workload:
-`dotnet workload restore src/AppTemplate.slnx` installs the one of each platform.
+`dotnet workload restore src/AppTemplate.slnx` installs the one of each platform. Without it, a project that references one
+with other frameworks fails with NETSDK1005, because then only a single platform can be restored.
 <!--#if (hasWasm)-->
 WebAssembly also needs `dotnet workload install wasm-tools`.
 <!--#endif-->
