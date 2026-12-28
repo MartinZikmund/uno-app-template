@@ -214,15 +214,16 @@ internal static class TemplatePatcher
 
         private byte[] WithLineEndingsOfApp(string path, byte[] content)
         {
-            var inApp = _lineEndings.GetValueOrDefault(path);
-            if (inApp is "i/-text" or "i/mixed" || content.Contains((byte)0))
+            // Binary, by the same sign that git goes by.
+            if (content.Contains((byte)0))
             {
                 return content;
             }
 
-            // A file the app doesn't have gets LF. Latin-1 keeps every other byte as it is, whatever the file's encoding.
+            // All others get LF, mixed files and new ones included. What counts is that both versions get the same ending.
+            // Latin-1 keeps every other byte as it is, whatever the file's encoding.
             var text = Encoding.Latin1.GetString(content).Replace("\r\n", "\n");
-            return Encoding.Latin1.GetBytes(inApp is "i/crlf" ? text.Replace("\n", "\r\n") : text);
+            return Encoding.Latin1.GetBytes(_lineEndings.GetValueOrDefault(path) is "i/crlf" ? text.Replace("\n", "\r\n") : text);
         }
 
         public async Task CommitAsync(string tree, string message)
