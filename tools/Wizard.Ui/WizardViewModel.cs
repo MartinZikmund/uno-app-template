@@ -130,6 +130,9 @@ public sealed partial class WizardViewModel : ObservableObject
     public partial string NextSteps { get; set; }
 
     [ObservableProperty]
+    public partial string? NextNote { get; set; }
+
+    [ObservableProperty]
     public partial string? CreateError { get; set; }
 
     public bool IsLoaded => !IsLoading && LoadError is null;
@@ -282,7 +285,8 @@ public sealed partial class WizardViewModel : ObservableObject
             var response = await _api.CreateAsync(request);
             if (response.Success)
             {
-                NextSteps = string.Join('\n', new[] { $"cd \"{response.Path}\"", response.BuildCommand }.OfType<string>());
+                NextSteps = string.Join('\n', [$"cd \"{response.Path}\"", .. response.NextCommands ?? []]);
+                NextNote = response.NextNote;
                 IsCreated = true;
             }
             else

@@ -19,10 +19,13 @@
             Message="Run these next. The README in the app says how to go on."
             Severity="Success"
             Visibility="{x:Bind local:View.Show(ViewModel.IsCreated), Mode=OneWay}">
-            <controls:CommandBox
-                Margin="0,0,0,12"
-                CopyName="Copy the next steps"
-                Text="{x:Bind ViewModel.NextSteps, Mode=OneWay}" />
+            <StackPanel Margin="0,0,0,12" Spacing="8">
+                <controls:CommandBox CopyName="Copy the next steps" Text="{x:Bind ViewModel.NextSteps, Mode=OneWay}" />
+                <TextBlock
+                    Style="{StaticResource SecondaryTextBlockStyle}"
+                    Text="{x:Bind ViewModel.NextNote, Mode=OneWay}"
+                    Visibility="{x:Bind local:View.ShowText(ViewModel.NextNote), Mode=OneWay}" />
+            </StackPanel>
         </InfoBar>
         <InfoBar
             x:Name="ErrorBar"

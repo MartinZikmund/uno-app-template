@@ -3,40 +3,65 @@ using System.Xml.Linq;
 
 namespace MZikmund.UnoApp.Cli;
 
-/// <summary>The command that builds a new app for the first time, ready to run as it is.</summary>
-internal static class FirstBuild
+/// <summary>What builds a new app for the first time, ready to run as it is.</summary>
+/// <param name="Commands">Empty when this computer can't build any platform the app has.</param>
+/// <param name="Note">What can get in the way of the commands, if anything.</param>
+internal sealed record FirstBuild(IReadOnlyList<string> Commands, string? Note)
 {
     // What needs the least besides the .NET SDK comes first. A platform the computer can't build isn't in its list.
     private static readonly string[] _onWindows = ["desktop", "windows", "browserwasm", "android"];
     private static readonly string[] _onMac = ["desktop", "browserwasm", "ios", "android", "tvos"];
     private static readonly string[] _onLinux = ["desktop", "browserwasm", "android"];
 
-    /// <returns><see langword="null"/> when this computer can't build any platform the app has.</returns>
-    public static string? CommandFor(string directory, string name)
+    // A restore looks at every platform the app has, so these need their workload to build any of them.
+    private static readonly string[] _withWorkload = ["android", "ios", "tvos"];
+
+    public static FirstBuild For(string directory, string name)
     {
-        var project = Path.Combine(directory, "src", name, $"{name}.csproj");
+        var source = Path.Combine(directory, "src");
+        var project = Path.Combine(source, name, $"{name}.csproj");
         if (!File.Exists(project))
         {
-            return null;
+            return new([], null);
         }
 
         var computer = OperatingSystem.IsWindows() ? OSPlatform.Windows : OperatingSystem.IsMacOS() ? OSPlatform.OSX : OSPlatform.Linux;
-        return PickFramework(XDocument.Load(project), computer) is { } framework
-            ? $"dotnet build \"{project}\" -f {framework}"
-            : null;
+        return For(ReadFrameworks(XDocument.Load(project)), Path.Combine(source, $"{name}.slnx"), project, computer);
     }
 
-    /// <summary>Reads the frameworks from the project, so the command follows along when the template moves to another .NET.</summary>
-    public static string? PickFramework(XDocument project, OSPlatform computer)
+    public static FirstBuild For(IReadOnlyList<string> frameworks, string solution, string project, OSPlatform computer)
     {
-        var frameworks = project.Descendants("TargetFrameworks")
-            .SelectMany(element => element.Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-            .ToList();
         var platforms = computer == OSPlatform.Windows ? _onWindows : computer == OSPlatform.OSX ? _onMac : _onLinux;
+        var framework = platforms.Select(platform => Find(frameworks, platform)).FirstOrDefault(found => found is not null);
+        if (framework is null)
+        {
+            return new([], null);
+        }
 
-        // The Windows one has a version behind it: net11.0-windows10.0.26100.
-        return platforms
-            .Select(platform => frameworks.FirstOrDefault(framework => framework.Contains($"-{platform}", StringComparison.Ordinal)))
-            .FirstOrDefault(framework => framework is not null);
+        List<string> workloads = [];
+        if (_withWorkload.Any(platform => Find(frameworks, platform) is not null))
+        {
+            workloads.Add($"dotnet workload restore \"{solution}\"");
+        }
+
+        // Only the build for the web asks for this one, so a restore leaves it out.
+        if (framework.EndsWith("-browserwasm", StringComparison.Ordinal))
+        {
+            workloads.Add("dotnet workload install wasm-tools");
+        }
+
+        var note = computer == OSPlatform.Windows
+            ? "Windows may ask for administrator rights to install the workloads."
+            : "If .NET is installed for all users, put sudo in front of dotnet workload.";
+        return new([.. workloads, $"dotnet build \"{project}\" -f {framework}"], workloads.Count > 0 ? note : null);
     }
+
+    /// <summary>The project has them, so the commands follow along when the template moves to another .NET.</summary>
+    public static IReadOnlyList<string> ReadFrameworks(XDocument project) =>
+        [.. project.Descendants("TargetFrameworks")
+            .SelectMany(element => element.Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))];
+
+    // The Windows one has a version behind it: net11.0-windows10.0.26100.
+    private static string? Find(IReadOnlyList<string> frameworks, string platform) =>
+        frameworks.FirstOrDefault(framework => framework.Contains($"-{platform}", StringComparison.Ordinal));
 }

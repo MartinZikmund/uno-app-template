@@ -168,7 +168,7 @@ internal sealed class WizardServer
         {
             var created = await AppCreator.CreateAsync(selection, _runner, request.InitializeGit);
             var message = created.Warning is null ? $"Created {request.Name}." : $"Created {request.Name}. {created.Warning}";
-            return Results.Json(new CreateResponse(true, message, created.Path, created.BuildCommand), WizardJsonContext.Default.CreateResponse);
+            return Results.Json(new CreateResponse(true, message, created.Path, created.FirstBuild.Commands, created.FirstBuild.Note), WizardJsonContext.Default.CreateResponse);
         }
         catch (CliException exception)
         {
