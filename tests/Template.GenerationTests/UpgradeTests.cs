@@ -389,7 +389,7 @@ public class UpgradeTests
     [TestMethod]
     public void Adopt_CreatesStateForAHandCopiedApp()
     {
-        var app = CreateApp("tool-adopt", "--platforms", "windows", "--without", "share");
+        var app = CreateApp("tool-adopt", "--platforms", "windows", "--without", "share", "--shell", "top");
         File.Delete(app.Path(".template-state.json"));
 
         Tool(app.Root, "adopt", "--name", "ContosoNotes", "--title", "Contoso");
@@ -399,6 +399,7 @@ public class UpgradeTests
         options.GetProperty("platforms").GetString().Should().Be("windows");
         options.GetProperty("share").GetString().Should().Be("False");
         options.GetProperty("rating").GetString().Should().Be("True");
+        options.GetProperty("shell").GetString().Should().Be("top");
         options.GetProperty("title").GetString().Should().Be("Contoso");
         state.RootElement.GetProperty("appliedUpgrades").GetArrayLength().Should().Be(0);
     }
