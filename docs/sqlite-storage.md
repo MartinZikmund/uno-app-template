@@ -59,6 +59,7 @@ memory, and Uno copies `LocalFolder` to IndexedDB:
   doesn't wait for that, so the last 10 seconds of changes can be lost.
 - **An app open in two tabs can lose data.** Each tab loads the files once, at startup, and every save
   writes its whole copy back. So an idle tab replaces what another tab saved, within about 10 seconds.
+  Uno tracks this in [uno#27877](https://github.com/unoplatform/uno/issues/27877).
 - Nothing is saved if IndexedDB is unavailable, as in some private browsing modes.
 - The data belongs to one browser and one site address. Clearing site data deletes it, so offer a
   backup if it matters.
