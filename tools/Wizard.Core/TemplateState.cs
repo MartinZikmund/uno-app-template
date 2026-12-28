@@ -46,11 +46,14 @@ public sealed record TemplateState(
     public TemplateState MarkApplied(IEnumerable<string> ids) =>
         this with { AppliedUpgrades = [.. AppliedUpgrades.Union(ids).Order(StringComparer.Ordinal)] };
 
-    /// <summary>Arguments that regenerate this app's options with <c>dotnet new</c>, in the manifest's vocabulary.</summary>
+    /// <summary>
+    /// Arguments that regenerate this app's options with <c>dotnet new</c>, in the manifest's vocabulary. What the manifest
+    /// doesn't know came from a different template version, and <c>dotnet new</c> would refuse it.
+    /// </summary>
     public IReadOnlyList<string> ToDotnetNewOptionArguments(TemplateManifest manifest)
     {
         List<string> arguments = [];
-        foreach (var platform in Platforms.Order(StringComparer.Ordinal))
+        foreach (var platform in Platforms.Where(platform => Offers(manifest.Platforms, platform)).Order(StringComparer.Ordinal))
         {
             arguments.AddRange(["--platforms", platform]);
         }
@@ -62,13 +65,14 @@ public sealed record TemplateState(
                 continue;
             }
 
-            // A feature this manifest doesn't know came from a different template version.
             var feature = manifest.FindFeature(option.Key);
             if (feature is not null)
             {
                 arguments.AddRange([$"--{feature.CliName}", option.Value.ToLowerInvariant()]);
             }
-            else if (manifest.Parameters.FirstOrDefault(p => p.Id == option.Key) is { } parameter && option.Value.Length > 0)
+            else if (manifest.Parameters.FirstOrDefault(p => p.Id == option.Key) is { } parameter
+                && option.Value.Length > 0
+                && (parameter.Choices is null || Offers(parameter.Choices, option.Value)))
             {
                 arguments.AddRange([$"--{parameter.CliName}", option.Value]);
             }
@@ -76,4 +80,7 @@ public sealed record TemplateState(
 
         return arguments;
     }
+
+    private static bool Offers(IReadOnlyList<ManifestChoice> choices, string value) =>
+        choices.Any(choice => string.Equals(choice.Id, value, StringComparison.OrdinalIgnoreCase));
 }

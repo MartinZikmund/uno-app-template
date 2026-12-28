@@ -209,6 +209,17 @@ public class UpgradeNoteTests
     }
 
     [TestMethod]
+    public void State_ToDotnetNewOptionArguments_SkipsChoicesFromAnotherVersion()
+    {
+        var state = WizardTestData.State() with
+        {
+            Options = new Dictionary<string, string> { ["platforms"] = "desktop|watch", ["shell"] = "from-the-future" },
+        };
+
+        state.ToDotnetNewOptionArguments(WizardTestData.RealManifest()).Should().Equal("--platforms", "desktop");
+    }
+
+    [TestMethod]
     public void RealNotes_AllParseAndReferenceRealFeaturesAndPlatforms()
     {
         var manifest = WizardTestData.RealManifest();

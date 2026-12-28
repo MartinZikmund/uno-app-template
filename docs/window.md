@@ -54,8 +54,12 @@ Windows, and desktop on Windows and macOS, have the `TitleBar` control in the wi
   the screen's own pixels. `WindowShell` corrects that with `UpdateTitleBarInput()` when the back button, the page's title,
   a size or the display's scale changes. Call it too when something else in the title bar moves, or the mouse drags the
   window instead of pressing your button. UI Automation presses it either way, so UI tests don't notice.
-- **Narrow windows.** `TitleBar` doesn't shorten its texts. So below 640, `WindowShell` leaves out the page's title,
-  and the Dev badge leaves out the worktree's name. Otherwise they'd cover the window's buttons.
+- **Displays with another scale.** `TitleBar` keeps room for the window's buttons in pixels instead of scaled units, so
+  at 250 % it takes two and a half times too much. `UpdateTitleBarInput()` corrects that too.
+- **Narrow windows.** Below 640, `WindowShell` leaves out the page's title, and the Dev badge leaves out the worktree's
+  name.
+- **Long names.** `TitleBar` doesn't shorten its texts, so a long app name would end up under the window's buttons.
+  `WindowShell` limits the last text to the room that's left, unless your own content is next to it.
 
 ## Closing
 

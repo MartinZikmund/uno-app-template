@@ -59,6 +59,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         Loaded += (_, _) => _sections.OpenFirst();
         Loaded += (_, _) => UpdateStatusBarForeground();
         ActualThemeChanged += (_, _) => UpdateStatusBarForeground();
+        AppTitleBar.Loaded += (_, _) => UpdateTitleBarInput();
         AppTitleBar.SizeChanged += AppTitleBar_SizeChanged;
         SizeChanged += (_, _) => UpdateSubtitle();
 
@@ -104,7 +105,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         UpdateWindowTitle();
     }
 
-    // TitleBar doesn't shorten its texts, so in a narrow window the last ones would end up under the window's buttons.
+    // A narrow window has room for the app's name only.
     // Not a visual state: WinUI's TitleBar crashes when a setter empties its subtitle.
     private void UpdateSubtitle() =>
         AppTitleBar.Subtitle = !_shell.ShowsTitle || ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
@@ -122,9 +123,49 @@ public sealed partial class WindowShell : Page, IWindowShell
         {
             if (!_isWindowClosed)
             {
+                UpdateRoomForWindowButtons();
+                UpdateRoomForTexts();
                 AppTitleBar.RecomputeDragRegions();
             }
         });
+    }
+
+    // Part of TitleBar's template, so it may look different one day. Then the title bar just keeps its own widths.
+    private Grid? TitleBarLayout =>
+        VisualTreeHelper.GetChildrenCount(AppTitleBar) > 0 ? VisualTreeHelper.GetChild(AppTitleBar, 0) as Grid : null;
+
+    // TitleBar keeps room for the window's buttons in pixels, so at 250 % it takes two and a half times too much.
+    private void UpdateRoomForWindowButtons()
+    {
+        if (XamlRoot is { RasterizationScale: var scale }
+            && TitleBarLayout?.ColumnDefinitions is [{ Width.IsAbsolute: true } start, .., { Width.IsAbsolute: true } end])
+        {
+            var titleBar = _associatedWindow.AppWindow.TitleBar;
+            var isLeftToRight = AppTitleBar.FlowDirection == FlowDirection.LeftToRight;
+
+            // The insets are negative in a minimised window.
+            start.Width = new(Math.Max(0, isLeftToRight ? titleBar.LeftInset : titleBar.RightInset) / scale);
+            end.Width = new(Math.Max(0, isLeftToRight ? titleBar.RightInset : titleBar.LeftInset) / scale);
+        }
+    }
+
+    // TitleBar gives its texts all the room they want, so a long name would end up under the window's buttons. Without
+    // content next to them, the last text gets the room that's left instead, and is shortened to it.
+    private void UpdateRoomForTexts()
+    {
+        if (AppTitleBar.Content is null
+            && TitleBarLayout is { ColumnDefinitions: var columns } layout
+            && layout.Children.OfType<FrameworkElement>().FirstOrDefault(child => child.Name == "PART_TitleText") is { } title
+            && Grid.GetColumn(title) is var column
+            && column + 2 < columns.Count)
+        {
+            GridLength rest = new(1, GridUnitType.Star);
+            var isTitleLast = string.IsNullOrEmpty(AppTitleBar.Subtitle);
+
+            columns[column].Width = isTitleLast ? rest : GridLength.Auto;
+            columns[column + 1].Width = isTitleLast ? GridLength.Auto : rest;
+            columns[column + 2].Width = GridLength.Auto;
+        }
     }
 
     private void UpdateWindowTitle()

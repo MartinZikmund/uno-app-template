@@ -337,6 +337,34 @@ public class UpgradeTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Patch_OptionTheOldTemplateDoesNotKnow_MergesAndRecordsIt(bool recorded)
+    {
+        var scenario = recorded ? "option-recorded" : "option-missing";
+        var app = CreateApp($"tool-{scenario}", "--platforms", "desktop");
+        if (!recorded)
+        {
+            var state = app.Path(".template-state.json");
+            File.WriteAllText(state, File.ReadAllText(state).Replace("\"shell\": \"left\",", ""));
+            Commit(app, "from before the choice of a shell");
+        }
+
+        // The old template has everything, except that its choice of a shell goes by another name.
+        var old = NextVersion($"{scenario}-old", new()
+        {
+            [".template.config/template.json"] = text => text.Replace("\"shell\": {", "\"formerShell\": {").Replace("(shell ==", "(formerShell =="),
+            [".template.config/dotnetcli.host.json"] = text => text.Replace("\"shell\": {", "\"formerShell\": {").Replace("\"longName\": \"shell\"", "\"longName\": \"former-shell\""),
+        });
+
+        var output = Tool(app.Root, "upgrade", "--patch", "--from-source", old, "--template-source", NextVersion(scenario, _appCodeEdit));
+
+        output.Should().Contain("cleanly");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
+        app.Read(".template-state.json").Should().Contain("\"shell\": \"left\"");
+    }
+
+    [TestMethod]
     public void Patch_NoTemplateChange_DoesNothing()
     {
         var app = CreateApp("tool-noop", "--platforms", "desktop");
@@ -361,7 +389,7 @@ public class UpgradeTests
     [TestMethod]
     public void Adopt_CreatesStateForAHandCopiedApp()
     {
-        var app = CreateApp("tool-adopt", "--platforms", "windows", "--without", "share");
+        var app = CreateApp("tool-adopt", "--platforms", "windows", "--without", "share", "--shell", "top");
         File.Delete(app.Path(".template-state.json"));
 
         Tool(app.Root, "adopt", "--name", "ContosoNotes", "--title", "Contoso");
@@ -371,6 +399,7 @@ public class UpgradeTests
         options.GetProperty("platforms").GetString().Should().Be("windows");
         options.GetProperty("share").GetString().Should().Be("False");
         options.GetProperty("rating").GetString().Should().Be("True");
+        options.GetProperty("shell").GetString().Should().Be("top");
         options.GetProperty("title").GetString().Should().Be("Contoso");
         state.RootElement.GetProperty("appliedUpgrades").GetArrayLength().Should().Be(0);
     }

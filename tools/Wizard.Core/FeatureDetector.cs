@@ -62,4 +62,17 @@ public static class FeatureDetector
 
         return options;
     }
+
+    /// <summary>
+    /// The shell the app has, or <see langword="null"/> when it's from before the choice or the app's own.
+    /// Goes by the file's name: <c>store-bar</c> is <c>StoreBarShell.xaml</c>.
+    /// </summary>
+    public static string? DetectShell(IEnumerable<string> repositoryFiles, TemplateManifest manifest)
+    {
+        var rooted = repositoryFiles.Select(file => "/" + file.Replace('\\', '/')).ToList();
+        bool Has(ManifestChoice shell) =>
+            rooted.Any(file => file.EndsWith($"/Shells/{shell.Id.Replace("-", "")}Shell.xaml", StringComparison.OrdinalIgnoreCase));
+
+        return manifest.Parameters.FirstOrDefault(parameter => parameter.Id == "shell")?.Choices?.FirstOrDefault(Has)?.Id;
+    }
 }

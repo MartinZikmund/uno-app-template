@@ -14,7 +14,8 @@ Now `AppSections` in Core lists the app's sections once, and a shell shows them:
 bottom bar in narrow windows and on phones. New apps can choose another shell, and yours can switch later. It also fixes:
 
 - Back selects the right section again, also for sections other than the first one and Settings.
-- In a narrow window, the page's title and the Dev badge no longer cover the window's own buttons.
+- In a narrow window, a long app name, the page's title and the Dev badge no longer cover the window's own buttons.
+- On a scaled display, the title bar no longer keeps too much room free next to the window's buttons.
 - The search box in the title bar is gone. It never did anything.
 
 ## Who is affected
@@ -130,7 +131,7 @@ yourself in any case, because only you know your pages.
      ```
 
      ```csharp
-     // TitleBar doesn't shorten its texts, so in a narrow window the last ones would end up under the window's buttons.
+     // A narrow window has room for the app's name only.
      // Not a visual state: WinUI's TitleBar crashes when a setter empties its subtitle.
      private void UpdateSubtitle() =>
          AppTitleBar.Subtitle = ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
@@ -165,6 +166,63 @@ yourself in any case, because only you know your pages.
      void UpdateTitleBarInput();
      ```
 
+   - Give the title bar's texts the right amount of room. `TitleBar` keeps too much of it for the window's buttons on a
+     scaled display, and lets a long app name run under them. Add these methods:
+
+     ```csharp
+     // Part of TitleBar's template, so it may look different one day. Then the title bar just keeps its own widths.
+     private Grid? TitleBarLayout =>
+         VisualTreeHelper.GetChildrenCount(AppTitleBar) > 0 ? VisualTreeHelper.GetChild(AppTitleBar, 0) as Grid : null;
+
+     // TitleBar keeps room for the window's buttons in pixels, so at 250 % it takes two and a half times too much.
+     private void UpdateRoomForWindowButtons()
+     {
+         if (XamlRoot is { RasterizationScale: var scale }
+             && TitleBarLayout?.ColumnDefinitions is [{ Width.IsAbsolute: true } start, .., { Width.IsAbsolute: true } end])
+         {
+             var titleBar = _associatedWindow.AppWindow.TitleBar;
+             var isLeftToRight = AppTitleBar.FlowDirection == FlowDirection.LeftToRight;
+
+             // The insets are negative in a minimised window.
+             start.Width = new(Math.Max(0, isLeftToRight ? titleBar.LeftInset : titleBar.RightInset) / scale);
+             end.Width = new(Math.Max(0, isLeftToRight ? titleBar.RightInset : titleBar.LeftInset) / scale);
+         }
+     }
+
+     // TitleBar gives its texts all the room they want, so a long name would end up under the window's buttons. Without
+     // content next to them, the last text gets the room that's left instead, and is shortened to it.
+     private void UpdateRoomForTexts()
+     {
+         if (AppTitleBar.Content is null
+             && TitleBarLayout is { ColumnDefinitions: var columns } layout
+             && layout.Children.OfType<FrameworkElement>().FirstOrDefault(child => child.Name == "PART_TitleText") is { } title
+             && Grid.GetColumn(title) is var column
+             && column + 2 < columns.Count)
+         {
+             GridLength rest = new(1, GridUnitType.Star);
+             var isTitleLast = string.IsNullOrEmpty(AppTitleBar.Subtitle);
+
+             columns[column].Width = isTitleLast ? rest : GridLength.Auto;
+             columns[column + 1].Width = isTitleLast ? GridLength.Auto : rest;
+             columns[column + 2].Width = GridLength.Auto;
+         }
+     }
+     ```
+
+     In `UpdateTitleBarInput`, call them right before `RecomputeDragRegions`:
+
+     ```csharp
+     UpdateRoomForWindowButtons();
+     UpdateRoomForTexts();
+     AppTitleBar.RecomputeDragRegions();
+     ```
+
+     And in the constructor, before `AppTitleBar.SizeChanged`, for the title bar's first layout:
+
+     ```csharp
+     AppTitleBar.Loaded += (_, _) => UpdateTitleBarInput();
+     ```
+
 5. In `RegisterServices` in `src/AppTemplate/App.xaml.cs`, register both, with `using AppTemplate.Core.Navigation;` and
    `using AppTemplate.Shells;`:
 
@@ -188,11 +246,10 @@ yourself in any case, because only you know your pages.
    ```
 
 7. Add `Back` ("Back", "Zpět") and `More` ("More", "Více") to every `Resources.resw`.
-8. In `.template-state.json`, add `"shell": "left"` to the options.
-9. If you have UI tests, update their ids. Items are now called after their section, so `MainNavItem` is `MainItem`.
+8. If you have UI tests, update their ids. Items are now called after their section, so `MainNavItem` is `MainItem`.
    `SettingsItem` stays.
-10. If you have `.github/scripts/smoke_windows.ps1`, copy it from the new app again. The older one finds the app's window
-    only with the navigation on the left, so it would fail once you switch to another shell.
+9. If you have `.github/scripts/smoke_windows.ps1`, copy it from the new app again. The older one finds the app's window
+   only with the navigation on the left, so it would fail once you switch to another shell.
 
 ## Verify
 
