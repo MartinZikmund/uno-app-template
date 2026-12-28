@@ -46,14 +46,16 @@ A key leaked just now? Start with step 3.
    history. In a full clone, fetch everything, pull requests included, and search it:
 
    ```bash
+   cd "$(git rev-parse --show-toplevel)"
    git fetch --all --tags
    git fetch origin '+refs/pull/*/head:refs/remotes/origin/pr/*'
-   git --icase-pathspecs log --all --full-history --format='%h %as %s' --name-only -- '*.keystore' '*.jks' '*.p12' '*.pfx' '*.p8' '*.key' '*.pem' '*.env' '*.env.*' '*.dev.vars*'
-   git --icase-pathspecs log --all --full-history --format='%h %as %s' --name-only -G private_key_id -- '*.json'
+   git --icase-pathspecs log --all --full-history -c --format='%h %as %s' --name-only -- '*.keystore' '*.jks' '*.p12' '*.pfx' '*.p8' '*.key' '*.pem' '*.env' '*.env.*' '*.dev.vars*'
+   git --icase-pathspecs log --all --full-history -c --format='%h %as %s' --name-only -G private_key_id -- '*.json'
    ```
 
-   The first search goes by file name. The second finds Google service account keys by what's in them. Afterwards,
-   `git fetch --prune origin` removes the pull request refs again.
+   Don't leave out the `cd`: in a subfolder, git searches only that folder. The first search goes by file name, the second
+   finds Google service account keys by what's in them. Afterwards, `git fetch --prune origin` removes the pull request
+   refs again.
 
    No output means that no commit of a branch, tag or pull request has such a file. That leaves out keys under other
    names, forks, and commits that only a force push or a deleted branch had. GitHub can still show those.
@@ -94,4 +96,4 @@ This prints a line for each of the six names. The files don't have to exist:
 git check-ignore -v upload.keystore dist.p12 AuthKey_X.p8 AppStore.provisionprofile google-play-key-revenuecat.json .env.local
 ```
 
-`git ls-files -ci --exclude-standard` lists files that are in git although a rule ignores them. It should print nothing.
+`git ls-files -ci --exclude-standard :/` lists files that are in git although a rule ignores them. It should print nothing.
