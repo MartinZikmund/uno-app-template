@@ -13,6 +13,7 @@ The agent-facing rules, including the marker syntax table, are in
 |---|---|
 | `.template.config/template.json` | The template: parameters, which files each feature removes, and marker syntax per file type |
 | `.template.config/dotnetcli.host.json` | CLI option names, such as `--display-request` |
+| `.template.config/icon.png` | The logo in Visual Studio's dialog and of both NuGet packages. See [The logo](#the-logo) |
 | `.template.config/ide.host.json` | What the Visual Studio dialog shows |
 | `.template.config/wizard.json` | How the wizards group features, and which features require others |
 | `template/overlay/` | Files only an app receives: its own `README.md`, `.template-state.json`, the license notice |
@@ -165,3 +166,17 @@ These all came up while building this, and the generation tests guard against ea
   temporary repository ignores it, keeping only the line-ending settings the app itself uses.
 - **`git apply` exits 0 and does nothing** for paths outside the current folder, so it runs from the repository top with
   `--directory`.
+
+## The logo
+
+The app's own icon, `src/AppTemplate/Assets/Icons/icon_foreground.svg`, is the template's logo everywhere: the README shows
+that file, and the wizard's loading screen and favicon are built from the app's SVGs. If you change it, follow
+[app-icon.md](./app-icon.md) as an app would, and also replace `.template.config/icon.png`. The web build makes one of the right
+size, 128 pixels:
+
+```bash
+dotnet build src/AppTemplate/AppTemplate.csproj -f net11.0-browserwasm -p:AppChannel=Prod
+cp src/AppTemplate/obj/Debug/net11.0-browserwasm/unoresizetizer/AppIcons/icon_transparent-128.png .template.config/icon.png
+```
+
+`mzuno-app upgrade --patch` keeps the pictures an app has replaced, so a new logo only reaches apps that still have the old one.

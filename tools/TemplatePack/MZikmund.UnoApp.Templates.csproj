@@ -10,6 +10,7 @@
     <Description>A production-shaped cross-platform Uno Platform app with a feature picker: dotnet new mzuno-app, or run the mzuno-app wizard.</Description>
     <PackageTags>dotnet-new;templates;uno;unoplatform;winui;mvvm;android;ios;wasm</PackageTags>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeContentInPack>true</IncludeContentInPack>
     <ContentTargetFolders>content</ContentTargetFolders>
@@ -47,6 +48,7 @@
     <None Include="@(_TemplateFile)" Pack="true" PackagePath="$(_TemplateContentRoot)" />
     <None Include="PACKAGE.md" Pack="true" PackagePath="PACKAGE.md" />
     <_UpgradeNote Include="$(RepoRoot)docs/upgrades/*.md" Exclude="$(RepoRoot)docs/upgrades/README.md;$(RepoRoot)docs/upgrades/_TEMPLATE.md" />
+    <None Include="../../.template.config/icon.png" Pack="true" PackagePath="icon.png" />
   </ItemGroup>
 
   <!-- An app starts with every upgrade note published so far already applied: it was generated from that state. -->
