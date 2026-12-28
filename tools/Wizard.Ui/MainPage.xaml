@@ -2,469 +2,378 @@
     x:Class="MZikmund.UnoApp.WizardUi.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MZikmund.UnoApp.WizardUi.Controls"
     xmlns:local="using:MZikmund.UnoApp.WizardUi"
     xmlns:models="using:MZikmund.UnoApp.WizardUi.Models"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
 
-    <Page.Resources>
-        <FontFamily x:Key="CodeFontFamily">Cascadia Mono, Consolas, Courier New, monospace</FontFamily>
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!--  The generated command with a Copy button; used in the sidebar and on the Review step.  -->
-        <DataTemplate x:Key="CommandTemplate" x:DataType="local:WizardViewModel">
-            <Grid RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Border
-                    Padding="12"
-                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{ThemeResource ControlCornerRadius}">
-                    <TextBlock
-                        AutomationProperties.AutomationId="CommandText"
-                        FontFamily="{StaticResource CodeFontFamily}"
-                        IsTextSelectionEnabled="True"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind CommandLine, Mode=OneWay}"
-                        TextWrapping="Wrap" />
-                </Border>
-                <Button
-                    Grid.Row="1"
-                    AutomationProperties.AutomationId="CopyButton"
-                    Command="{x:Bind CopyCommand}"
-                    Content="{x:Bind CopyLabel, Mode=OneWay}" />
-            </Grid>
-        </DataTemplate>
-    </Page.Resources>
+        <!--  Set up for phones. The visual states at the end add what wider and taller windows have room for.  -->
+        <Grid
+            x:Name="Header"
+            MinHeight="48"
+            Padding="16,0"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <!--  The logo goes in here. Show this once there is one.  -->
+            <ContentPresenter
+                x:Name="Logo"
+                MaxHeight="24"
+                Margin="0,0,12,0"
+                VerticalAlignment="Center"
+                Visibility="Collapsed" />
+            <TextBlock
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="Uno App Wizard" />
+            <Border
+                Grid.Column="2"
+                Margin="12,0"
+                Padding="8,2"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="PreviewTag"
+                BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{ThemeResource OverlayCornerRadius}"
+                Visibility="{x:Bind local:View.Show(ViewModel.IsPreview), Mode=OneWay}">
+                <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="Preview" />
+            </Border>
+            <TextBlock
+                Grid.Column="3"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="VersionText"
+                Style="{StaticResource SecondaryTextBlockStyle}"
+                Text="{x:Bind local:MainPage.VersionText(ViewModel.Version), Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="NoWrap" />
+        </Grid>
 
-    <Grid>
         <!--  Loading and failure  -->
         <StackPanel
+            Grid.Row="1"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Spacing="16"
-            Visibility="{x:Bind local:MainPage.Show(ViewModel.IsLoading), Mode=OneWay}">
+            Visibility="{x:Bind local:View.Show(ViewModel.IsLoading), Mode=OneWay}">
             <ProgressRing
                 Width="48"
                 Height="48"
                 AutomationProperties.AutomationId="LoadingRing"
                 IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
-            <TextBlock Style="{StaticResource BodyTextBlockStyle}" Text="Loading the template" />
+            <TextBlock Text="Loading the template" />
         </StackPanel>
 
         <InfoBar
             Title="The wizard couldn't start"
-            Margin="24"
+            Grid.Row="1"
+            Margin="16"
             VerticalAlignment="Top"
             AutomationProperties.AutomationId="LoadErrorBar"
             IsClosable="False"
-            IsOpen="{x:Bind local:MainPage.HasText(ViewModel.LoadError), Mode=OneWay}"
+            IsOpen="{x:Bind local:View.HasText(ViewModel.LoadError), Mode=OneWay}"
             Message="{x:Bind ViewModel.LoadError, Mode=OneWay}"
-            Severity="Error" />
+            Severity="Error">
+            <InfoBar.ActionButton>
+                <Button Click="OnRetryClick" Content="Try again" />
+            </InfoBar.ActionButton>
+        </InfoBar>
 
-        <Grid Visibility="{x:Bind local:MainPage.Show(ViewModel.IsLoaded), Mode=OneWay}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <NavigationView
+            x:Name="Navigation"
+            Grid.Row="1"
+            AutomationProperties.AutomationId="StepNavigation"
+            AutomationProperties.Name="Steps"
+            IsBackButtonVisible="Collapsed"
+            IsPaneToggleButtonVisible="False"
+            IsPaneVisible="False"
+            IsSettingsVisible="False"
+            MenuItemsSource="{x:Bind ViewModel.Steps, Mode=OneWay}"
+            OpenPaneLength="200"
+            PaneDisplayMode="LeftMinimal"
+            SelectionChanged="OnStepSelectionChanged"
+            Visibility="{x:Bind local:View.Show(ViewModel.IsLoaded), Mode=OneWay}">
+            <NavigationView.MenuItemTemplate>
+                <DataTemplate x:DataType="models:StepItem">
+                    <NavigationViewItem
+                        AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                        AutomationProperties.Name="{x:Bind AutomationName, Mode=OneWay}"
+                        Content="{x:Bind Title}">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="{x:Bind Glyph}" />
+                        </NavigationViewItem.Icon>
+                        <NavigationViewItem.InfoBadge>
+                            <InfoBadge Opacity="{x:Bind AttentionOpacity, Mode=OneWay}" Style="{StaticResource CriticalIconInfoBadgeStyle}" />
+                        </NavigationViewItem.InfoBadge>
+                    </NavigationViewItem>
+                </DataTemplate>
+            </NavigationView.MenuItemTemplate>
 
-            <NavigationView
-                x:Name="Navigation"
-                AutomationProperties.AutomationId="StepNavigation"
-                IsBackButtonVisible="Collapsed"
-                IsPaneToggleButtonVisible="False"
-                IsSettingsVisible="False"
-                MenuItemsSource="{x:Bind ViewModel.Steps, Mode=OneWay}"
-                OpenPaneLength="224"
-                PaneDisplayMode="Left"
-                SelectionChanged="OnStepSelectionChanged">
-                <NavigationView.MenuItemTemplate>
-                    <DataTemplate x:DataType="models:StepItem">
-                        <NavigationViewItem AutomationProperties.AutomationId="{x:Bind AutomationId}" Content="{x:Bind Title}">
-                            <NavigationViewItem.Icon>
-                                <FontIcon Glyph="{x:Bind Glyph}" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-                    </DataTemplate>
-                </NavigationView.MenuItemTemplate>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <InfoBar
-                        Title="This is a preview, so it can't create apps"
-                        Margin="24,12,24,0"
-                        AutomationProperties.AutomationId="PreviewBar"
-                        IsClosable="False"
-                        IsOpen="{x:Bind ViewModel.IsPreview, Mode=OneWay}"
-                        Message="To use the command it builds, first run: dotnet new install MZikmund.UnoApp.Templates. For the full wizard, run: dotnet tool install -g MZikmund.UnoApp.Cli, then: mzuno-app wizard."
-                        Severity="Informational" />
-
-                    <!--  Project  -->
-                    <ScrollViewer Grid.Row="1" Visibility="{x:Bind local:MainPage.Show(ViewModel.IsProjectStep), Mode=OneWay}">
-                        <StackPanel
-                            MaxWidth="800"
-                            Padding="24"
-                            Spacing="4">
-                            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Project" />
-                            <TextBlock
-                                Margin="0,0,0,16"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="{x:Bind ViewModel.ProjectIntro, Mode=OneWay}"
-                                TextWrapping="Wrap" />
-
-                            <local:SettingsRow Header="Project name">
-                                <local:SettingsRow.Description>
-                                    <StackPanel>
-                                        <TextBlock Text="Becomes the solution, the folder and the root namespace." TextWrapping="Wrap" />
-                                        <TextBlock
-                                            AutomationProperties.AutomationId="NameProblem"
-                                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                            Text="{x:Bind ViewModel.NameProblem, Mode=OneWay}"
-                                            TextWrapping="Wrap"
-                                            Visibility="{x:Bind local:MainPage.HasTextVisibility(ViewModel.NameProblem), Mode=OneWay}" />
-                                    </StackPanel>
-                                </local:SettingsRow.Description>
-                                <TextBox
-                                    Width="280"
-                                    AutomationProperties.AutomationId="NameTextBox"
-                                    PlaceholderText="MyApp"
-                                    Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            </local:SettingsRow>
-
-                            <ItemsControl ItemsSource="{x:Bind ViewModel.Parameters, Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="4" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:ParameterItem">
-                                        <local:SettingsRow Header="{x:Bind DisplayName}">
-                                            <local:SettingsRow.Description>
-                                                <StackPanel>
-                                                    <TextBlock Text="{x:Bind Description}" TextWrapping="Wrap" />
-                                                    <TextBlock
-                                                        Text="{x:Bind ChoiceDescription, Mode=OneWay}"
-                                                        TextWrapping="Wrap"
-                                                        Visibility="{x:Bind local:MainPage.Show(HasChoices)}" />
-                                                    <TextBlock
-                                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                                        Text="{x:Bind Problem, Mode=OneWay}"
-                                                        TextWrapping="Wrap"
-                                                        Visibility="{x:Bind local:MainPage.Show(HasProblem), Mode=OneWay}" />
-                                                </StackPanel>
-                                            </local:SettingsRow.Description>
-                                            <Grid Width="280">
-                                                <TextBox
-                                                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                                    PlaceholderText="{x:Bind Placeholder}"
-                                                    Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                    Visibility="{x:Bind local:MainPage.Hide(HasChoices)}" />
-                                                <ComboBox
-                                                    HorizontalAlignment="Stretch"
-                                                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                                    AutomationProperties.Name="{x:Bind DisplayName}"
-                                                    DisplayMemberPath="DisplayName"
-                                                    ItemsSource="{x:Bind Choices}"
-                                                    SelectedItem="{x:Bind SelectedChoice, Mode=TwoWay}"
-                                                    Visibility="{x:Bind local:MainPage.Show(HasChoices)}" />
-                                            </Grid>
-                                        </local:SettingsRow>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <local:SettingsRow
-                                Description="The app is created in a folder with the project name inside this one."
-                                Header="Output folder"
-                                Visibility="{x:Bind local:MainPage.Hide(ViewModel.IsPreview), Mode=OneWay}">
-                                <TextBox
-                                    Width="280"
-                                    AutomationProperties.AutomationId="OutputTextBox"
-                                    Text="{x:Bind ViewModel.OutputDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            </local:SettingsRow>
-
-                            <local:SettingsRow
-                                Description="Runs git init and makes a first commit."
-                                Header="Create a git repository"
-                                Visibility="{x:Bind local:MainPage.Hide(ViewModel.IsPreview), Mode=OneWay}">
-                                <ToggleSwitch
-                                    MinWidth="0"
-                                    AutomationProperties.AutomationId="GitToggle"
-                                    AutomationProperties.Name="Create a git repository"
-                                    IsOn="{x:Bind ViewModel.InitializeGit, Mode=TwoWay}"
-                                    OffContent=""
-                                    OnContent="" />
-                            </local:SettingsRow>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!--  Platforms  -->
-                    <ScrollViewer Grid.Row="1" Visibility="{x:Bind local:MainPage.Show(ViewModel.IsPlatformsStep), Mode=OneWay}">
-                        <StackPanel
-                            MaxWidth="800"
-                            Padding="24"
-                            Spacing="4">
-                            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Platforms" />
-                            <TextBlock
-                                Margin="0,0,0,16"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Choose where the app runs. Anything you switch off is left out of the project."
-                                TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{x:Bind ViewModel.PlatformItems, Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="4" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:PlatformItem">
-                                        <local:SettingsRow Description="{x:Bind Description}" Header="{x:Bind DisplayName}">
-                                            <ToggleSwitch
-                                                MinWidth="0"
-                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                                AutomationProperties.Name="{x:Bind DisplayName}"
-                                                IsOn="{x:Bind IsOn, Mode=TwoWay}"
-                                                OffContent=""
-                                                OnContent="" />
-                                        </local:SettingsRow>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!--  Feature groups  -->
-                    <ScrollViewer Grid.Row="1" Visibility="{x:Bind local:MainPage.Show(ViewModel.IsGroupStep), Mode=OneWay}">
-                        <StackPanel
-                            MaxWidth="800"
-                            Padding="24"
-                            Spacing="4">
-                            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind ViewModel.SelectedStep.Title, Mode=OneWay}" />
-                            <TextBlock
-                                Margin="0,0,0,16"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="{x:Bind ViewModel.SelectedStep.Group.Description, Mode=OneWay}"
-                                TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{x:Bind ViewModel.CurrentFeatures, Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="4" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:FeatureItem">
-                                        <local:SettingsRow Header="{x:Bind DisplayName}">
-                                            <local:SettingsRow.Description>
-                                                <StackPanel>
-                                                    <TextBlock Text="{x:Bind Description}" TextWrapping="Wrap" />
-                                                    <TextBlock
-                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                                        Text="{x:Bind Note, Mode=OneWay}"
-                                                        Visibility="{x:Bind local:MainPage.Show(HasNote), Mode=OneWay}" />
-                                                </StackPanel>
-                                            </local:SettingsRow.Description>
-                                            <ToggleSwitch
-                                                MinWidth="0"
-                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                                AutomationProperties.Name="{x:Bind DisplayName}"
-                                                IsOn="{x:Bind IsOn, Mode=TwoWay}"
-                                                OffContent=""
-                                                OnContent="" />
-                                        </local:SettingsRow>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!--  Review  -->
-                    <ScrollViewer Grid.Row="1" Visibility="{x:Bind local:MainPage.Show(ViewModel.IsReviewStep), Mode=OneWay}">
-                        <StackPanel
-                            MaxWidth="800"
-                            Padding="24"
-                            Spacing="4">
-                            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Review" />
-                            <TextBlock
-                                Margin="0,0,0,16"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="{x:Bind ViewModel.ReviewIntro, Mode=OneWay}"
-                                TextWrapping="Wrap" />
-
-                            <ItemsControl ItemsSource="{x:Bind ViewModel.Problems, Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="4" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <InfoBar
-                                            IsClosable="False"
-                                            IsOpen="True"
-                                            Message="{x:Bind}"
-                                            Severity="Warning" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <local:SettingsRow Description="{x:Bind ViewModel.PlatformsText, Mode=OneWay}" Header="Platforms" />
-                            <local:SettingsRow Description="{x:Bind ViewModel.FeaturesOnText, Mode=OneWay}" Header="Included" />
-                            <local:SettingsRow Description="{x:Bind ViewModel.FeaturesOffText, Mode=OneWay}" Header="Left out" />
-
-                            <TextBlock
-                                Margin="0,16,0,4"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                Text="Command" />
-                            <ContentControl
-                                HorizontalContentAlignment="Stretch"
-                                Content="{x:Bind ViewModel}"
-                                ContentTemplate="{StaticResource CommandTemplate}" />
-
-                            <StackPanel
-                                Margin="0,16,0,0"
-                                Orientation="Horizontal"
-                                Spacing="12"
-                                Visibility="{x:Bind local:MainPage.Hide(ViewModel.IsPreview), Mode=OneWay}">
-                                <Button
-                                    AutomationProperties.AutomationId="CreateButton"
-                                    Command="{x:Bind ViewModel.CreateCommand}"
-                                    Content="Create app"
-                                    Style="{StaticResource AccentButtonStyle}" />
-                                <ProgressRing
-                                    Width="20"
-                                    Height="20"
-                                    AutomationProperties.AutomationId="CreateProgress"
-                                    IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                <!--  On a phone: which step this is, how far that is, and the list of all of them behind it  -->
+                <StackPanel x:Name="PhoneStepHeader">
+                    <Button
+                        x:Name="StepListButton"
+                        MinHeight="56"
+                        Padding="16,4"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="StepListButton"
+                        AutomationProperties.HelpText="Shows all steps"
+                        AutomationProperties.Name="{x:Bind local:MainPage.StepName(ViewModel.StepPosition, ViewModel.SelectedStep), Mode=OneWay}"
+                        Background="{ThemeResource SubtleFillColorTransparentBrush}"
+                        BorderThickness="0"
+                        CornerRadius="0">
+                        <Button.Flyout>
+                            <MenuFlyout
+                                x:Name="StepMenu"
+                                Opening="OnStepMenuOpening"
+                                Placement="BottomEdgeAlignedLeft" />
+                        </Button.Flyout>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind ViewModel.StepPosition, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind local:MainPage.TitleOf(ViewModel.SelectedStep), Mode=OneWay}" />
                             </StackPanel>
+                            <FontIcon
+                                Grid.Column="1"
+                                FontSize="12"
+                                Glyph="&#xE70D;" />
+                        </Grid>
+                    </Button>
+                    <ProgressBar
+                        AutomationProperties.AccessibilityView="Raw"
+                        Maximum="{x:Bind ViewModel.Steps.Count, Mode=OneWay}"
+                        Value="{x:Bind ViewModel.StepNumber, Mode=OneWay}" />
+                </StackPanel>
 
-                            <InfoBar
-                                x:Name="SuccessBar"
-                                Title="Your app is ready"
-                                Margin="0,8,0,0"
-                                AutomationProperties.AutomationId="SuccessBar"
-                                IsClosable="False"
-                                IsOpen="{x:Bind ViewModel.IsCreated, Mode=OneWay}"
-                                Severity="Success">
-                                <TextBlock
-                                    Margin="0,0,0,12"
-                                    FontFamily="{StaticResource CodeFontFamily}"
-                                    IsTextSelectionEnabled="True"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind ViewModel.NextSteps, Mode=OneWay}"
-                                    TextWrapping="Wrap" />
-                            </InfoBar>
+                <ScrollViewer x:Name="StepScroller" Grid.Row="1">
+                    <StackPanel
+                        x:Name="StepPanel"
+                        MaxWidth="1040"
+                        Padding="16"
+                        Spacing="8">
+                        <TextBlock
+                            x:Name="StepTitle"
+                            AutomationProperties.HeadingLevel="Level1"
+                            Style="{StaticResource TitleTextBlockStyle}"
+                            Text="{x:Bind local:MainPage.TitleOf(ViewModel.SelectedStep), Mode=OneWay}"
+                            Visibility="Collapsed" />
+                        <ContentPresenter x:Name="StepHost" />
+                    </StackPanel>
+                </ScrollViewer>
 
-                            <InfoBar
-                                x:Name="ErrorBar"
-                                Title="Couldn't create the app"
-                                Margin="0,8,0,0"
-                                AutomationProperties.AutomationId="ErrorBar"
-                                IsClosable="False"
-                                IsOpen="{x:Bind local:MainPage.HasText(ViewModel.CreateError), Mode=OneWay}"
-                                Severity="Error">
-                                <ScrollViewer MaxHeight="240" Margin="0,0,0,12">
-                                    <TextBlock
-                                        FontFamily="{StaticResource CodeFontFamily}"
-                                        IsTextSelectionEnabled="True"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind ViewModel.CreateError, Mode=OneWay}"
-                                        TextWrapping="Wrap" />
-                                </ScrollViewer>
-                            </InfoBar>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!--  Footer  -->
+                <Border
+                    Grid.Row="2"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0">
                     <Grid
-                        Grid.Row="2"
-                        Padding="24,12"
-                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                        BorderThickness="0,1,0,0"
-                        ColumnSpacing="8">
+                        x:Name="Footer"
+                        MaxWidth="1040"
+                        Padding="16,8"
+                        ColumnSpacing="8"
+                        RowSpacing="8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition x:Name="BackColumn" Width="*" />
+                            <ColumnDefinition x:Name="SummaryColumn" Width="0" />
+                            <ColumnDefinition x:Name="NextColumn" Width="*" />
                         </Grid.ColumnDefinitions>
                         <Button
+                            MinWidth="112"
+                            MinHeight="{StaticResource TouchTargetSize}"
+                            HorizontalAlignment="Stretch"
                             AutomationProperties.AutomationId="BackButton"
                             Command="{x:Bind ViewModel.BackCommand}"
                             Content="Back" />
+                        <TextBlock
+                            x:Name="SummaryText"
+                            Grid.Column="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="SummaryText"
+                            MaxLines="2"
+                            Style="{StaticResource SecondaryTextBlockStyle}"
+                            Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
+                            TextAlignment="Center"
+                            TextTrimming="CharacterEllipsis" />
                         <Button
+                            x:Name="NextButton"
                             Grid.Column="2"
+                            MinWidth="112"
+                            MinHeight="{StaticResource TouchTargetSize}"
+                            HorizontalAlignment="Stretch"
                             AutomationProperties.AutomationId="NextButton"
-                            Command="{x:Bind ViewModel.NextCommand}"
+                            Click="OnNextClick"
                             Content="Next"
                             Style="{StaticResource AccentButtonStyle}"
-                            Visibility="{x:Bind local:MainPage.Show(ViewModel.CanGoNext), Mode=OneWay}" />
+                            Visibility="{x:Bind local:View.Hide(ViewModel.IsFinishStep), Mode=OneWay}" />
+                        <Button
+                            Grid.Column="2"
+                            MinWidth="112"
+                            MinHeight="{StaticResource TouchTargetSize}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.AutomationId="CreateButton"
+                            AutomationProperties.Name="Create app"
+                            Command="{x:Bind ViewModel.CreateCommand}"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="{x:Bind local:MainPage.ShowCreate(ViewModel.IsFinishStep, ViewModel.CanCreateHere), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ProgressRing
+                                    Width="16"
+                                    Height="16"
+                                    MinWidth="16"
+                                    MinHeight="16"
+                                    IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                                    Visibility="{x:Bind local:View.Show(ViewModel.IsBusy), Mode=OneWay}" />
+                                <TextBlock Text="{x:Bind local:MainPage.CreateText(ViewModel.IsBusy), Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
                     </Grid>
-                </Grid>
-            </NavigationView>
+                </Border>
 
-            <!--  Live summary  -->
-            <Border
-                x:Name="Sidebar"
-                Grid.Column="1"
-                Width="340"
-                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="1,0,0,0"
-                Visibility="Collapsed">
-                <ScrollViewer>
-                    <StackPanel Padding="24" Spacing="16">
-                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Summary" />
-                        <StackPanel Spacing="4">
+                <!--  What the choices add up to. The last step shows the same in full.  -->
+                <Grid
+                    x:Name="OverviewPane"
+                    Grid.RowSpan="3"
+                    Grid.Column="1"
+                    Visibility="Collapsed">
+                    <ScrollViewer
+                        Width="320"
+                        AutomationProperties.AutomationId="OverviewPane"
+                        AutomationProperties.LandmarkType="Custom"
+                        AutomationProperties.LocalizedLandmarkType="Your choices"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="1,0,0,0"
+                        Visibility="{x:Bind local:View.Hide(ViewModel.IsFinishStep), Mode=OneWay}">
+                        <StackPanel Padding="24" Spacing="16">
+                            <Viewbox MaxWidth="272" Visibility="{x:Bind local:MainPage.ShowShell(ViewModel.SelectedShell), Mode=OneWay}">
+                                <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Shell="{x:Bind local:MainPage.ShellId(ViewModel.SelectedShell), Mode=OneWay}" />
+                            </Viewbox>
                             <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Name" />
-                            <TextBlock
-                                AutomationProperties.AutomationId="SummaryName"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                Text="{x:Bind local:MainPage.NameOrPlaceholder(ViewModel.Name), Mode=OneWay}"
-                                TextTrimming="CharacterEllipsis" />
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource SubtitleTextBlockStyle}"
+                                Text="{x:Bind local:MainPage.NameOrPlaceholder(ViewModel.Name), Mode=OneWay}" />
+                            <StackPanel Visibility="{x:Bind local:MainPage.ShowShell(ViewModel.SelectedShell), Mode=OneWay}">
+                                <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="App shell" />
+                                <TextBlock Text="{x:Bind local:MainPage.ShellName(ViewModel.SelectedShell), Mode=OneWay}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="Platforms" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="PlatformsText"
+                                    Text="{x:Bind ViewModel.PlatformsText, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="Features" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="FeaturesText"
+                                    Text="{x:Bind ViewModel.FeaturesText, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="Command" />
+                                <controls:CommandBox IsReady="{x:Bind ViewModel.IsValid, Mode=OneWay}" Text="{x:Bind ViewModel.CommandLine, Mode=OneWay}" />
+                                <TextBlock
+                                    Style="{StaticResource SecondaryTextBlockStyle}"
+                                    Text="{x:Bind ViewModel.CommandHint, Mode=OneWay}"
+                                    Visibility="{x:Bind local:View.ShowText(ViewModel.CommandHint), Mode=OneWay}" />
+                            </StackPanel>
                         </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Selected" />
-                            <TextBlock AutomationProperties.AutomationId="SummaryCounts" Text="{x:Bind ViewModel.Summary, Mode=OneWay}" />
-                        </StackPanel>
-                        <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Command" />
-                        <ContentControl
-                            HorizontalContentAlignment="Stretch"
-                            Content="{x:Bind ViewModel}"
-                            ContentTemplate="{StaticResource CommandTemplate}" />
-                        <TextBlock
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="{x:Bind local:MainPage.VersionText(ViewModel.Version), Mode=OneWay}" />
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
-        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </NavigationView>
+
         <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="LayoutStates">
-                <VisualState x:Name="NarrowLayout" />
-                <VisualState x:Name="WideLayout">
+            <VisualStateGroup x:Name="WidthStates">
+                <VisualState x:Name="WithOverview">
                     <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="1000" />
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource OverviewWindowWidth}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="Sidebar.Visibility" Value="Visible" />
+                        <Setter Target="Navigation.PaneDisplayMode" Value="Left" />
+                        <Setter Target="Navigation.IsPaneVisible" Value="True" />
+                        <Setter Target="PhoneStepHeader.Visibility" Value="Collapsed" />
+                        <Setter Target="StepTitle.Visibility" Value="Visible" />
+                        <Setter Target="StepPanel.Padding" Value="32,24" />
+                        <Setter Target="Footer.Padding" Value="32,12" />
+                        <Setter Target="BackColumn.Width" Value="Auto" />
+                        <Setter Target="SummaryColumn.Width" Value="*" />
+                        <Setter Target="NextColumn.Width" Value="Auto" />
+                        <Setter Target="SummaryText.Visibility" Value="Collapsed" />
+                        <Setter Target="OverviewPane.Visibility" Value="Visible" />
                     </VisualState.Setters>
                 </VisualState>
+                <VisualState x:Name="Titles">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource TitlesWindowWidth}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Navigation.PaneDisplayMode" Value="Left" />
+                        <Setter Target="Navigation.IsPaneVisible" Value="True" />
+                        <Setter Target="PhoneStepHeader.Visibility" Value="Collapsed" />
+                        <Setter Target="StepTitle.Visibility" Value="Visible" />
+                        <Setter Target="StepPanel.Padding" Value="24" />
+                        <Setter Target="Footer.Padding" Value="24,12" />
+                        <Setter Target="BackColumn.Width" Value="Auto" />
+                        <Setter Target="SummaryColumn.Width" Value="*" />
+                        <Setter Target="NextColumn.Width" Value="Auto" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Icons">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource IconsWindowWidth}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Navigation.PaneDisplayMode" Value="LeftCompact" />
+                        <Setter Target="Navigation.IsPaneVisible" Value="True" />
+                        <Setter Target="PhoneStepHeader.Visibility" Value="Collapsed" />
+                        <Setter Target="StepTitle.Visibility" Value="Visible" />
+                        <Setter Target="StepPanel.Padding" Value="24" />
+                        <Setter Target="Footer.Padding" Value="24,12" />
+                        <Setter Target="BackColumn.Width" Value="Auto" />
+                        <Setter Target="SummaryColumn.Width" Value="*" />
+                        <Setter Target="NextColumn.Width" Value="Auto" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Phone" />
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="HeightStates">
+                <VisualState x:Name="Tall">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowHeight="{StaticResource TallWindowHeight}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Header.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Low" />
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
     </Grid>

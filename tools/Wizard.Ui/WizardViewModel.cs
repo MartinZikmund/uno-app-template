@@ -1,15 +1,20 @@
+using System.Collections.ObjectModel;
 using MZikmund.UnoApp.WizardUi.Models;
 
 namespace MZikmund.UnoApp.WizardUi;
 
-/// <summary>Wraps <see cref="WizardSelection"/> for the view: steps, rows, the live command and the create call.</summary>
+/// <summary>Wraps <see cref="WizardSelection"/> for the view: the steps and their rows, the live command and the create call.</summary>
 public sealed partial class WizardViewModel : ObservableObject
 {
+    /// <summary>Stands in for the name in commands and placeholders until there is one.</summary>
+    public const string ExampleName = "MyApp";
+
+    private const string _shellParameter = "shell";
+
     private readonly IWizardApi _api;
     private TemplateManifest? _manifest;
     private WizardSelection? _selection;
-    private List<FeatureItem> _allFeatures = [];
-    private Dictionary<string, List<FeatureItem>> _featuresByGroup = [];
+    private StartingPointItem? _ownMix;
 
     public WizardViewModel(IWizardApi api)
     {
@@ -18,19 +23,16 @@ public sealed partial class WizardViewModel : ObservableObject
         InitializeGit = true;
         OutputDirectory = "";
         Name = "";
-        CommandLine = "";
-        Summary = "";
-        Problems = [];
         NameProblem = "";
+        CommandLine = "";
         PlatformsText = "";
-        FeaturesOnText = "";
-        FeaturesOffText = "";
+        FeaturesText = "";
+        Summary = "";
+        Overview = [];
+        Problems = [];
         NextSteps = "";
-        CopyLabel = "Copy";
+        CommandHint = "";
     }
-
-    /// <summary>Set by the view; the view model never touches the clipboard itself.</summary>
-    public Action<string>? CopyToClipboard { get; set; }
 
     public WizardSelection Selection => _selection ?? throw new InvalidOperationException("The manifest isn't loaded yet.");
 
@@ -39,72 +41,86 @@ public sealed partial class WizardViewModel : ObservableObject
     /// <summary>A hosted preview: every choice works and the command is real, but nothing can create the app.</summary>
     public bool IsPreview { get; private set; }
 
-    public string ProjectIntro => IsPreview ? "Name your app." : "Name your app and decide where it goes.";
+    public bool CanCreateHere => !IsPreview;
 
-    public string ReviewIntro => IsPreview ? "Check your choices, then copy the command." : "Check your choices, then create the app.";
+    public string InstallCommand => "dotnet new install MZikmund.UnoApp.Templates";
+
+    public string WizardCommand => "dotnet tool install -g MZikmund.UnoApp.Cli\nmzuno-app wizard";
 
     public IReadOnlyList<StepItem> Steps { get; private set; } = [];
 
-    public IReadOnlyList<ParameterItem> Parameters { get; private set; } = [];
+    /// <summary>The last one is the user's own mix, once there is one.</summary>
+    public ObservableCollection<StartingPointItem> StartingPoints { get; } = [];
+
+    public IReadOnlyList<ShellItem> Shells { get; private set; } = [];
 
     public IReadOnlyList<PlatformItem> PlatformItems { get; private set; } = [];
 
-    public IReadOnlyList<FeatureItem> CurrentFeatures =>
-        SelectedStep?.Group is { } group && _featuresByGroup.TryGetValue(group.Id, out var items) ? items : [];
+    public IReadOnlyList<FeatureGroupItem> FeatureGroups { get; private set; } = [];
+
+    /// <summary>Every parameter that isn't the shell, which has a step of its own.</summary>
+    public IReadOnlyList<ParameterItem> Details { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLoaded))]
     public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLoaded))]
     public partial string? LoadError { get; set; }
 
     [ObservableProperty]
     public partial string Name { get; set; }
 
     [ObservableProperty]
+    public partial string NameProblem { get; set; }
+
+    [ObservableProperty]
     public partial string OutputDirectory { get; set; }
 
     [ObservableProperty]
-    public partial bool InitializeGit { get; set; }
+    public partial bool? InitializeGit { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAppStep), nameof(IsShellStep), nameof(IsPlatformsStep), nameof(IsFeaturesStep), nameof(IsDetailsStep), nameof(IsFinishStep))]
+    [NotifyPropertyChangedFor(nameof(StepNumber), nameof(StepPosition), nameof(CanGoNext))]
+    [NotifyCanExecuteChangedFor(nameof(BackCommand), nameof(NextCommand))]
     public partial StepItem? SelectedStep { get; set; }
+
+    [ObservableProperty]
+    public partial ShellItem? SelectedShell { get; set; }
 
     [ObservableProperty]
     public partial string CommandLine { get; set; }
 
+    /// <summary>Why the command can't be used yet, or empty.</summary>
     [ObservableProperty]
-    public partial string Summary { get; set; }
-
-    [ObservableProperty]
-    public partial int PlatformCount { get; set; }
-
-    [ObservableProperty]
-    public partial int FeatureCount { get; set; }
-
-    [ObservableProperty]
-    public partial IReadOnlyList<string> Problems { get; set; }
-
-    [ObservableProperty]
-    public partial string NameProblem { get; set; }
+    public partial string CommandHint { get; set; }
 
     [ObservableProperty]
     public partial string PlatformsText { get; set; }
 
     [ObservableProperty]
-    public partial string FeaturesOnText { get; set; }
+    public partial string FeaturesText { get; set; }
+
+    /// <summary>All choices in one line, for windows without room for the overview next to the steps.</summary>
+    [ObservableProperty]
+    public partial string Summary { get; set; }
 
     [ObservableProperty]
-    public partial string FeaturesOffText { get; set; }
+    public partial IReadOnlyList<OverviewItem> Overview { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsValid))]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    public partial IReadOnlyList<OverviewItem> Problems { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
     public partial bool IsCreated { get; set; }
-
-    [ObservableProperty]
-    public partial string? CreatedMessage { get; set; }
 
     [ObservableProperty]
     public partial string NextSteps { get; set; }
@@ -112,26 +128,30 @@ public sealed partial class WizardViewModel : ObservableObject
     [ObservableProperty]
     public partial string? CreateError { get; set; }
 
-    [ObservableProperty]
-    public partial string CopyLabel { get; set; }
-
     public bool IsLoaded => !IsLoading && LoadError is null;
 
-    public bool IsProjectStep => SelectedStep?.Kind == StepKind.Project;
+    public bool IsAppStep => SelectedStep?.Kind == StepKind.App;
+
+    public bool IsShellStep => SelectedStep?.Kind == StepKind.Shell;
 
     public bool IsPlatformsStep => SelectedStep?.Kind == StepKind.Platforms;
 
-    public bool IsGroupStep => SelectedStep?.Kind == StepKind.Group;
+    public bool IsFeaturesStep => SelectedStep?.Kind == StepKind.Features;
 
-    public bool IsReviewStep => SelectedStep?.Kind == StepKind.Review;
+    public bool IsDetailsStep => SelectedStep?.Kind == StepKind.Details;
+
+    public bool IsFinishStep => SelectedStep?.Kind == StepKind.Finish;
 
     public bool IsValid => Problems.Count == 0;
 
-    public bool CanGoBack => IndexOfSelected > 0;
+    public bool CanGoBack => StepNumber > 1;
 
-    public bool CanGoNext => IndexOfSelected >= 0 && IndexOfSelected < Steps.Count - 1;
+    public bool CanGoNext => StepNumber > 0 && StepNumber < Steps.Count;
 
-    private int IndexOfSelected => SelectedStep is null ? -1 : IndexOf(SelectedStep);
+    /// <summary>Counted from 1, as people read it.</summary>
+    public int StepNumber => SelectedStep is null ? 0 : Steps.TakeWhile(step => step != SelectedStep).Count() + 1;
+
+    public string StepPosition => $"Step {StepNumber} of {Steps.Count}";
 
     public async Task LoadAsync()
     {
@@ -150,98 +170,88 @@ public sealed partial class WizardViewModel : ObservableObject
         finally
         {
             IsLoading = false;
-            OnPropertyChanged(nameof(IsLoaded));
         }
     }
 
     public void Initialize(TemplateManifest manifest, WizardInfo info)
     {
+        WizardSelection selection = new(manifest);
+
+        // Nothing refreshes until everything is in place.
+        _selection = null;
         _manifest = manifest;
-        _selection = new WizardSelection(manifest);
+        _ownMix = null;
         Version = info.Version;
-        OutputDirectory = info.OutputRoot;
         IsPreview = !info.CanCreate;
-        OnPropertyChanged(nameof(IsPreview));
-        OnPropertyChanged(nameof(ProjectIntro));
-        OnPropertyChanged(nameof(ReviewIntro));
+        OutputDirectory = info.OutputRoot;
 
-        PlatformItems = [.. manifest.Platforms.Select(platform => new PlatformItem(platform, _selection, Refresh))];
-        Parameters = [.. manifest.Parameters.Select(parameter => new ParameterItem(parameter, _selection, Refresh, ProblemFor))];
-
-        _featuresByGroup = manifest.Groups.ToDictionary(
-            group => group.Id,
-            group => group.Features.Select(feature => new FeatureItem(feature, this)).ToList());
-        _allFeatures = [.. _featuresByGroup.Values.SelectMany(items => items)];
-
-        List<StepItem> steps =
-        [
-            new("project", "Project", "", StepKind.Project),
-            new("platforms", "Platforms", "", StepKind.Platforms),
-            .. manifest.Groups.Select(group => new StepItem(group.Id, group.Title, group.Icon, StepKind.Group, group)),
-            new("review", "Review", "", StepKind.Review),
-        ];
-        Steps = steps;
-        SelectedStep = steps[0];
-        Refresh();
-        OnPropertyChanged(nameof(Steps));
-        OnPropertyChanged(nameof(Parameters));
-        OnPropertyChanged(nameof(PlatformItems));
-    }
-
-    /// <returns><see langword="false"/> when something else needs the feature and it stayed on.</returns>
-    public bool TrySetFeature(string feature, bool enabled)
-    {
-        var accepted = Selection.SetFeature(feature, enabled);
-        Refresh();
-        return accepted;
-    }
-
-    public string NeededByNote(string feature)
-    {
-        if (_selection is null || _manifest is null)
+        var featureCount = manifest.Features.Count();
+        StartingPoints.Clear();
+        foreach (var point in manifest.StartingPoints)
         {
-            return "";
+            StartingPoints.Add(new StartingPointItem(point, featureCount, ApplyStartingPoint));
         }
 
-        var names = _selection.RequiredBy(feature)
-            .Select(id => _manifest.FindFeature(id)?.DisplayName ?? id)
-            .ToList();
-        return names.Count == 0 ? "" : $"Needed by {string.Join(", ", names)}";
+        var shell = manifest.Parameters.FirstOrDefault(parameter => parameter is { Id: _shellParameter, Choices: not null });
+        Shells = [.. (shell?.Choices ?? []).Select(choice => new ShellItem(choice, choice.Id == shell!.DefaultValue, ChooseShell))];
+        PlatformItems = [.. manifest.Platforms.Select(platform => new PlatformItem(platform, selection, Refresh))];
+        FeatureGroups =
+        [
+            .. manifest.Groups.Select(group => new FeatureGroupItem(
+                group,
+                [.. group.Features.Select(feature => new FeatureItem(feature, selection, NeededByNote, Refresh))],
+                SetGroup)),
+        ];
+        Details =
+        [
+            .. manifest.Parameters
+                .Where(parameter => parameter != shell)
+                .Select(parameter => new ParameterItem(parameter, selection, Refresh, ProblemFor, id => selection.DefaultFor(id, ExampleName))),
+        ];
+
+        List<StepItem> steps = [new(StepKind.App, "Your app", "\uE70F")];
+        if (Shells.Count > 0)
+        {
+            steps.Add(new(StepKind.Shell, "App shell", "\uE8A1"));
+        }
+
+        steps.Add(new(StepKind.Platforms, "Platforms", "\uE977"));
+        steps.Add(new(StepKind.Features, "Features", "\uE71D"));
+        if (Details.Count > 0)
+        {
+            steps.Add(new(StepKind.Details, "Details", "\uE946"));
+        }
+
+        steps.Add(new(StepKind.Finish, "Finish", "\uE73E"));
+        Steps = steps;
+        _selection = selection;
+        Refresh();
+        foreach (var property in (string[])[nameof(Version), nameof(IsPreview), nameof(CanCreateHere), nameof(Steps), nameof(StepPosition),
+            nameof(CanGoNext), nameof(Shells), nameof(PlatformItems), nameof(FeatureGroups), nameof(Details)])
+        {
+            OnPropertyChanged(property);
+        }
+
+        SelectedStep = steps[0];
     }
 
     partial void OnNameChanged(string value) => Refresh();
 
     partial void OnOutputDirectoryChanged(string value) => Refresh();
 
-    partial void OnSelectedStepChanged(StepItem? value)
+    partial void OnSelectedStepChanged(StepItem? oldValue, StepItem? newValue)
     {
-        OnPropertyChanged(nameof(IsProjectStep));
-        OnPropertyChanged(nameof(IsPlatformsStep));
-        OnPropertyChanged(nameof(IsGroupStep));
-        OnPropertyChanged(nameof(IsReviewStep));
-        OnPropertyChanged(nameof(CurrentFeatures));
-        OnPropertyChanged(nameof(CanGoBack));
-        OnPropertyChanged(nameof(CanGoNext));
-        BackCommand.NotifyCanExecuteChanged();
-        NextCommand.NotifyCanExecuteChanged();
+        if (oldValue is not null)
+        {
+            oldValue.NeedsAttention = HasProblem(oldValue);
+        }
     }
-
-    partial void OnIsBusyChanged(bool value) => CreateCommand.NotifyCanExecuteChanged();
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]
-    private void Back() => SelectedStep = Steps[IndexOfSelected - 1];
+    private void Back() => SelectedStep = Steps[StepNumber - 2];
 
     [RelayCommand(CanExecute = nameof(CanGoNext))]
-    private void Next() => SelectedStep = Steps[IndexOfSelected + 1];
-
-    [RelayCommand]
-    private async Task CopyAsync()
-    {
-        CopyToClipboard?.Invoke(CommandLine);
-        CopyLabel = "Copied";
-        await Task.Delay(1500);
-        CopyLabel = "Copy";
-    }
+    private void Next() => SelectedStep = Steps[StepNumber];
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
     private async Task CreateAsync()
@@ -249,27 +259,25 @@ public sealed partial class WizardViewModel : ObservableObject
         var selection = Selection;
         IsBusy = true;
         IsCreated = false;
-        CreatedMessage = null;
         CreateError = null;
         try
         {
             Dictionary<string, string> parameters = [];
-            foreach (var parameter in Parameters)
+            foreach (var parameter in _manifest!.Parameters)
             {
-                if (parameter.Value.Length > 0)
+                if (selection.GetParameter(parameter.Id) is { Length: > 0 } value)
                 {
-                    parameters[parameter.Id] = parameter.Value;
+                    parameters[parameter.Id] = value;
                 }
             }
 
-            CreateRequest request = new(Name, OutputDirectory, [.. selection.Platforms], [.. selection.Features], parameters, InitializeGit);
+            CreateRequest request = new(selection.Name, OutputDirectory, [.. selection.Platforms], [.. selection.Features], parameters, InitializeGit == true);
             var response = await _api.CreateAsync(request);
             if (response.Success)
             {
                 var path = response.Path ?? "";
                 var separator = path.Contains('\\') ? '\\' : '/';
-                CreatedMessage = path;
-                NextSteps = $"Created in {path}\n\ncd \"{path}\"\ndotnet build \"{path}{separator}src{separator}{Name}{separator}{Name}.csproj\" -f <target framework>";
+                NextSteps = $"cd \"{path}\"\ndotnet build \"{path}{separator}src{separator}{request.Name}{separator}{request.Name}.csproj\" -f <target framework>";
                 IsCreated = true;
             }
             else
@@ -289,41 +297,52 @@ public sealed partial class WizardViewModel : ObservableObject
 
     private bool CanCreate() => !IsPreview && IsValid && !IsBusy;
 
-    private int IndexOf(StepItem step)
+    private void ApplyStartingPoint(CardItem item)
     {
-        for (var i = 0; i < Steps.Count; i++)
-        {
-            if (Steps[i] == step)
-            {
-                return i;
-            }
-        }
-
-        return -1;
+        Selection.Apply(((StartingPointItem)item).Point);
+        Refresh();
     }
 
-    // Maps Validate()'s messages to the field they're about, so they can sit under it.
-    private string ProblemFor(string field)
+    private void ChooseShell(CardItem item)
     {
-        if (_selection is null)
-        {
-            return "";
-        }
+        Selection.SetParameter(_shellParameter, ((ShellItem)item).Id);
+        Refresh();
+    }
 
-        if (_selection.GetParameter(field).Length == 0)
-        {
-            return "";
-        }
+    // What another group needs stays on, and its note says why.
+    private void SetGroup(FeatureGroupItem group, bool on)
+    {
+        var ids = group.Features.Select(feature => feature.Id);
+        Selection.SetFeatures(on ? [.. Selection.Features.Union(ids)] : [.. Selection.Features.Except(ids)]);
+        Refresh();
+    }
 
-        var prefix = field switch
+    private string NeededByNote(string feature)
+    {
+        var names = Selection.RequiredBy(feature)
+            .Select(id => _manifest!.FindFeature(id)?.DisplayName ?? id)
+            .ToList();
+        return names.Count == 0 ? "" : $"Needed by {string.Join(", ", names)}";
+    }
+
+    private string ProblemFor(string field) =>
+        Selection.FindProblems().FirstOrDefault(problem => problem.Field == field)?.Message ?? "";
+
+    private bool HasProblem(StepItem step) => Selection.FindProblems().Any(problem => StepFor(problem.Field) == step);
+
+    private StepItem StepFor(string field)
+    {
+        var kind = field switch
         {
-            "appId" => "The application id",
-            "title" => "The display name",
-            "githubRepo" => "The GitHub repository",
-            _ => null,
+            WizardSelection.NameField => StepKind.App,
+            WizardSelection.PlatformsField => StepKind.Platforms,
+            _shellParameter => StepKind.Shell,
+            _ => StepKind.Details,
         };
-        return _selection.Validate().FirstOrDefault(p => prefix is not null && p.StartsWith(prefix, StringComparison.Ordinal)) ?? "";
+        return Steps.FirstOrDefault(step => step.Kind == kind) ?? Steps[0];
     }
+
+    private void Open(StepItem step) => SelectedStep = step;
 
     private void Refresh()
     {
@@ -333,41 +352,129 @@ public sealed partial class WizardViewModel : ObservableObject
         }
 
         _selection.Name = Name.Trim();
-        _selection.OutputDirectory = Name.Trim().Length == 0 || OutputDirectory.Length == 0
+        _selection.OutputDirectory = _selection.Name.Length == 0 || OutputDirectory.Length == 0
             ? ""
-            : Combine(OutputDirectory, Name.Trim());
+            : Combine(OutputDirectory, _selection.Name);
 
-        foreach (var item in _allFeatures)
+        foreach (var item in PlatformItems)
         {
             item.Refresh();
         }
 
-        foreach (var item in Parameters)
+        foreach (var group in FeatureGroups)
+        {
+            foreach (var item in group.Features)
+            {
+                item.Refresh();
+            }
+
+            group.Refresh();
+        }
+
+        foreach (var item in Details)
         {
             item.Refresh();
         }
 
-        Problems = _selection.Validate();
-        NameProblem = Name.Length == 0
-            ? ""
-            : _selection.Validate().FirstOrDefault(p => p.StartsWith("The project name", StringComparison.Ordinal) || p.StartsWith("Pick a name", StringComparison.Ordinal)) ?? "";
-        CommandLine = _selection.ToCommandLine();
-        PlatformCount = _selection.Platforms.Count;
-        FeatureCount = _selection.Features.Count;
-        Summary = $"{PlatformCount} {(PlatformCount == 1 ? "platform" : "platforms")}, {FeatureCount} {(FeatureCount == 1 ? "feature" : "features")}";
+        RefreshStartingPoints();
+        RefreshShell();
 
-        PlatformsText = ListOrNone(_manifest.Platforms.Where(p => _selection.IsPlatformEnabled(p.Id)).Select(p => p.DisplayName));
-        FeaturesOnText = ListOrNone(_manifest.Features.Where(f => _selection.IsEnabled(f.Id)).Select(f => f.DisplayName));
-        FeaturesOffText = ListOrNone(_manifest.Features.Where(f => !_selection.IsEnabled(f.Id)).Select(f => f.DisplayName));
+        // An empty name isn't a mistake while somebody is still on the first step.
+        NameProblem = Name.Length == 0 ? "" : ProblemFor(WizardSelection.NameField);
+        CommandLine = _selection.ToCommandLine(ExampleName);
 
-        OnPropertyChanged(nameof(IsValid));
-        CreateCommand.NotifyCanExecuteChanged();
+        var features = _manifest.Features.ToList();
+        var left = features.Where(feature => !_selection.IsEnabled(feature.Id)).Select(feature => feature.DisplayName).ToList();
+        PlatformsText = _selection.Platforms.Count == 0
+            ? "None yet"
+            : string.Join(", ", _manifest.Platforms.Where(p => _selection.IsPlatformEnabled(p.Id)).Select(p => p.DisplayName));
+        FeaturesText = left.Count == 0 ? $"All {features.Count}" : $"{features.Count - left.Count} of {features.Count}";
+        Summary = string.Join(
+            "  \u00B7  ",
+            new[]
+            {
+                _selection.Name.Length > 0 ? _selection.Name : null,
+                SelectedShell?.Name,
+                StartingPointItem.Counted(_selection.Platforms.Count, "platform"),
+                StartingPointItem.Counted(_selection.Features.Count, "feature"),
+            }.OfType<string>());
+
+        Overview = [.. BuildOverview(left)];
+        Problems = [.. _selection.FindProblems().Select(problem => new OverviewItem("", problem.Message, StepFor(problem.Field), Open))];
+        CommandHint = Problems.Count == 0 ? ""
+            : _selection.Name.Length == 0 ? $"{ExampleName} is only an example. Name your app to get your own command."
+            : Problems[0].Text;
+        foreach (var step in Steps)
+        {
+            step.NeedsAttention = step.NeedsAttention && HasProblem(step);
+        }
     }
 
-    private static string ListOrNone(IEnumerable<string> names)
+    private IEnumerable<OverviewItem> BuildOverview(List<string> leftOut)
     {
-        var list = names.ToList();
-        return list.Count == 0 ? "None" : string.Join(", ", list);
+        foreach (var step in Steps)
+        {
+            switch (step.Kind)
+            {
+                case StepKind.App:
+                    yield return new("Name", Selection.Name.Length > 0 ? Selection.Name : "Not set yet", step, Open);
+                    break;
+                case StepKind.Shell:
+                    yield return new(step.Title, SelectedShell?.Name ?? "", step, Open);
+                    break;
+                case StepKind.Platforms:
+                    yield return new(step.Title, PlatformsText, step, Open);
+                    break;
+                case StepKind.Features:
+                    yield return new(step.Title, leftOut.Count == 0 ? FeaturesText : $"{FeaturesText}. Without {string.Join(", ", leftOut)}.", step, Open);
+                    break;
+                case StepKind.Details:
+                    yield return new(step.Title, string.Join("\n", Details.Select(item => $"{item.Title}: {item.Result}")), step, Open);
+                    break;
+            }
+        }
+    }
+
+    // Whatever somebody ticks themselves becomes a card of its own. It stays when they try a ready-made one, so
+    // choosing it again brings everything back.
+    private void RefreshStartingPoints()
+    {
+        var match = StartingPoints.FirstOrDefault(item => item != _ownMix && Selection.Matches(item.Point));
+        if (match is null && StartingPoints.Count > 0)
+        {
+            ManifestStartingPoint mix = new(
+                StartingPointItem.OwnMixId,
+                "Your own mix",
+                "What you ticked yourself. It stays here if you try another one.",
+                [.. Selection.Platforms],
+                [.. Selection.Features]);
+            if (_ownMix is null)
+            {
+                _ownMix = new StartingPointItem(mix, _manifest!.Features.Count(), ApplyStartingPoint);
+                StartingPoints.Add(_ownMix);
+            }
+            else
+            {
+                _ownMix.Update(mix);
+            }
+
+            match = _ownMix;
+        }
+
+        foreach (var item in StartingPoints)
+        {
+            item.Select(item == match);
+        }
+    }
+
+    private void RefreshShell()
+    {
+        var chosen = Selection.GetParameter(_shellParameter);
+        SelectedShell = Shells.FirstOrDefault(item => item.Id == chosen) ?? Shells.FirstOrDefault(item => item.IsDefault) ?? Shells.FirstOrDefault();
+        foreach (var item in Shells)
+        {
+            item.Select(item == SelectedShell);
+        }
     }
 
     // Plain string work: the browser build has no use for the host's path rules.

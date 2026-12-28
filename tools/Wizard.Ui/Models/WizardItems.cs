@@ -1,109 +1,227 @@
-using System.ComponentModel;
-
 namespace MZikmund.UnoApp.WizardUi.Models;
 
 public enum StepKind
 {
-    Project,
+    App,
+    Shell,
     Platforms,
-    Group,
-    Review,
+    Features,
+    Details,
+    Finish,
 }
 
-public sealed record StepItem(string Id, string Title, string Glyph, StepKind Kind, ManifestGroup? Group = null)
+public sealed partial class StepItem(StepKind kind, string title, string glyph) : ObservableObject
 {
-    public string AutomationId => $"Step_{Id}";
+    public StepKind Kind => kind;
+
+    public string Title => title;
+
+    public string Glyph => glyph;
+
+    public string AutomationId => $"Step_{kind}";
+
+    public string AutomationName => NeedsAttention ? $"{title}, needs a fix" : title;
+
+    public double AttentionOpacity => NeedsAttention ? 1 : 0;
+
+    /// <summary>Something here still has to be fixed. Only set once the step was left, not while it's being filled in.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutomationName), nameof(AttentionOpacity))]
+    public partial bool NeedsAttention { get; set; }
 }
 
-/// <summary>A platform row. The switch reads and writes the shared <see cref="WizardSelection"/>.</summary>
-public sealed class PlatformItem(ManifestChoice choice, WizardSelection selection, Action changed)
+/// <summary>One of several cards of which exactly one is chosen.</summary>
+public abstract class CardItem(Action<CardItem> choose) : ObservableObject
 {
-    public string DisplayName => choice.DisplayName;
+    private bool _isSelected;
 
-    public string Description => choice.Description;
+    public abstract string Title { get; }
 
-    public string AutomationId => $"Platform_{choice.Id}";
+    public abstract string Description { get; }
 
-    public bool IsOn
+    public abstract string AutomationId { get; }
+
+    public abstract string AutomationName { get; }
+
+    // What a radio button binds to: it only ever asks to be chosen, its neighbours follow from that.
+    public bool? IsSelected
     {
-        get => selection.IsPlatformEnabled(choice.Id);
+        get => _isSelected;
         set
         {
-            selection.SetPlatform(choice.Id, value);
-            changed();
+            if (value == true && !_isSelected)
+            {
+                choose(this);
+            }
+        }
+    }
+
+    public void Select(bool isSelected)
+    {
+        if (isSelected != _isSelected)
+        {
+            _isSelected = isSelected;
+            OnPropertyChanged(nameof(IsSelected));
         }
     }
 }
 
-/// <summary>A feature row. Turning one off that another needs is refused, and the switch snaps back with a note.</summary>
-public sealed class FeatureItem : INotifyPropertyChanged
+/// <summary>A ready-made set of platforms and features, or the user's own once it's none of the ready-made ones.</summary>
+public sealed class StartingPointItem(ManifestStartingPoint point, int featureCount, Action<CardItem> choose) : CardItem(choose)
 {
-    private readonly ManifestFeature _feature;
-    private readonly WizardViewModel _owner;
-    private readonly SynchronizationContext? _context = SynchronizationContext.Current;
+    public const string OwnMixId = "own";
 
-    public FeatureItem(ManifestFeature feature, WizardViewModel owner)
+    public ManifestStartingPoint Point { get; private set; } = point;
+
+    public override string Title => Point.Title;
+
+    public override string Description => Point.Description;
+
+    public string Counts => $"{Counted(Point.Platforms.Count, "platform")}, {Point.Features.Count} of {Counted(featureCount, "feature")}";
+
+    public override string AutomationId => $"StartingPoint_{Point.Id}";
+
+    public override string AutomationName => $"{Title}, {Counts}";
+
+    public void Update(ManifestStartingPoint point)
     {
-        _feature = feature;
-        _owner = owner;
+        Point = point;
+        OnPropertyChanged(nameof(Counts));
+        OnPropertyChanged(nameof(AutomationName));
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
+    internal static string Counted(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
+}
 
-    public string DisplayName => _feature.DisplayName;
+/// <summary>A shell to choose. Its id picks the drawing.</summary>
+public sealed class ShellItem(ManifestChoice choice, bool isDefault, Action<CardItem> choose) : CardItem(choose)
+{
+    public string Id => choice.Id;
 
-    public string Description => _feature.Description;
+    public override string Title => isDefault ? $"{choice.DisplayName} (default)" : choice.DisplayName;
 
-    public string AutomationId => $"Feature_{_feature.Id}";
+    public override string Description => choice.Description;
 
-    public string Note => _owner.NeededByNote(_feature.Id);
+    public string Name => choice.DisplayName;
 
-    public bool HasNote => Note.Length > 0;
+    public bool IsDefault => isDefault;
 
-    public bool IsOn
+    public override string AutomationId => $"Shell_{choice.Id}";
+
+    public override string AutomationName => Title;
+}
+
+/// <summary>A check box for something the app can have. It writes to the shared <see cref="WizardSelection"/>.</summary>
+public abstract class OptionItem(string id, string title, string description, Action changed) : ObservableObject
+{
+    public string Id => id;
+
+    public string Title => title;
+
+    public string Description => description;
+
+    public abstract string AutomationId { get; }
+
+    /// <summary>Why it can't be switched off right now, or empty.</summary>
+    public virtual string Note => "";
+
+    public bool CanChange => Note.Length == 0;
+
+    public string HelpText => Note.Length == 0 ? description : $"{description} {Note}.";
+
+    // Nullable, because that's what a check box binds to.
+    public bool? IsOn
     {
-        get => _owner.Selection.IsEnabled(_feature.Id);
+        get => Read();
         set
         {
-            if (_owner.TrySetFeature(_feature.Id, value))
+            if (value is { } on && on != Read())
             {
-                return;
-            }
-
-            // Raised after the switch has finished flipping, otherwise the binding ignores it as an echo.
-            if (_context is null)
-            {
-                Refresh();
-            }
-            else
-            {
-                _context.Post(_ => Refresh(), null);
+                Write(on);
+                changed();
             }
         }
     }
 
     public void Refresh()
     {
-        foreach (var name in new[] { nameof(IsOn), nameof(Note), nameof(HasNote) })
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-        }
+        OnPropertyChanged(nameof(IsOn));
+        OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(CanChange));
+        OnPropertyChanged(nameof(HelpText));
     }
+
+    protected abstract bool Read();
+
+    protected abstract void Write(bool on);
 }
 
-/// <summary>A parameter row: text, such as the application id, or one of a few choices, such as the app shell.</summary>
-public sealed class ParameterItem(ManifestParameter parameter, WizardSelection selection, Action changed, Func<string, string> problem)
-    : INotifyPropertyChanged
+public sealed class PlatformItem(ManifestChoice choice, WizardSelection selection, Action changed)
+    : OptionItem(choice.Id, choice.DisplayName, choice.Description, changed)
 {
-    public event PropertyChangedEventHandler? PropertyChanged;
+    public override string AutomationId => $"Platform_{Id}";
 
+    protected override bool Read() => selection.IsPlatformEnabled(Id);
+
+    protected override void Write(bool on) => selection.SetPlatform(Id, on);
+}
+
+public sealed class FeatureItem(ManifestFeature feature, WizardSelection selection, Func<string, string> neededBy, Action changed)
+    : OptionItem(feature.Id, feature.DisplayName, feature.Description, changed)
+{
+    public override string AutomationId => $"Feature_{Id}";
+
+    public override string Note => neededBy(Id);
+
+    protected override bool Read() => selection.IsEnabled(Id);
+
+    protected override void Write(bool on) => selection.SetFeature(Id, on);
+}
+
+/// <summary>A group of features with one check box for all of them.</summary>
+public sealed partial class FeatureGroupItem(ManifestGroup group, IReadOnlyList<FeatureItem> features, Action<FeatureGroupItem, bool> setAll) : ObservableObject
+{
+    public string Title => group.Title;
+
+    public string Description => group.Description;
+
+    public IReadOnlyList<FeatureItem> Features => features;
+
+    public string AutomationId => $"FeatureGroup_{group.Id}";
+
+    public string AutomationName => $"All of {group.Title}, {Counts}";
+
+    public string Counts => $"{OnCount} of {features.Count}";
+
+    /// <summary><see langword="null"/> while only some of them are on.</summary>
+    public bool? IsAllOn => OnCount == features.Count ? true : OnCount == 0 ? false : null;
+
+    private int OnCount => features.Count(feature => feature.IsOn == true);
+
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(IsAllOn));
+        OnPropertyChanged(nameof(Counts));
+        OnPropertyChanged(nameof(AutomationName));
+    }
+
+    // From "some" it goes to all of them, and from there to none.
+    [RelayCommand]
+    private void ToggleAll() => setAll(this, IsAllOn != true);
+}
+
+/// <summary>Everything the template asks for that isn't a platform, a feature or the shell: a text or one of a few choices.</summary>
+public sealed class ParameterItem(ManifestParameter parameter, WizardSelection selection, Action changed, Func<string, string> problemFor, Func<string, string> defaultFor)
+    : ObservableObject
+{
     public string Id => parameter.Id;
 
-    public string DisplayName => parameter.DisplayName;
+    public string Title => parameter.DisplayName;
 
     public string Description => parameter.Description;
 
-    public string Placeholder => parameter.DefaultValue;
+    /// <summary>What the app gets when the field stays empty.</summary>
+    public string Placeholder => defaultFor(parameter.Id);
 
     public string AutomationId => $"Parameter_{parameter.Id}";
 
@@ -113,36 +231,53 @@ public sealed class ParameterItem(ManifestParameter parameter, WizardSelection s
 
     public ManifestChoice? SelectedChoice
     {
-        get => Choices.FirstOrDefault(choice => choice.Id == Value) ?? Choices.FirstOrDefault();
+        get => Choices.FirstOrDefault(choice => choice.Id == Value) ?? Choices.FirstOrDefault(choice => choice.Id == parameter.DefaultValue);
         set
         {
             if (value is not null)
             {
                 Value = value.Id;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ChoiceDescription)));
             }
         }
     }
 
-    public string ChoiceDescription => SelectedChoice?.Description ?? "";
-
-    public string Problem => problem(parameter.Id);
-
-    public bool HasProblem => Problem.Length > 0;
+    public string Problem => problemFor(parameter.Id);
 
     public string Value
     {
         get => selection.GetParameter(parameter.Id);
         set
         {
-            selection.SetParameter(parameter.Id, value);
-            changed();
+            if (value != Value)
+            {
+                selection.SetParameter(parameter.Id, value);
+                changed();
+            }
         }
     }
 
+    /// <summary>What the app ends up with, for the overview.</summary>
+    public string Result => HasChoices ? SelectedChoice?.DisplayName ?? "" : Value.Length > 0 ? Value : Placeholder;
+
     public void Refresh()
     {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Problem)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasProblem)));
+        OnPropertyChanged(nameof(Problem));
+        OnPropertyChanged(nameof(Placeholder));
     }
+}
+
+/// <summary>A line on the last step: what was chosen, or what's wrong, and the step that changes it.</summary>
+public sealed class OverviewItem(string title, string text, StepItem step, Action<StepItem> open)
+{
+    public string Title => title;
+
+    public string Text => text;
+
+    public string AutomationId => $"Change_{step.Kind}";
+
+    public string ChangeName => $"Change {title.ToLowerInvariant()}";
+
+    public string FixName => $"Fix it under {step.Title}";
+
+    public IRelayCommand OpenCommand { get; } = new RelayCommand(() => open(step));
 }
