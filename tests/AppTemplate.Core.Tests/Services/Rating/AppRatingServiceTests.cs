@@ -13,7 +13,7 @@ public class AppRatingServiceTests
     private readonly IAppPreferences _preferences = Mock.Of<IAppPreferences>(p => p.LaunchCount == 5 && p.OfferUserRating);
     private readonly AppRatingService _service;
 
-    public AppRatingServiceTests() => _service = new(_preferences, _store, NullLogger<AppRatingService>.Instance);
+    public AppRatingServiceTests() => _service = CreateService();
 
     [TestMethod]
     [DataRow(4, 0)]
@@ -64,11 +64,52 @@ public class AppRatingServiceTests
     }
 
     [TestMethod]
-    public async Task TryPromptForRatingAsync_StoreThrows_DoesNotThrowOrAskAgain()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task TryPromptForRatingAsync_StoreFails_AsksAgainOnlyInTheNextRun(bool throws)
     {
-        _store.PromptResult = Task.FromException<bool>(new InvalidOperationException());
+        var worked = _store.PromptResult;
+        _store.PromptResult = throws
+            ? Task.FromException<bool>(new InvalidOperationException())
+            : Task.FromResult(false);
 
         await _service.Invoking(s => s.TryPromptForRatingAsync()).Should().NotThrowAsync();
+        await _service.TryPromptForRatingAsync();
+
+        _store.Prompts.Should().Be(1);
+        _preferences.OfferUserRating.Should().BeTrue();
+
+        _store.PromptResult = worked;
+        await CreateService().TryPromptForRatingAsync();
+
+        _store.Prompts.Should().Be(2);
+        _preferences.OfferUserRating.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task TryPromptForRatingAsync_WhilePromptIsOpen_HasSavedThatItAsked()
+    {
+        TaskCompletionSource<bool> open = new();
+        _store.PromptResult = open.Task;
+
+        var prompt = _service.TryPromptForRatingAsync();
+
+        _preferences.OfferUserRating.Should().BeFalse("a crash or a second window must not ask twice");
+        open.SetResult(true);
+        await prompt;
+    }
+
+    [TestMethod]
+    public async Task TryPromptForRatingAsync_FailsAfterTheUserOpenedTheReviewPage_DoesNotAskAgain()
+    {
+        TaskCompletionSource<bool> open = new();
+        _store.PromptResult = open.Task;
+        _store.ReviewPage = new("https://example.com/review");
+
+        var prompt = _service.TryPromptForRatingAsync();
+        await _service.OpenReviewPageAsync();
+        open.SetResult(false);
+        await prompt;
 
         _preferences.OfferUserRating.Should().BeFalse();
     }
@@ -116,6 +157,8 @@ public class AppRatingServiceTests
         _service.HasReviewPage.Should().BeFalse();
         _store.OpenedPages.Should().BeEmpty();
     }
+
+    private AppRatingService CreateService() => new(_preferences, _store, NullLogger<AppRatingService>.Instance);
 
     private sealed class FakeStoreReview : IStoreReview
     {
