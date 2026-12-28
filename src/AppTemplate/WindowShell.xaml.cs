@@ -5,6 +5,7 @@ using AppTemplate.Infrastructure;
 using AppTemplate.Services.Navigation;
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Windows.Foundation.Metadata;
 
@@ -34,7 +35,10 @@ public sealed partial class WindowShell : Page, IWindowShell
         themeManager.SetTheme(settings.Theme);
 
         _associatedWindow = associatedWindow;
+#if WINDOWS || __DESKTOP__
+        // Elsewhere the same window and shell can come back after Closed, for example with a new Android activity.
         _associatedWindow.Closed += OnWindowClosed;
+#endif
         CustomizeWindow();
 
         ViewModel = ServiceProvider.GetRequiredService<WindowShellViewModel>();
@@ -109,11 +113,20 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
+        // Another handler keeps the window open.
+        if (args.Handled)
+        {
+            return;
+        }
+
         _isWindowClosed = true;
         _associatedWindow.Closed -= OnWindowClosed;
         InnerFrame.Navigated -= InnerFrame_Navigated;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.ShowPage(null);
+
+        // The pages unload after the shell and may still use their services. Low priority waits for all of them.
+        Unloaded += (_, _) => DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, _windowScope.Dispose);
     }
 
     // The Android theme asks for dark status bar icons, which vanish against the dark theme.
