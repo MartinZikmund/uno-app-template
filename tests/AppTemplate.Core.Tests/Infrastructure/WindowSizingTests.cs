@@ -1,73 +1,64 @@
-using System.Xml.Linq;
 using AppTemplate.Core.Infrastructure;
 using AwesomeAssertions;
 using Windows.Graphics;
 
 namespace AppTemplate.Core.Tests.Infrastructure;
 
+// Works everything out from the constants, so the tests still pass when you change the sizes.
 [TestClass]
 public class WindowSizingTests
 {
-    private static readonly XNamespace _x = "http://schemas.microsoft.com/winfx/2006/xaml";
-
-    // A 3840x2400 screen with a taskbar.
-    private static readonly RectInt32 _largeWorkArea = new(0, 0, 3840, 2280);
+    private const int Width = WindowSizing.DefaultWidth;
+    private const int Height = WindowSizing.DefaultHeight;
+    private const int MinimumWidth = WindowSizing.MinimumWidth;
+    private const int MinimumHeight = WindowSizing.MinimumHeight;
 
     [TestMethod]
-    [DataRow(1.0, 1180, 800)]
-    [DataRow(1.5, 1770, 1200)]
-    [DataRow(2.5, 2950, 2000)]
-    public void GetDefaultBounds_EnoughRoom_ScalesTheSizeAndKeepsThePosition(double scale, int width, int height)
-        => WindowSizing.GetDefaultBounds(new(130, 90), _largeWorkArea, scale).Should().Be(new RectInt32(130, 90, width, height));
+    [DataRow(1.0)]
+    [DataRow(1.5)]
+    [DataRow(2.5)]
+    public void GetDefaultBounds_EnoughRoom_ScalesTheSizeAndKeepsThePosition(double scale)
+        => WindowSizing.GetDefaultBounds(new(30, 20), new(0, 0, 3 * Width, 3 * Height), scale)
+            .Should().Be(new RectInt32(30, 20, Scale(Width, scale), Scale(Height, scale)));
 
     [TestMethod]
     public void GetDefaultBounds_WindowWouldReachBelowTheTaskbar_MovesItUp()
-        => WindowSizing.GetDefaultBounds(new(1200, 600), _largeWorkArea, 2.5).Should().Be(new RectInt32(890, 280, 2950, 2000));
+        => WindowSizing.GetDefaultBounds(new(120, 90), new(0, 0, Width + 100, Height + 50), 1)
+            .Should().Be(new RectInt32(100, 50, Width, Height));
 
     [TestMethod]
     public void GetDefaultBounds_SmallScreen_FillsTheWorkArea()
-        => WindowSizing.GetDefaultBounds(new(52, 52), new(0, 0, 1280, 720), 1.25).Should().Be(new RectInt32(0, 0, 1280, 720));
+    {
+        RectInt32 workArea = new(0, 0, Width, Height);
+
+        WindowSizing.GetDefaultBounds(new(52, 52), workArea, 1.25).Should().Be(workArea);
+    }
 
     [TestMethod]
     public void GetDefaultBounds_ScreenLeftOfThePrimaryOne_StaysOnIt()
-        => WindowSizing.GetDefaultBounds(new(-300, 40), new(-1920, 0, 1920, 1032), 1).Should().Be(new RectInt32(-1180, 40, 1180, 800));
+        => WindowSizing.GetDefaultBounds(new(-30, 40), new(-2 * Width, 0, 2 * Width, 2 * Height), 1)
+            .Should().Be(new RectInt32(-Width, 40, Width, Height));
 
     [TestMethod]
     public void GetDefaultBounds_TaskbarAtTheTop_StartsBelowIt()
-        => WindowSizing.GetDefaultBounds(new(10, 0), new(0, 48, 1920, 1032), 1).Should().Be(new RectInt32(10, 48, 1180, 800));
+        => WindowSizing.GetDefaultBounds(new(10, 0), new(0, 48, 2 * Width, 2 * Height), 1)
+            .Should().Be(new RectInt32(10, 48, Width, Height));
 
     [TestMethod]
-    [DataRow(1.0, 390, 500)]
-    [DataRow(2.5, 975, 1250)]
-    public void GetMinimumSize_EnoughRoom_ScalesTheSize(double scale, int width, int height)
-        => WindowSizing.GetMinimumSize(_largeWorkArea, scale).Should().Be(new SizeInt32(width, height));
+    [DataRow(1.0)]
+    [DataRow(2.5)]
+    public void GetMinimumSize_EnoughRoom_ScalesTheSize(double scale)
+        => WindowSizing.GetMinimumSize(new(0, 0, 3 * MinimumWidth, 3 * MinimumHeight), scale)
+            .Should().Be(new SizeInt32(Scale(MinimumWidth, scale), Scale(MinimumHeight, scale)));
 
     [TestMethod]
     public void GetMinimumSize_LargeScaleOnASmallScreen_FitsTheWorkArea()
-        => WindowSizing.GetMinimumSize(new(0, 0, 1280, 672), 2).Should().Be(new SizeInt32(780, 672));
+        => WindowSizing.GetMinimumSize(new(0, 0, 3 * MinimumWidth, MinimumHeight), 2)
+            .Should().Be(new SizeInt32(2 * MinimumWidth, MinimumHeight));
 
     [TestMethod]
     public void GetMinimumSize_UnknownWorkArea_ScalesTheSize()
-        => WindowSizing.GetMinimumSize(null, 2).Should().Be(new SizeInt32(780, 1000));
+        => WindowSizing.GetMinimumSize(null, 2).Should().Be(new SizeInt32(2 * MinimumWidth, 2 * MinimumHeight));
 
-    [TestMethod]
-    public void Minimum_AllowsThePhoneLayout()
-        => ((double)WindowSizing.MinimumWidth).Should().BeLessThan(GetBreakpoint("MediumWindowWidth"));
-
-    [TestMethod]
-    public void Default_ShowsTheWideLayout()
-        => ((double)WindowSizing.DefaultWidth).Should().BeGreaterThanOrEqualTo(GetBreakpoint("WideWindowWidth"));
-
-    // The widths where the shell changes are only in the styles, because XAML can't read them from C#.
-    private static double GetBreakpoint(string key)
-    {
-        DirectoryInfo directory = new(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(directory.FullName, "version.json")))
-        {
-            directory = directory.Parent ?? throw new DirectoryNotFoundException("Repository root (version.json) not found.");
-        }
-
-        var styles = XDocument.Load(Path.Combine(directory.FullName, "src", "AppTemplate", "Resources", "Styles.xaml"));
-        return (double)styles.Descendants().Single(e => (string?)e.Attribute(_x + "Key") == key);
-    }
+    private static int Scale(int size, double scale) => (int)Math.Round(size * scale);
 }

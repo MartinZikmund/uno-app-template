@@ -174,6 +174,9 @@ public sealed partial class WindowShell : Page, IWindowShell
         var windowShellProvider = (WindowShellProvider)ServiceProvider.GetRequiredService<IWindowShellProvider>();
         windowShellProvider.SetXamlRoot(XamlRoot ?? throw new InvalidOperationException("XamlRoot must be set."));
 
+        // TitleBar keeps the places of its buttons in pixels, so they're wrong on a display with another scale.
+        XamlRoot.Changed += (_, _) => UpdateTitleBarInput();
+
 #if WINDOWS
         // WinUI's TitleBar throws when its first layout happens in a minimised window, so it waits until the window
         // opens.

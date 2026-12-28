@@ -16,7 +16,8 @@ public const int MinimumWidth = 390;
 public const int MinimumHeight = 500;
 ```
 
-They're in device-independent pixels, for the whole window with its title bar. `DesktopWindowSize` in the head applies them:
+They're in device-independent pixels, for the whole window with its title bar. The navigation pane starts open when the
+default is wider than about 1025. The tests work with any sizes. `DesktopWindowSize` in the head applies them:
 
 - It scales them to the display, because `AppWindow` takes the screen's own pixels. The minimum follows when the window
   moves to a display with another scale. On Windows it's off while the system resizes the window for that display,
@@ -47,10 +48,10 @@ Windows, and desktop on Windows and macOS, have the `TitleBar` control in the wi
   bar changes size.
 - **Your own content.** A shell can put something in the middle, such as a search box: see
   [shells.md](./shells.md#put-something-in-the-title-bar).
-- **Clickable buttons.** `TitleBar` works out which parts take the mouse before it lays them out again. `WindowShell`
-  corrects that with `UpdateTitleBarInput()` when the back button, the page's title or a size changes. Call it too when
-  something else in the title bar moves, or the mouse drags the window instead of pressing your button.
-  UI Automation presses it either way, so UI tests don't notice.
+- **Clickable buttons.** `TitleBar` works out which parts take the mouse before it lays them out again, and keeps them in
+  the screen's own pixels. `WindowShell` corrects that with `UpdateTitleBarInput()` when the back button, the page's title,
+  a size or the display's scale changes. Call it too when something else in the title bar moves, or the mouse drags the
+  window instead of pressing your button. UI Automation presses it either way, so UI tests don't notice.
 - **Narrow windows.** `TitleBar` doesn't shorten its texts. So below 640, `WindowShell` leaves out the page's title,
   and the Dev badge leaves out the worktree's name. Otherwise they'd cover the window's buttons.
 
