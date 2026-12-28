@@ -16,7 +16,7 @@ other platforms and a trimmed Windows release. See
 
 It also fixes the documented XAML Styler commands. `dotnet xstyler -r -d ./src` goes through `bin` and `obj` too, where builds
 put copies of the XAML files. After a Windows build, the check failed in a correctly formatted app, and the formatting command
-rewrote those copies.
+rewrote those copies. The styler also rejects files whose line endings aren't the system's. The new check accepts both.
 
 ## Who is affected
 
@@ -64,5 +64,5 @@ own, keep it, and only take over what it misses.
 
 ## Verify
 
-Run `pwsh build/check.ps1`. The last line says `All quick checks passed`. Then add a few spaces inside a tag in one of your XAML
-files and run it again: it names the file and ends with exit code 1.
+Run `pwsh build/check.ps1`. The last line says `All quick checks passed`, or names what your computer can't check. Then add a
+few spaces inside a tag in one of your XAML files and run it again: it names the file and ends with exit code 1.

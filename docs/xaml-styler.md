@@ -22,8 +22,11 @@ can't skip a folder: it would report them as badly formatted, or rewrite them. T
 dotnet xstyler -c Settings.XamlStyler -f "$(git ls-files --cached --others --exclude-standard 'src/*.xaml' | paste -sd, -)"
 ```
 
-The styler also wants the line endings of your system: CRLF on Windows, LF everywhere else. If the check reports a file that
-looks right, format it. Git shows no change then.
+## Line endings
+
+The check accepts any line endings. Formatting writes the ones of your system: CRLF on Windows, LF everywhere else. With
+`core.autocrlf` set to `true`, the default of Git for Windows, Git converts them back and shows only real changes. Without it,
+Git shows a whole file as changed when its line endings were different before.
 
 ## Enforcement
 
