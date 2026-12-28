@@ -13,12 +13,13 @@ On every platform except Windows, two parts of the shell were drawn on top of th
   usually its title.
 - In Dev builds, the DEV badge covered the top right corner, where pages put their command bar.
 
-The page now starts below the buttons while the menu is collapsed, and the badge has a row of its own.
+The page now starts below the buttons while the menu is collapsed. The badge sits in the same row as the buttons, and
+Dev builds keep that row free at every window width.
 
 ## Who is affected
 
-Apps that use the template's `WindowShell`. Skip step 1 if you already move `InnerFrame` down in minimal mode. If your
-pages leave room for the buttons or the badge themselves, remove that extra space.
+Apps that use the template's `WindowShell`. If you already move `InnerFrame` down in minimal mode, replace that with
+step 1. If your pages leave room for the buttons or the badge themselves, remove that extra space.
 
 ## Steps
 
@@ -46,18 +47,22 @@ pages leave room for the buttons or the badge themselves, remove that extra spac
    }
 
    #if HAS_UNO
-   // The back and menu buttons float over the page in minimal mode. On Windows the title bar hosts them.
-   private const double MinimalModeButtonsHeight = 48;
+   // The back and menu buttons float over the page in minimal mode, and the Dev badge always does.
+   // On Windows the title bar hosts them.
+   private const double ButtonsRowHeight = 48;
 
    private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
        => UpdateContentInset();
 
    private void UpdateContentInset()
-       => InnerFrame.Margin = new(0, NavView.DisplayMode == NavigationViewDisplayMode.Minimal ? MinimalModeButtonsHeight : 0, 0, 0);
+   {
+       var isRowInUse = NavView.DisplayMode == NavigationViewDisplayMode.Minimal || AppEnvironment.IsDevChannel;
+       InnerFrame.Margin = new(0, isRowInUse ? ButtonsRowHeight : 0, 0, 0);
+   }
    #endif
    ```
 
-2. In `src/AppTemplate/WindowShell.xaml`, move the badge into the first row:
+2. In `src/AppTemplate/WindowShell.xaml`, center the badge in the row of the buttons:
 
    ```xml
    <!--  Before  -->
@@ -70,12 +75,16 @@ pages leave room for the buttons or the badge themselves, remove that extra spac
    </not_win:Border>
 
    <!--  After  -->
-   <not_win:Border Grid.Row="0" HorizontalAlignment="Right">
-       <controls:DevChannelBadge Margin="0,4,8,4" />
+   <not_win:Border
+       Grid.RowSpan="2"
+       Height="48"
+       HorizontalAlignment="Right"
+       VerticalAlignment="Top">
+       <controls:DevChannelBadge Margin="0,0,8,0" VerticalAlignment="Center" />
    </not_win:Border>
    ```
 
 ## Verify
 
 Run a Dev build on desktop and open Settings. Make the window narrower than 640: the title moves below the back and
-menu buttons. The DEV badge sits above the page at every width.
+menu buttons. The DEV badge is level with the back button and doesn't cover the page at any width.

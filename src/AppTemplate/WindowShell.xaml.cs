@@ -151,14 +151,18 @@ public sealed partial class WindowShell : Page, IWindowShell
     }
 
 #if HAS_UNO
-    // The back and menu buttons float over the page in minimal mode. On Windows the title bar hosts them.
-    private const double MinimalModeButtonsHeight = 48;
+    // The back and menu buttons float over the page in minimal mode, and the Dev badge always does.
+    // On Windows the title bar hosts them.
+    private const double ButtonsRowHeight = 48;
 
     private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
         => UpdateContentInset();
 
     private void UpdateContentInset()
-        => InnerFrame.Margin = new(0, NavView.DisplayMode == NavigationViewDisplayMode.Minimal ? MinimalModeButtonsHeight : 0, 0, 0);
+    {
+        var isRowInUse = NavView.DisplayMode == NavigationViewDisplayMode.Minimal || AppEnvironment.IsDevChannel;
+        InnerFrame.Margin = new(0, isRowInUse ? ButtonsRowHeight : 0, 0, 0);
+    }
 #endif
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
