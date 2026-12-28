@@ -115,8 +115,30 @@ public sealed partial class MainPage : Page
     private void FocusStep(FocusState state)
     {
         StepHost.UpdateLayout();
-        var detail = ViewModel.RequestedDetail is { } requested ? Find(StepHost, requested.AutomationId) : null;
-        (detail ?? FocusManager.FindFirstFocusableElement(StepHost) as Control)?.Focus(state);
+        var target = ViewModel.RequestedField is { } requested ? Find(StepHost, requested) : null;
+        if (target is null && state == FocusState.Keyboard)
+        {
+            target = FocusManager.FindFirstFocusableElement(StepHost) as Control;
+        }
+
+        if (target is null)
+        {
+            // Nobody sees where a click puts the focus, so it goes where a space changes nothing.
+            // From there, arrow keys scroll and Tab goes on in the step.
+            StepScroller.IsTabStop = true;
+            target = StepScroller;
+        }
+
+        target.Focus(state);
+    }
+
+    // Otherwise, Tab would stop at it on the way to every step.
+    private void OnStepScrollerLostFocus(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource == StepScroller)
+        {
+            StepScroller.IsTabStop = false;
+        }
     }
 
     /// <summary>How to focus the new step, or <see langword="null"/> to leave the focus where it is.</summary>

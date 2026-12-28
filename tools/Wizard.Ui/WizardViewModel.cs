@@ -15,7 +15,7 @@ public sealed partial class WizardViewModel : ObservableObject
     private TemplateManifest? _manifest;
     private WizardSelection? _selection;
     private StartingPointItem? _ownMix;
-    private ParameterItem? _requestedDetail;
+    private string? _requestedField;
 
     public WizardViewModel(IWizardApi api)
     {
@@ -91,8 +91,8 @@ public sealed partial class WizardViewModel : ObservableObject
     [ObservableProperty]
     public partial ShellItem? SelectedShell { get; set; }
 
-    /// <summary>The detail somebody came to this step to fix, or <see langword="null"/>.</summary>
-    public ParameterItem? RequestedDetail { get; private set; }
+    /// <summary>The automation id of the field somebody came to this step to fix, or <see langword="null"/>.</summary>
+    public string? RequestedField { get; private set; }
 
     [ObservableProperty]
     public partial string CommandLine { get; set; }
@@ -249,8 +249,8 @@ public sealed partial class WizardViewModel : ObservableObject
 
     partial void OnSelectedStepChanged(StepItem? oldValue, StepItem? newValue)
     {
-        RequestedDetail = _requestedDetail;
-        _requestedDetail = null;
+        RequestedField = _requestedField;
+        _requestedField = null;
         if (oldValue is not null)
         {
             oldValue.NeedsAttention = HasProblem(oldValue);
@@ -355,7 +355,7 @@ public sealed partial class WizardViewModel : ObservableObject
 
     private void Fix(string field)
     {
-        _requestedDetail = Details.FirstOrDefault(detail => detail.Id == field);
+        _requestedField = field == WizardSelection.NameField ? "NameTextBox" : Details.FirstOrDefault(detail => detail.Id == field)?.AutomationId;
         SelectedStep = StepFor(field);
     }
 

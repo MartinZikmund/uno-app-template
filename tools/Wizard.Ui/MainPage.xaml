@@ -172,7 +172,10 @@
                         Value="{x:Bind ViewModel.StepNumber, Mode=OneWay}" />
                 </StackPanel>
 
-                <ScrollViewer x:Name="StepScroller" Grid.Row="1">
+                <ScrollViewer
+                    x:Name="StepScroller"
+                    Grid.Row="1"
+                    LostFocus="OnStepScrollerLostFocus">
                     <StackPanel
                         x:Name="StepPanel"
                         MaxWidth="1040"
