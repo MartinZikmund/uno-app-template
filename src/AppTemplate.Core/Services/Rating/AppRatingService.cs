@@ -50,15 +50,22 @@ public sealed class AppRatingService(
             return;
         }
 
-        if (await store.OpenAsync(page))
+        try
         {
-            // They're rating on their own, so don't ask later.
-            _openedReviewPage = true;
-            preferences.OfferUserRating = false;
+            if (await store.OpenAsync(page))
+            {
+                // They're rating on their own, so don't ask later.
+                _openedReviewPage = true;
+                preferences.OfferUserRating = false;
+            }
+            else
+            {
+                logger.LogWarning("Could not open the store's review page");
+            }
         }
-        else
+        catch (Exception ex)
         {
-            logger.LogWarning("Could not open the store's review page");
+            logger.LogWarning(ex, "Could not open the store's review page");
         }
     }
 

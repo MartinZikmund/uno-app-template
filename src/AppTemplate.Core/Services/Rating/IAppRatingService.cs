@@ -12,6 +12,8 @@ public interface IAppRatingService
     /// </summary>
     Task TryPromptForRatingAsync();
 
-    /// <summary>Opens the store page where the user can write a review. This is what a button should do.</summary>
+    /// <summary>
+    /// Opens the store page where the user can write a review. This is what a button should do. Doesn't throw.
+    /// </summary>
     Task OpenReviewPageAsync();
 }
