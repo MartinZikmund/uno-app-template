@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Checks the Apple signing files before a build uses them, and says in plain words what's wrong with them.
+
+The build only says that a key or a profile could not be found, whatever the reason. A profile of the wrong type
+isn't noticed at all until App Store Connect rejects the upload.
+
+Reads the files from the environment:
+  P12_BASE64, P12_PASSWORD   the signing certificate and its private key
+  PROFILE_BASE64             the provisioning profile
+Optional:
+  PROFILE_NAME               the name the build looks the profile up by
+  CODESIGN_KEY               the identity the build signs with
+  INSTALLER_P12_BASE64       the certificate that signs a Mac App Store package. Same password
+
+CI logs can be public, so this prints dates and what to fix, never names, team ids or anything else from the files.
+It needs only Python and openssl, so its tests run without a Mac.
+
+Usage:
+  signing_check.py --platform iOS|tvOS|macOS --channel Prod|Dev --bundle-id dev.example.app
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import os
+import plistlib
+import re
+import ssl
+import subprocess
+import sys
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+WARN_BEFORE = timedelta(days=30)
+
+P12 = "APPLE_DISTRIBUTION_P12_BASE64"
+INSTALLER_P12 = "APPLE_MAC_INSTALLER_P12_BASE64"
+PROFILE_PREFIXES = {"iOS": "APPLE_", "tvOS": "APPLE_TVOS_", "macOS": "APPLE_MACOS_"}
+
+# What a profile calls each platform.
+PROFILE_PLATFORMS = {"iOS": "iOS", "tvOS": "tvOS", "macOS": "OSX"}
+
+# The build takes any name of a kind as "a certificate of this kind".
+CERTIFICATE_KINDS = (
+    ("Apple Distribution", "iPhone Distribution", "iOS Distribution"),
+    ("Apple Development", "iPhone Developer", "iOS Development"),
+)
+
+
+class Unreadable(Exception):
+    """A file that's too broken to check any further."""
+
+
+@dataclass
+class Certificate:
+    der: bytes
+    public_key: bytes
+    name: str
+    expires: datetime
+
+
+@dataclass
+class Report:
+    now: datetime
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    facts: list[str] = field(default_factory=list)
+
+    def expiry(self, what: str, expires: datetime, fix: str) -> None:
+        self.facts.append(f"{what}: valid until {expires:%Y-%m-%d}")
+        if expires <= self.now:
+            self.errors.append(f"{what} expired on {expires:%Y-%m-%d}. {fix}")
+        elif expires - self.now < WARN_BEFORE:
+            self.warnings.append(f"{what} expires on {expires:%Y-%m-%d}. {fix}")
+
+
+def openssl(*arguments: str, data: bytes, password: str = "") -> subprocess.CompletedProcess:
+    # Through stdin and the environment, so that no key or password reaches the disk or the process list.
+    environment = os.environ | {"OPENSSL_PASSWORD": password}
+    return subprocess.run(["openssl", *arguments], input=data, capture_output=True, env=environment)
+
+
+def decode(value: str, secret: str) -> bytes:
+    try:
+        return base64.b64decode("".join(value.split()), validate=True)
+    except ValueError:
+        raise Unreadable(f"{secret} isn't valid base64. Set it with: base64 -i <file> | gh secret set {secret}") from None
+
+
+# ---------------------------------------------------------------- certificate
+
+
+def read_certificates(value: str, password: str, secret: str) -> list[Certificate]:
+    p12 = decode(value, secret)
+    dump = openssl("pkcs12", "-nodes", "-passin", "env:OPENSSL_PASSWORD", data=p12, password=password)
+    if dump.returncode != 0:
+        # OpenSSL 3 wants -legacy for the encryption Keychain Access exports with. LibreSSL needs no such option.
+        failed = dump.stderr
+        dump = openssl("pkcs12", "-legacy", "-nodes", "-passin", "env:OPENSSL_PASSWORD", data=p12, password=password)
+        if dump.returncode != 0:
+            if b"invalid password" in failed + dump.stderr:
+                raise Unreadable(f"APPLE_P12_PASSWORD isn't the password of the .p12 in {secret}.")
+            raise Unreadable(f"{secret} isn't a .p12 file. Export the certificate as one from Keychain Access > My Certificates.")
+    return find_identities(dump.stdout, secret)
+
+
+def find_identities(pem: bytes, secret: str) -> list[Certificate]:
+    """The certificates that come with their own private key, the newest first."""
+    certificates = re.findall(rb"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", pem, re.DOTALL)
+    keys = re.findall(rb"-----BEGIN (?:\w+ )?PRIVATE KEY-----.+?-----END (?:\w+ )?PRIVATE KEY-----", pem, re.DOTALL)
+    again = "Export it again from Keychain Access > My Certificates, with the certificate itself selected."
+    if not certificates:
+        raise Unreadable(f"There is no certificate in {secret}. {again}")
+    if not keys:
+        raise Unreadable(f"There is no private key in {secret}, only the certificate. {again}")
+
+    public_keys = [openssl("pkey", "-pubout", data=key).stdout.strip() for key in keys]
+    identities = [certificate for certificate in map(read_certificate, certificates) if certificate.public_key in public_keys]
+    if not identities:
+        raise Unreadable(f"The private key in {secret} belongs to another certificate. {again}")
+    return sorted(identities, key=lambda certificate: certificate.expires, reverse=True)
+
+
+def read_certificate(pem: bytes) -> Certificate:
+    text = openssl("x509", "-noout", "-pubkey", "-subject", "-enddate", "-nameopt", "multiline,utf8,-esc_msb", data=pem).stdout
+    name = re.search(rb"commonName\s*=\s*(.+)", text)
+    expires = re.search(rb"notAfter=(.+)", text)[1].decode().strip()
+    return Certificate(
+        der=ssl.PEM_cert_to_DER_cert(pem.decode()),
+        public_key=re.search(rb"-----BEGIN PUBLIC KEY-----.+?-----END PUBLIC KEY-----", text, re.DOTALL)[0],
+        name=name[1].decode().strip() if name else "",
+        expires=datetime.fromtimestamp(ssl.cert_time_to_seconds(expires), timezone.utc),
+    )
+
+
+def signs_with(certificate: Certificate, key: str) -> bool:
+    """Whether CODESIGN_KEY, a name, a kind of certificate or a SHA-1 hash, means this certificate."""
+    if key in certificate.name or key.lower() == hashlib.sha1(certificate.der).hexdigest():
+        return True
+    return any(key in kind and certificate.name.startswith(kind) for kind in CERTIFICATE_KINDS)
+
+
+# ---------------------------------------------------------------- profile
+
+
+def read_profile(value: str, secret: str) -> dict:
+    content = openssl("smime", "-verify", "-noverify", "-inform", "DER", data=decode(value, secret))
+    try:
+        return plistlib.loads(content.stdout)
+    except (plistlib.InvalidFileException, ValueError):
+        raise Unreadable(f"{secret} isn't a provisioning profile. Download it again from the Developer portal.") from None
+
+
+def covers(profile: dict, bundle_id: str) -> bool:
+    entitlements = profile.get("Entitlements", {})
+    app_id = entitlements.get("application-identifier") or entitlements.get("com.apple.application-identifier", "")
+    allowed = app_id.partition(".")[2]  # without the team id
+    return allowed == bundle_id or (allowed.endswith("*") and bundle_id.startswith(allowed[:-1]))
+
+
+def check_profile(report: Report, profile: dict, platform: str, channel: str, bundle_id: str, name: str) -> None:
+    secret = profile_secret(platform, channel)
+    what = f"The profile in {secret}"
+    expires = profile["ExpirationDate"].replace(tzinfo=timezone.utc)
+    report.expiry(what, expires, f"Renew it in the Developer portal, download it and update {secret}.")
+
+    if PROFILE_PLATFORMS[platform] not in profile.get("Platform", [PROFILE_PLATFORMS[platform]]):
+        report.errors.append(f"{what} isn't for {platform}. Every platform needs its own.")
+    if not covers(profile, bundle_id):
+        report.errors.append(f"{what} isn't for {bundle_id}, the bundle id of a {channel} build.")
+    if name and not name.startswith("Automatic") and name not in (profile.get("Name"), profile.get("UUID")):
+        variable = f"{PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME"
+        report.errors.append(f"{what} isn't called what the variable {variable} says, so the build won't find it.")
+
+    for_app_store = not profile.get("ProvisionedDevices") and not profile.get("ProvisionsAllDevices")
+    if channel == "Prod" and not for_app_store:
+        report.errors.append(f"{what} isn't an App Store profile, so App Store Connect would reject this build.")
+    if channel == "Dev" and for_app_store:
+        report.warnings.append(f"{what} is an App Store profile, so nobody can install this Dev build. Use an ad hoc one.")
+
+
+def profile_secret(platform: str, channel: str) -> str:
+    return PROFILE_PREFIXES[platform] + ("ADHOC_" if channel == "Dev" else "") + "PROVISIONING_PROFILE_BASE64"
+
+
+# ---------------------------------------------------------------- everything together
+
+
+def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id: str, now: datetime) -> Report:
+    report = Report(now)
+    in_profile = profile_secret(platform, channel)
+    certificates, profile, installers = [], {}, []
+
+    # One unreadable file doesn't hide what's wrong with the others: every round on CI costs minutes.
+    try:
+        certificates = read_certificates(environment["P12_BASE64"], environment.get("P12_PASSWORD", ""), P12)
+    except Unreadable as problem:
+        report.errors.append(str(problem))
+    try:
+        profile = read_profile(environment["PROFILE_BASE64"], in_profile)
+    except Unreadable as problem:
+        report.errors.append(str(problem))
+    try:
+        if environment.get("INSTALLER_P12_BASE64"):
+            installers = read_certificates(environment["INSTALLER_P12_BASE64"], environment.get("P12_PASSWORD", ""), INSTALLER_P12)
+    except Unreadable as problem:
+        report.errors.append(str(problem))
+
+    if certificates:
+        allowed = profile.get("DeveloperCertificates", [])
+        certificate = next((candidate for candidate in certificates if candidate.der in allowed), certificates[0])
+        renew = f"Create a new one, select it in the profile, and update {P12} and {in_profile}."
+        report.expiry(f"The certificate in {P12}", certificate.expires, renew)
+        if profile and certificate.der not in allowed:
+            select = "Select the certificate in the profile and download it again."
+            report.errors.append(f"The profile in {in_profile} doesn't contain the certificate in {P12}. {select}")
+        key = environment.get("CODESIGN_KEY")
+        if key and not signs_with(certificate, key):
+            example = "It looks like this: Apple Distribution: Your Name (TEAMID)"
+            report.errors.append(f"APPLE_CODESIGN_KEY isn't the name of the certificate in {P12}. {example}")
+    if profile:
+        check_profile(report, profile, platform, channel, bundle_id, environment.get("PROFILE_NAME", ""))
+    if installers:
+        report.expiry(f"The certificate in {INSTALLER_P12}", installers[0].expires, f"Create a new one and update {INSTALLER_P12}.")
+    return report
+
+
+def main(arguments: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check the Apple signing files before a build uses them.")
+    parser.add_argument("--platform", required=True, choices=PROFILE_PLATFORMS)
+    parser.add_argument("--channel", required=True, choices=("Prod", "Dev"))
+    parser.add_argument("--bundle-id", required=True)
+    options = parser.parse_args(arguments)
+
+    report = check(os.environ, options.platform, options.channel, options.bundle_id, datetime.now(timezone.utc))
+    for fact in report.facts:
+        print(fact)
+    for warning in report.warnings:
+        print(f"::warning::{warning}")
+    for error in report.errors:
+        print(f"::error::{error}")
+    if not report.errors:
+        print(f"The signing files fit together and fit {options.bundle_id}.")
+    return 1 if report.errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

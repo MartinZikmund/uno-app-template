@@ -51,6 +51,20 @@ jobs:
           platform: tvOS
           tfm: ${{ env.TFM }}
 
+      # The build reports most problems as a key or a profile it can't find. This says why, and warns before one expires.
+      - name: Check the signing files
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 }}
+          PROFILE_NAME: ${{ vars.APPLE_TVOS_PROVISIONING_PROFILE_NAME }}
+          CODESIGN_KEY: ${{ secrets.APPLE_CODESIGN_KEY }}
+        run: |
+          set -euo pipefail
+          bundle_id="$(dotnet msbuild "$PROJECT_FILE" -getProperty:ApplicationId -p:TargetFramework="$TFM" -p:AppChannel=${{ inputs.channel }})"
+          python3 .github/scripts/signing_check.py --platform tvOS --channel ${{ inputs.channel }} --bundle-id "$bundle_id"
+
       - name: Import signing certificate
         if: env.HAS_SIGNING == 'true'
         uses: Apple-Actions/import-codesign-certs@v7

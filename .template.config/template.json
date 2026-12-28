@@ -489,6 +489,13 @@
           ]
         },
         {
+          "condition": "(!hasIos && !hasTvos && !useMacAppStore)",
+          "exclude": [
+            ".github/scripts/signing_check.py",
+            ".github/scripts/test_signing_check.py"
+          ]
+        },
+        {
           "condition": "(!hasTvos)",
           "exclude": [
             "src/AppTemplate/Platforms/tvOS/**",
