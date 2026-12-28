@@ -1,4 +1,31 @@
 {
+  "startingPoints": [
+    {
+      "id": "everything",
+      "title": "Everything",
+      "description": "Every platform and every feature. Leaves nothing out."
+    },
+    {
+      "id": "small",
+      "title": "Small",
+      "description": "Every platform, but only the app itself and its unit tests. Leaves out storage, HTTP, logging and the other services, the GitHub workflows and the files for coding agents.",
+      "features": [ "tests" ]
+    },
+    {
+      "id": "windows",
+      "title": "Windows only",
+      "description": "The native Windows app with every feature. Leaves out the other platforms and the Mac App Store.",
+      "platforms": [ "windows" ],
+      "without": [ "macAppStore" ]
+    },
+    {
+      "id": "mobile",
+      "title": "Phones and tablets",
+      "description": "Android and iOS with every feature. Leaves out the other platforms and the Mac App Store.",
+      "platforms": [ "android", "ios" ],
+      "without": [ "macAppStore" ]
+    }
+  ],
   "groups": [
     {
       "id": "services",

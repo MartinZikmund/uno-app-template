@@ -9,6 +9,10 @@ namespace MZikmund.UnoApp.Wizard;
 /// </summary>
 public sealed partial class WizardSelection
 {
+    /// <summary>What a <see cref="WizardProblem"/> is about when it isn't one parameter.</summary>
+    public const string NameField = "name";
+    public const string PlatformsField = "platforms";
+
     private const string _displayTextRule = "must start with a letter or digit, then use only letters, digits, spaces and . _ , ( ) ! + -";
 
     private readonly TemplateManifest _manifest;
@@ -106,60 +110,89 @@ public sealed partial class WizardSelection
         return [.. _features.Except(requested).Order(StringComparer.Ordinal)];
     }
 
-    public IReadOnlyList<string> Validate()
+    /// <summary>Whether these are exactly the platforms and features the starting point sets.</summary>
+    public bool Matches(ManifestStartingPoint point) =>
+        _platforms.SetEquals(point.Platforms) && _features.SetEquals(point.Features);
+
+    public void Apply(ManifestStartingPoint point)
     {
-        List<string> problems = [];
+        foreach (var platform in _manifest.Platforms)
+        {
+            SetPlatform(platform.Id, point.Platforms.Contains(platform.Id));
+        }
+
+        SetFeatures(point.Features);
+    }
+
+    /// <summary>What a parameter becomes when it's left empty, spelled out where that depends on the name.</summary>
+    public string DefaultFor(string parameter, string exampleName = "")
+    {
+        var name = Name.Length > 0 ? Name : exampleName;
+        return parameter switch
+        {
+            "title" => name,
+            "appId" => $"com.example.{new string([.. name.Where(char.IsAsciiLetterOrDigit)]).ToLowerInvariant()}",
+            _ => _manifest.Parameters.FirstOrDefault(p => p.Id == parameter)?.DefaultValue ?? "",
+        };
+    }
+
+    public IReadOnlyList<string> Validate() => [.. FindProblems().Select(problem => problem.Message)];
+
+    /// <summary>Everything that would stop the app from being created, each with the choice it's about.</summary>
+    public IReadOnlyList<WizardProblem> FindProblems()
+    {
+        List<WizardProblem> problems = [];
 
         if (string.IsNullOrWhiteSpace(Name))
         {
-            problems.Add("Enter a project name.");
+            problems.Add(new(NameField, "Enter a project name."));
         }
         else if (!ProjectNamePattern().IsMatch(Name))
         {
-            problems.Add("The project name must start with a letter and use only letters, digits and dots.");
+            problems.Add(new(NameField, "The project name must start with a letter and use only letters, digits and dots."));
         }
         else if (Name.Equals("AppTemplate", StringComparison.OrdinalIgnoreCase))
         {
-            problems.Add("Pick a name other than AppTemplate.");
+            problems.Add(new(NameField, "Pick a name other than AppTemplate."));
         }
 
         if (_platforms.Count == 0)
         {
-            problems.Add("Pick at least one platform.");
+            problems.Add(new(PlatformsField, "Pick at least one platform."));
         }
 
         var appId = GetParameter("appId");
         if (appId.Length > 0 && !AppIdPattern().IsMatch(appId))
         {
-            problems.Add("The application id must look like com.contoso.myapp: lowercase segments separated by dots.");
+            problems.Add(new("appId", "The application id must look like com.contoso.myapp: lowercase segments separated by dots."));
         }
 
         // Both end up in XML, JSON, MSBuild and Android resources, each with its own special characters, unescaped.
         var title = GetParameter("title");
         if (title.Length > 0 && !DisplayTextPattern().IsMatch(title))
         {
-            problems.Add($"The display name {_displayTextRule}");
+            problems.Add(new("title", $"The display name {_displayTextRule}"));
         }
 
         if (title.Length > 36)
         {
-            problems.Add("The display name can be at most 36 characters, because Windows limits the Dev name to 40.");
+            problems.Add(new("title", "The display name can be at most 36 characters, because Windows limits the Dev name to 40."));
         }
         else if (title.Length == 0 && Name.Length > 36)
         {
-            problems.Add("The display name defaults to the project name, which is over the 36-character limit Windows sets. Enter a shorter display name.");
+            problems.Add(new("title", "The display name defaults to the project name, which is over the 36-character limit Windows sets. Enter a shorter display name."));
         }
 
         var publisher = GetParameter("publisher");
         if (publisher.Length > 0 && !DisplayTextPattern().IsMatch(publisher))
         {
-            problems.Add($"The publisher {_displayTextRule}");
+            problems.Add(new("publisher", $"The publisher {_displayTextRule}"));
         }
 
         var repo = GetParameter("githubRepo");
         if (repo.Length > 0 && !GitHubRepoPattern().IsMatch(repo))
         {
-            problems.Add("The GitHub repository must look like owner/repo.");
+            problems.Add(new("githubRepo", "The GitHub repository must look like owner/repo."));
         }
 
         foreach (var parameter in _manifest.Parameters)
@@ -167,7 +200,7 @@ public sealed partial class WizardSelection
             var value = GetParameter(parameter.Id);
             if (value.Length > 0 && parameter.Choices is { } choices && choices.All(choice => choice.Id != value))
             {
-                problems.Add($"The {parameter.DisplayName.ToLowerInvariant()} must be one of: {string.Join(", ", choices.Select(choice => choice.Id))}.");
+                problems.Add(new(parameter.Id, $"The {parameter.DisplayName.ToLowerInvariant()} must be one of: {string.Join(", ", choices.Select(choice => choice.Id))}."));
             }
         }
 
@@ -177,9 +210,10 @@ public sealed partial class WizardSelection
     /// <summary>
     /// Arguments for <c>dotnet new</c>. Only what differs from the defaults, so a command stays short enough to read.
     /// </summary>
-    public IReadOnlyList<string> ToDotnetNewArguments()
+    /// <param name="exampleName">Stands in while there's no name yet, for a command that's only shown.</param>
+    public IReadOnlyList<string> ToDotnetNewArguments(string exampleName = "")
     {
-        List<string> arguments = ["new", _manifest.ShortName, "-n", Name];
+        List<string> arguments = ["new", _manifest.ShortName, "-n", Name.Length > 0 ? Name : exampleName];
 
         if (OutputDirectory.Length > 0)
         {
@@ -215,10 +249,10 @@ public sealed partial class WizardSelection
         return arguments;
     }
 
-    public string ToCommandLine()
+    public string ToCommandLine(string exampleName = "")
     {
         StringBuilder command = new("dotnet");
-        foreach (var argument in ToDotnetNewArguments())
+        foreach (var argument in ToDotnetNewArguments(exampleName))
         {
             command.Append(' ').Append(Quote(argument));
         }
@@ -245,6 +279,9 @@ public sealed partial class WizardSelection
     [GeneratedRegex(@"^[\p{L}\p{N}][\p{L}\p{N} ._,()!+-]*\z")]
     private static partial Regex DisplayTextPattern();
 }
+
+/// <param name="Field">A parameter's id, <see cref="WizardSelection.NameField"/> or <see cref="WizardSelection.PlatformsField"/>.</param>
+public sealed record WizardProblem(string Field, string Message);
 
 public sealed record CreateRequest(
     string Name,

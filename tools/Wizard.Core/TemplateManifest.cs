@@ -9,7 +9,8 @@ public sealed record TemplateManifest(
     IReadOnlyList<ManifestChoice> Platforms,
     IReadOnlyList<ManifestParameter> Parameters,
     IReadOnlyList<ManifestGroup> Groups,
-    IReadOnlyDictionary<string, IReadOnlyList<string>> Requires)
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Requires,
+    IReadOnlyList<ManifestStartingPoint> StartingPoints)
 {
     public IEnumerable<ManifestFeature> Features => Groups.SelectMany(group => group.Features);
 
@@ -32,19 +33,31 @@ public sealed record TemplateManifest(
         List<ManifestParameter> parameters = [];
         foreach (var symbol in symbols.EnumerateObject())
         {
-            if (symbol.Value.GetProperty("type").GetString() == "parameter"
-                && symbol.Value.TryGetProperty("datatype", out var datatype)
-                && symbol.Name != "platforms"
-                && datatype.GetString() is "string" or "choice")
+            if (symbol.Value.GetProperty("type").GetString() != "parameter" || symbol.Name == "platforms")
             {
-                parameters.Add(new ManifestParameter(
-                    symbol.Name,
-                    CliName(cliNames, symbol.Name),
-                    symbol.Value.GetProperty("displayName").GetString()!,
-                    symbol.Value.GetProperty("description").GetString()!,
-                    symbol.Value.GetProperty("defaultValue").GetString()!,
-                    datatype.GetString() == "choice" ? Choices(symbol.Value) : null));
+                continue;
             }
+
+            var datatype = symbol.Value.TryGetProperty("datatype", out var type) ? type.GetString() : "string";
+            if (datatype == "bool")
+            {
+                continue;
+            }
+
+            // Better a failing test than an option nobody can find: the wizards only have controls for these.
+            if (datatype is not ("string" or "choice")
+                || (symbol.Value.TryGetProperty("allowMultipleValues", out var multiple) && multiple.GetBoolean()))
+            {
+                throw new InvalidDataException($"template.json defines '{symbol.Name}' in a way the wizards can't show. Use a text, a single choice or a bool.");
+            }
+
+            parameters.Add(new ManifestParameter(
+                symbol.Name,
+                CliName(cliNames, symbol.Name),
+                symbol.Value.GetProperty("displayName").GetString()!,
+                symbol.Value.GetProperty("description").GetString()!,
+                symbol.Value.GetProperty("defaultValue").GetString()!,
+                datatype == "choice" ? Choices(symbol.Value) : null));
         }
 
         List<ManifestGroup> groups = [];
@@ -92,7 +105,41 @@ public sealed record TemplateManifest(
             }
         }
 
-        return new TemplateManifest(template.RootElement.GetProperty("shortName").GetString()!, platforms, parameters, groups, requires);
+        List<ManifestStartingPoint> startingPoints = [];
+        if (wizard.RootElement.TryGetProperty("startingPoints", out var points))
+        {
+            var features = groups.SelectMany(group => group.Features).ToList();
+            startingPoints.AddRange(points.EnumerateArray().Select(point => StartingPoint(point, platforms, features)));
+        }
+
+        return new TemplateManifest(template.RootElement.GetProperty("shortName").GetString()!, platforms, parameters, groups, requires, startingPoints);
+    }
+
+    private static ManifestStartingPoint StartingPoint(JsonElement point, List<ManifestChoice> platforms, List<ManifestFeature> features)
+    {
+        var id = point.GetProperty("id").GetString()!;
+
+        List<string>? Ids(string property, IEnumerable<string> known)
+        {
+            if (!point.TryGetProperty(property, out var list))
+            {
+                return null;
+            }
+
+            List<string> ids = [.. list.EnumerateArray().Select(e => e.GetString()!)];
+            return ids.Except(known).FirstOrDefault() is { } unknown
+                ? throw new InvalidDataException($"The starting point '{id}' in wizard.json lists '{unknown}', which template.json doesn't define.")
+                : ids;
+        }
+
+        var featureIds = features.Select(feature => feature.Id).ToList();
+        var chosen = Ids("features", featureIds) ?? [.. features.Where(feature => feature.DefaultEnabled).Select(feature => feature.Id)];
+        return new ManifestStartingPoint(
+            id,
+            point.GetProperty("title").GetString()!,
+            point.GetProperty("description").GetString()!,
+            Ids("platforms", platforms.Select(platform => platform.Id)) ?? [.. platforms.Select(platform => platform.Id)],
+            [.. chosen.Except(Ids("without", featureIds) ?? [])]);
     }
 
     private static List<ManifestChoice> Choices(JsonElement symbol) =>
@@ -113,6 +160,9 @@ public sealed record ManifestParameter(string Id, string CliName, string Display
 public sealed record ManifestFeature(string Id, string CliName, string DisplayName, string Description, bool DefaultEnabled);
 
 public sealed record ManifestGroup(string Id, string Title, string Description, string Icon, IReadOnlyList<ManifestFeature> Features);
+
+/// <summary>A ready-made set of platforms and features. It leaves the name, the shell and the other details alone.</summary>
+public sealed record ManifestStartingPoint(string Id, string Title, string Description, IReadOnlyList<string> Platforms, IReadOnlyList<string> Features);
 
 [JsonSerializable(typeof(TemplateManifest))]
 [JsonSerializable(typeof(CreateRequest))]
