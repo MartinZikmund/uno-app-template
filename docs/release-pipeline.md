@@ -162,7 +162,7 @@ A signed build runs on devices only, so starting the app takes a second build:
 
 | Build | Started in a simulator? |
 |---|---|
-| Not signed | Yes. It's a simulator build already, and starting it takes about 6 minutes for iOS and 3 for tvOS |
+| Not signed | Yes. It's a simulator build already, and starting it takes about 7 minutes for iOS and 2 for tvOS |
 | iOS release, signed | Yes, before TestFlight gets it. With the second build, that's about 12 more minutes on a Mac |
 | Dev build, signed | No. `main` makes one on every push and publishes nothing |
 | tvOS release, signed | No. It isn't published |
