@@ -28,6 +28,10 @@ The rest of the documentation starts at [docs/README.md](./docs/README.md).
    nothing to cut.
 4. Choose a license for your app. `docs/TEMPLATE-LICENSE.txt` is the template's own MIT notice, kept
    because this code started from it. It doesn't license your app.
+<!--#if (rating)-->
+5. Once the app has its store ids, put them into `src/AppTemplate/appsettings.json`. Until then **Rate this app** stays
+   hidden. See [docs/app-rating.md](./docs/app-rating.md).
+<!--#endif-->
 
 ## Staying up to date
 
