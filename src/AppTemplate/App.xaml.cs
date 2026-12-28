@@ -1,5 +1,6 @@
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
+using AppTemplate.Core.Navigation;
 using AppTemplate.Core.Services;
 //#if (sqlite)
 #if !__TVOS__
@@ -22,6 +23,7 @@ using AppTemplate.Services.Rating;
 //#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
+using AppTemplate.Shells;
 using Uno.Resizetizer;
 
 namespace AppTemplate;
@@ -186,8 +188,23 @@ public partial class App : Application, IApplication
             return service;
         });
 
+        // The navigation around the pages. See docs/shells.md.
+        //#if (leftShell)
+        services.AddScoped<IShell, LeftShell>();
+        //#endif
+        //#if (topShell)
+        services.AddScoped<IShell, TopShell>();
+        //#endif
+        //#if (false)
+        RepositoryShells.KeepChosen(services);
+        //#endif
+
         // Scoped ViewModels
         services.AddScoped<WindowShellViewModel>();
+        services.AddScoped(sp => new SectionsViewModel(
+            AppSections.All,
+            sp.GetRequiredService<INavigationService>(),
+            sp.GetRequiredService<IStringLocalizer>()));
 
         // Transient ViewModels (new instance per navigation)
         services.AddTransient<MainViewModel>();

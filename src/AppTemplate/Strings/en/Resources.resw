@@ -185,6 +185,12 @@
   <data name="Home" xml:space="preserve">
     <value>Home</value>
   </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>More</value>
+  </data>
   <!--#if (rating)-->
   <data name="RateAppTitle" xml:space="preserve">
     <value>Enjoying the app?</value>
