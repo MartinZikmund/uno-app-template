@@ -116,8 +116,9 @@ Then register it in `App.xaml.cs` as above. A few rules keep it working everywhe
 - **Leave the window's title to `WindowShell`.** It has the open page's name. With something in the title bar, WinUI writes
   the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back.
 <!--#if (rating)-->
-- **Keep a moment for the rating prompt.** If the app asks for a rating when someone comes back to the main page, that
-  moment never comes in a shell with tabs, for example. Ask at another one there, such as after something was finished.
+- **Keep a moment for the rating prompt.** [The app asks](./app-rating.md#when-the-app-asks) when someone comes back to the
+  main page. In a shell with tabs, for example, that moment may never come. Ask at another one there, such as after
+  something was finished.
 <!--#endif-->
 
 Try it at 390, 800 and 1180 wide, in light, dark and high contrast, and with the keyboard only.
