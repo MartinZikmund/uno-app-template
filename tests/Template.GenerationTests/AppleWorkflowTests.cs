@@ -53,6 +53,15 @@ public class AppleWorkflowTests
             .Contain($"-p:RuntimeIdentifier={runtime}");
     }
 
+    [TestMethod]
+    public void TvosOff_LeavesItOutOfTheSigningAndSimulatorDocs()
+    {
+        var docs = TemplateFixture.Generate("apple-docs", "App1", "--platforms", "ios").Read("docs/release-pipeline.md");
+
+        docs[docs.IndexOf("## Apple signing files", StringComparison.Ordinal)..docs.IndexOf("## Switching heads off", StringComparison.Ordinal)]
+            .Should().Contain("in a simulator").And.NotContain("tvOS").And.NotContain("Apple TV");
+    }
+
     /// <summary>
     /// With an entitlement in the app, such as push, the SDK wants a development certificate and a profile for a
     /// simulator build too, and CI has neither.
@@ -62,10 +71,15 @@ public class AppleWorkflowTests
     [DataRow("tvos", "tvossimulator-arm64")]
     public void SimulatorBuild_NeedsNoProfile(string platform, string runtime)
     {
-        var workflow = File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, ".github", "workflows", $"_build-{platform}.yml"));
-
-        var build = workflow.ReplaceLineEndings("\n").Split("\n\n").Single(step => step.Contains($"-p:RuntimeIdentifier={runtime}"));
-
-        build.Should().Contain("-p:CodesignRequireProvisioningProfile=false");
+        BuildStep(platform, runtime).Should().Contain("-p:CodesignRequireProvisioningProfile=false");
     }
+
+    /// <summary>Without a profile, the SDK reports every entitlement of a device build as an error.</summary>
+    [TestMethod]
+    public void UnsignedDeviceBuild_AllowsEntitlements()
+        => BuildStep("tvos", "tvos-arm64").Should().Contain("-p:ValidateEntitlements=disable");
+
+    private static string BuildStep(string platform, string runtime)
+        => File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, ".github", "workflows", $"_build-{platform}.yml"))
+            .ReplaceLineEndings("\n").Split("\n\n").Single(step => step.Contains($"-p:RuntimeIdentifier={runtime}"));
 }
