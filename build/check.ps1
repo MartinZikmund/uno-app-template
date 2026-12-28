@@ -45,7 +45,7 @@ function Invoke-Check([string] $name, [scriptblock] $command, [string] $platform
     }
 
     # On CI, the test runner writes colors into the log. XAML Styler writes a file's result on the line after its name.
-    $text = (Get-Content $log -Raw) -replace '\e\[[\d;]*m' -replace '(?m)^Checking: (.+?)\r?\n\s*(FAIL|Unhandled exception[^\r\n]*)', '$2: $1'
+    $text = [string](Get-Content $log -Raw) -replace '\e\[[\d;]*m' -replace '(?m)^Checking: (.+?)\r?\n\s*(FAIL|Unhandled exception[^\r\n]*)', '$2: $1'
     if ($text -match 'No test projects were found') {
         Write-Host 'not a test project'
         return
