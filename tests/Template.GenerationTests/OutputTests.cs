@@ -153,7 +153,7 @@ public class OutputTests
 
         var appCode = app.Read("src/ContosoNotes/App.xaml.cs");
         appCode.Should().Contain("#if DEBUG").And.Contain("UseEnvironment(Environments.Development)");
-        app.Read("src/ContosoNotes/WindowShell.xaml.cs").Should().Contain("#if !HAS_UNO");
+        app.Read("src/ContosoNotes/Services/ShareService.cs").Should().Contain("#if !HAS_UNO");
         app.Read("src/ContosoNotes/Infrastructure/AppEnvironment.cs").Should().Contain("#if APP_CHANNEL_DEV && APP_CI_BUILD");
     }
 
