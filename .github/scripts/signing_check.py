@@ -150,7 +150,7 @@ def read_profile(value: str, secret: str) -> dict:
     content = openssl("smime", "-verify", "-noverify", "-inform", "DER", data=decode(value, secret))
     try:
         return plistlib.loads(content.stdout)
-    except (plistlib.InvalidFileException, ValueError):
+    except ValueError:
         raise Unreadable(f"{secret} isn't a provisioning profile. Download it again from the Developer portal.") from None
 
 
