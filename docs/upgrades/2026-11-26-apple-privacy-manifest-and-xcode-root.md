@@ -56,7 +56,8 @@ Every app with the iOS or tvOS head. The second point only matters for apps that
    [`tests/AppTemplate.Core.Tests/Packaging/PrivacyManifestTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Packaging/PrivacyManifestTests.cs)
    into your test project, so a broken manifest fails a test.
 
-3. In `.github/actions/select-xcode/action.yml`, export the selected Xcode right after `xcode-select`:
+3. Skip this step if the app targets .NET 11 or newer, whose SDK ignores the variable and warns about it. In
+   `.github/actions/select-xcode/action.yml`, export the selected Xcode right after `xcode-select`:
 
    ```diff
                 sudo xcode-select -s "$app"

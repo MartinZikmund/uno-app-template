@@ -85,6 +85,8 @@ as HTTPS. That's wrong once the app or a library brings its own, such as libsodi
 | No | A simulator `.app`, an unsigned device build to catch native link failures, and a smoke test that boots an Apple TV simulator, launches the app, and uploads a screenshot |
 | Yes | A signed `.ipa` |
 
+Before a signed build, the job [checks the certificate and the profile](./release-pipeline.md#apple-signing-files).
+
 Signing reuses the iOS certificate secrets and adds these, because tvOS provisioning profiles are
 separate from iOS ones:
 

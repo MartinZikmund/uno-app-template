@@ -126,6 +126,48 @@ A skip leaves no mark on the commit. `publish-once` records a publish as a commi
 (`publish-once/<environment>`) only after a real upload, so adding the missing secret and
 re-running the job publishes for real.
 
+<!--#if (hasIos || hasTvos || useMacAppStore)-->
+## Apple signing files
+
+A signed Apple build first checks its certificate and its provisioning profile, and stops before the build starts, with
+every problem it found, when:
+
+- the certificate or the profile has expired
+- the password is wrong, or the `.p12` has no private key or the key of another certificate
+- the profile doesn't contain the certificate, or is for another bundle id or platform
+- the profile of a release isn't an App Store profile
+- `APPLE_CODESIGN_KEY` or the variable with the profile's name says something else than the files
+
+It only warns when the certificate or the profile expires within 30 days, and when a Dev build has an App Store profile,
+because nobody can install that build. The log shows dates and what to fix, never a name, a team id or a password.
+
+To check the files before you put them into secrets, on a Mac or in Git Bash:
+
+```bash
+export P12_BASE64="$(base64 < dist.p12)" PROFILE_BASE64="$(base64 < AppStore.mobileprovision)"
+read -rs P12_PASSWORD && export P12_PASSWORD
+python3 .github/scripts/signing_check.py --platform iOS --channel Prod --bundle-id dev.example.app
+```
+
+<!--#endif-->
+<!--#if (hasIos || hasTvos)-->
+## Starting the app in a simulator
+
+An app can build and still crash at launch, so the iOS and tvOS jobs also start it in a simulator. They fail when it quits
+within 30 seconds or leaves a crash report. The artifact's `launch` folder has a screenshot, what the app printed and the
+crash report, if there is one: an unhandled .NET exception is only in what the app printed. Look at the screenshot now and
+then, because an app that only shows an empty page passes.
+
+A signed build runs on devices only, so starting the app takes a second build:
+
+| Build | Started in a simulator? |
+|---|---|
+| Not signed | Yes. It's a simulator build already, and starting it takes about 6 minutes for iOS and 3 for tvOS |
+| iOS release, signed | Yes, before TestFlight gets it. With the second build, that's about 12 more minutes on a Mac |
+| Dev build, signed | No. `main` makes one on every push and publishes nothing |
+| tvOS release, signed | No. It isn't published |
+
+<!--#endif-->
 ## Switching heads off
 
 Repo variables, no YAML edit:

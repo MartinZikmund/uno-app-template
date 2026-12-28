@@ -84,6 +84,8 @@ What's per team and what's per app:
   from files (`gh secret set NAME < file`) or let the owner paste them, never echoing them into a transcript.
 - The profile: Developer portal → Profiles → *App Store Connect* type → the App ID → the certificate. Its name goes in
   the `APPLE_PROVISIONING_PROFILE_NAME` repository variable.
+- **CI checks all of this before it builds**, and you can run the same check on the files before you set the secrets. See
+  [release-pipeline.md](./release-pipeline.md#apple-signing-files).
 
 ## 4. Toolchain checks
 
@@ -91,8 +93,7 @@ Do these before the first upload; each one cost Merry Countdown a build.
 
 - **Build with the current iOS SDK.** App Store Connect warns (ITMS-90725) about uploads built with an older SDK and
   turns it into a rejection after Apple's deadline. The template's `_build-ios.yml` runs on the `xcode-27` image, and
-  `.github/actions/select-xcode` selects the exact Xcode the installed iOS workload asks for and points
-  `MD_APPLE_SDK_ROOT` at it (the .NET iOS SDK reads that variable before `xcode-select`, and runner images set it).
+  `.github/actions/select-xcode` selects the exact Xcode the installed iOS workload asks for with `xcode-select`.
   Check the uploaded `.ipa`'s `Info.plist`: `DTSDKName` and `DTXcode` must be the current major version.
 - **Pin the .NET SDK** in `global.json`. A runner image with a newer SDK preinstalled builds your target framework
   with that SDK's workload, which can carry an *older* iOS pack for your TFM, so the build silently comes out on an old
