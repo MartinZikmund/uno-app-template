@@ -36,8 +36,10 @@ public class SmokeWindowsScriptTests
                 }
                 'ui inspect *' {
                     # A crashed app has no window, but stays around while Windows writes the crash report.
-                    if ($global:scenario -eq 'SlowCrashInSettings' -and (Select-String 'ui invoke SettingsItem' $global:calls -Quiet)) {
-                        $null = Start-Job { Start-Sleep 3; Stop-Process -Id $using:global:process.Id -Force }
+                    if ($global:scenario -like '*CrashInSettings' -and (Select-String 'ui invoke SettingsItem' $global:calls -Quiet)) {
+                        if ($global:scenario -like 'Slow*') {
+                            $null = Start-ThreadJob { Start-Sleep 3; Stop-Process -Id $args[0] -Force } -ArgumentList $global:process.Id
+                        }
                         return '{ "windows": [] }'
                     }
                     return '{ "windows": [ {} ] }'
