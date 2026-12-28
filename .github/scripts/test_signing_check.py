@@ -209,6 +209,13 @@ class SigningCheckTests(unittest.TestCase):
                 report = self.check(platform, channel, PROFILE_BASE64=self.profile(Platform=[platform], **expired))
                 self.assertEqual((report.errors, len(report.warnings)), ([], warnings))
 
+    def test_a_build_that_picks_the_profile_itself_skips_an_expired_one(self):
+        expired = self.profile(ExpirationDate=self.now.replace(tzinfo=None) - timedelta(days=1), ProvisionedDevices=["device"])
+
+        for name in ("Automatic", "Automatic:AdHoc"):
+            with self.subTest(name=name):
+                self.assert_one_error(self.check(channel="Dev", PROFILE_BASE64=expired, PROFILE_NAME=name), "expired on")
+
     def test_a_profile_about_to_expire_only_warns(self):
         soon = self.now.replace(tzinfo=None) + timedelta(days=10)
 
@@ -251,7 +258,9 @@ class SigningCheckTests(unittest.TestCase):
         self.assert_one_error(self.check(platform="tvOS"), "isn't for tvOS", "APPLE_TVOS_PROVISIONING_PROFILE_BASE64")
 
     def test_the_build_has_to_find_the_profile_by_its_name(self):
-        self.assert_one_error(self.check(PROFILE_NAME="Another"), "APPLE_PROVISIONING_PROFILE_NAME")
+        for name in ("Another", "Automatic Store"):
+            with self.subTest(name=name):
+                self.assert_one_error(self.check(PROFILE_NAME=name), "APPLE_PROVISIONING_PROFILE_NAME")
         for name in ("Example Store", "11111111-2222-3333-4444-555555555555", "Automatic:AppStore"):
             with self.subTest(name=name):
                 self.assertEqual(self.check(PROFILE_NAME=name).errors, [])
