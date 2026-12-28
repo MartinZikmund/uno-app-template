@@ -47,6 +47,9 @@ PROFILE_PLATFORMS = {"iOS": "iOS", "tvOS": "tvOS", "macOS": "OSX"}
 # The files the workflows save a profile as. The build finds it by that name too.
 PROFILE_FILES = {"iOS": "build", "tvOS": "build-tvos"}
 
+# With one of these instead of a name, the build picks a profile itself, and skips expired ones.
+AUTOMATIC_PROFILES = ("Automatic", "Automatic:AdHoc", "Automatic:AppStore", "Automatic:InHouse")
+
 # For iOS and tvOS, the build takes any name of a kind as "a certificate of this kind".
 CERTIFICATE_KINDS = (
     ("Apple Distribution", "iPhone Distribution", "iOS Distribution"),
@@ -174,19 +177,21 @@ def covers(profile: dict, bundle_id: str) -> bool:
 def check_profile(report: Report, profile: dict, platform: str, channel: str, bundle_id: str, name: str) -> None:
     secret = profile_secret(platform, channel)
     what = f"The profile in {secret}"
-    # The build signs with an expired or an ad hoc profile. App Store Connect is what rejects them, and only iOS and macOS
-    # releases go there.
+    name = unquote(name)
+    automatic = name in AUTOMATIC_PROFILES
+    # The build signs with an ad hoc profile, and with an expired one that it finds by its name. App Store Connect is what
+    # rejects them, and only iOS and macOS releases go there.
     uploaded = channel == "Prod" and platform != "tvOS"
     expires = profile["ExpirationDate"].replace(tzinfo=timezone.utc)
-    report.expiry(what, expires, f"Renew it in the Developer portal, download it and update {secret}.", stops_the_build=uploaded)
+    renew = f"Renew it in the Developer portal, download it and update {secret}."
+    report.expiry(what, expires, renew, stops_the_build=uploaded or automatic)
 
     if PROFILE_PLATFORMS[platform] not in profile.get("Platform", [PROFILE_PLATFORMS[platform]]):
         report.errors.append(f"{what} isn't for {platform}. Every platform needs its own.")
     if not covers(profile, bundle_id):
         report.errors.append(f"{what} isn't for {bundle_id}, the bundle id of a {channel} build.")
-    name = unquote(name)
     found_by = (profile.get("Name"), profile.get("UUID"))
-    if name and not name.startswith("Automatic") and name not in found_by and name.lower() != PROFILE_FILES.get(platform):
+    if name and not automatic and name not in found_by and name.lower() != PROFILE_FILES.get(platform):
         variable = f"{PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME"
         report.errors.append(f"{what} isn't called what the variable {variable} says, so the build won't find it.")
 
