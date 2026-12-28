@@ -29,11 +29,14 @@ public static class TemplateFixture
     }
 
     [AssemblyCleanup]
-    public static void Cleanup()
+    public static void Cleanup() => Delete(WorkRoot);
+
+    public static void Delete(string folder)
     {
         try
         {
-            Directory.Delete(WorkRoot, recursive: true);
+            // Git's objects are read-only, and a plain delete leaves those behind on Windows.
+            TemplatePatcher.ForceDelete(folder);
         }
         catch (IOException)
         {
