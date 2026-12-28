@@ -11,8 +11,12 @@ public partial class SecretFilesTests
     private static readonly string[] _otherSecrets =
     [
         "upload.jks", "devcert.pfx", "AuthKey_ABC1234567.p8", "SubscriptionKey_ABC1234567.p8", "distribution.key",
-        "contoso.2026-12-28.private-key.pem", "google-play-key.json", ".env",
+        "contoso.2026-12-28.private-key.pem", "google-play-key.json", "google-play-key-revenuecat.json",
+        ".env", ".env.local", ".env.production", ".dev.vars", ".dev.vars.production",
     ];
+
+    /// <summary>Files with similar names that are meant to be shared.</summary>
+    private static readonly string[] _shared = [".env.example", ".dev.vars.example", "google-play-keywords.json"];
 
     [TestMethod]
     [DataRow("all", new string[0])]
@@ -20,9 +24,9 @@ public partial class SecretFilesTests
     public void GitAdd_FolderWithKeys_TakesEverythingButTheKeys(string scenario, string[] options)
     {
         var app = TemplateFixture.Generate($"secrets-{scenario}", "App1", options);
-        string[] ownFiles = [.. app.AllFiles(), "fastlane/.env.example"];
+        string[] ownFiles = [.. app.AllFiles(), .. _shared];
         string[] secrets = [.. SecretsInCommands(), .. _otherSecrets];
-        foreach (var file in secrets.SelectMany(s => new[] { s, $"fastlane/{s}" }).Append("fastlane/.env.example"))
+        foreach (var file in secrets.SelectMany(s => new[] { s, $"fastlane/{s}" }).Concat(_shared))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(app.Path(file))!);
             File.WriteAllText(app.Path(file), "not-a-secret");
