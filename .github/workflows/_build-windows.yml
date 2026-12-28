@@ -216,107 +216,37 @@ jobs:
           Export-Certificate -Cert $c -FilePath $cer | Out-Null
           Get-ChildItem (Join-Path $env:RUNNER_TEMP 'stage')
 
-      # Beyond the version, two things a green build hides and only the Store or a customer finds:
-      # a package without the Windows App Runtime dependency dies at startup, and one whose
-      # manifest names an image it does not hold is rejected by Partner Center on upload.
+      # What a green build hides and only the Store or a customer finds, such as a package that is no longer trimmed. The
+      # script lists the checks. It reads the finished bundle, so it runs for every channel and architecture.
       - name: Verify the produced bundle
-        run: |
-          set -euo pipefail
-          python - "${{ steps.pack.outputs.bundle }}" "${{ inputs.version_store4 }}" <<'PY'
-          import io, sys, zipfile, re
-          bundle, want = sys.argv[1], sys.argv[2]
-          with zipfile.ZipFile(bundle) as z:
-              names = z.namelist()
-              m = z.read("AppxMetadata/AppxBundleManifest.xml").decode("utf-8", "replace")
-              for name in names:
-                  if not name.endswith(".msix"):
-                      continue
-                  with zipfile.ZipFile(io.BytesIO(z.read(name))) as package:
-                      inner = package.read("AppxManifest.xml").decode("utf-8", "replace")
-                      files = [n.lower() for n in package.namelist()]
-                  if not re.search(r'<PackageDependency[^>]*Name="Microsoft\.WindowsAppRuntime\.', inner):
-                      sys.exit(f"::error::{name} has no Windows App Runtime dependency - it would crash at startup")
-                  # An image may be stored with qualifiers: splash_screen.scale-100.png.
-                  images = re.findall(r'="([^"]+\.png)"', inner) + re.findall(r'>([^<]+\.png)<', inner)
-                  for image in sorted(set(images)):
-                      stem = image.replace("\\", "/").lower()[:-len(".png")]
-                      if not any(f.startswith(stem + ".") and f.endswith(".png") for f in files):
-                          sys.exit(f"::error::{name}: the manifest names {image}, which is not in the package")
-                  print(f"{name}: runtime dependency and {len(set(images))} manifest images present")
-          got = re.search(r'<Identity[^>]*\bVersion="([^"]+)"', m).group(1)
-          print(f"bundle Identity/@Version = {got}")
-          if got != want:
-              sys.exit(f"::error::bundle version {got} != expected {want}")
-          # The Store rejects any package whose revision component is not 0.
-          if not re.fullmatch(r"\d+\.\d+\.\d+\.0", got):
-              sys.exit(f"::error::bundle version {got} must be X.Y.Z.0 (revision must be 0)")
-          payloads = [n for n in names if n.endswith(".msix")]
-          print("architectures in bundle:", payloads)
-          if not payloads:
-              sys.exit("::error::bundle contains no .msix payloads")
-          PY
+        run: python .github/scripts/check_windows_bundle.py "${{ steps.pack.outputs.bundle }}" --version "${{ inputs.version_store4 }}"
 
-      # Proves the package registers and survives startup - the failure a build alone cannot
-      # catch (a trimmed package once crashed on launch while every step stayed green). Only the
-      # screenshot is best-effort.
-      - name: Smoke launch the packaged app
-        if: inputs.smoke_launch && inputs.channel == 'Dev'
+      # Opens Settings, changes the theme and restarts the app, because a trimmed app can start fine and still break there.
+      # It runs the folder packaged above, the same trimmed Release build that users get. If your app's pages change, tell
+      # the script here: -Open, -SettingsItem and -ThemeBox. See docs/windows-packaging.md.
+      - name: Smoke test the packaged app
+        if: inputs.smoke_launch
         shell: pwsh
+        timeout-minutes: 10
         run: |
-          $ErrorActionPreference = 'Stop'
-          $layout = "src/AppTemplate/bin/Release/$env:TFM/win-x64/publish"
           $manifest = (Get-ChildItem src/AppTemplate/bin -Recurse -Filter AppxManifest.xml |
             Where-Object FullName -match "Release[\\/]$env:TFM[\\/]win-x64[\\/]AppxManifest\.xml$" |
             Select-Object -First 1).FullName
           if (-not $manifest) { throw 'no AppxManifest.xml for win-x64' }
+          ./.github/scripts/smoke_windows.ps1 `
+            -Layout "src/AppTemplate/bin/Release/$env:TFM/win-x64/publish" `
+            -Manifest $manifest `
+            -Output "$env:RUNNER_TEMP/smoke"
 
-          # The package is framework-dependent and the runner has no Windows App Runtime: install the
-          # one this build restored, the way the Store would.
-          $ns = @{ d = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10' }
-          $runtime = (Select-Xml -Path $manifest -Namespace $ns -XPath '//d:PackageDependency').Node |
-            Where-Object Name -like 'Microsoft.WindowsAppRuntime.*'
-          # A same-named runtime older than the manifest's MinVersion would not satisfy the dependency.
-          $hasRuntime = $runtime -and (Get-AppxPackage -Name $runtime.Name |
-            Where-Object { $_.Architecture -eq 'X64' -and [version]$_.Version -ge [version]$runtime.MinVersion })
-          if ($runtime -and -not $hasRuntime) {
-            $packages = (dotnet nuget locals global-packages --list) -replace '^global-packages:\s*', ''
-            # WinAppSDK 2.x ships the runtime in its own package. Pick the newest one that satisfies MinVersion.
-            Add-Type -AssemblyName System.IO.Compression.FileSystem
-            $msix = Get-ChildItem (Join-Path $packages 'microsoft.windowsappsdk.runtime') -Recurse -Filter "$($runtime.Name).msix" |
-              Where-Object FullName -like '*win10-x64*' |
-              ForEach-Object {
-                $zip = [IO.Compression.ZipFile]::OpenRead($_.FullName)
-                try {
-                  $reader = [IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
-                  [pscustomobject]@{ Path = $_.FullName; Version = [version]([xml]$reader.ReadToEnd()).Package.Identity.Version }
-                }
-                finally { $zip.Dispose() }
-              } |
-              Where-Object Version -ge ([version]$runtime.MinVersion) | Sort-Object Version | Select-Object -Last 1
-            if (-not $msix) { throw "no $($runtime.Name).msix >= $($runtime.MinVersion) in $packages" }
-            Add-AppxPackage -Path $msix.Path
-          }
-
-          $app = winapp run $layout --manifest $manifest --exe "$env:APP_NAME.exe" --detach --json | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or -not $app.ProcessId) { throw "winapp run failed ($LASTEXITCODE)" }
-          try {
-            $started = Get-Date
-            Start-Sleep -Seconds 15
-            if (-not (Get-Process -Id $app.ProcessId -ErrorAction SilentlyContinue)) {
-              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started.AddSeconds(-5) } -ErrorAction SilentlyContinue |
-                Where-Object ProviderName -in 'Application Error', '.NET Runtime' | Select-Object -First 2 |
-                ForEach-Object { Write-Host $_.Message }
-              Write-Host "::error::the packaged app exited within 15 s of launch"
-              exit 1
-            }
-            winapp ui screenshot -a $app.ProcessId --output (Join-Path $env:RUNNER_TEMP 'stage/smoke.png')
-            if ($LASTEXITCODE -ne 0) { Write-Host "::warning::smoke screenshot failed" }
-          }
-          finally {
-            Stop-Process -Id $app.ProcessId -ErrorAction SilentlyContinue
-            # --force: winapp run registers a staged copy of the layout, not the manifest's own folder
-            winapp unregister --manifest $manifest --force
-          }
+      # Screenshots, and the app's log after a failure. Not in the package's artifact: that one must not exist when a check
+      # failed, or store-ops.yml could publish it later.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && inputs.smoke_launch }}
+        with:
+          name: ${{ inputs.artifact_name }}-smoke
+          path: ${{ runner.temp }}/smoke
+          retention-days: 14
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7
         with:

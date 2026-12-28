@@ -13,6 +13,8 @@
     <Nullable>enable</Nullable>
     <!-- UNOB0029 does not recognize MSTest.Sdk (MTP) test projects as test projects. -->
     <UnoDisableUNOB0029Validation>true</UnoDisableUNOB0029Validation>
+    <!-- These tests show no UI, so they run on Uno's reference assemblies and need no runtime package. -->
+    <UnoDisableUNOB0025Validation>true</UnoDisableUNOB0025Validation>
     <!-- Uno copies MSTest's translations into a folder named like the test executable, which breaks the build on Linux:
          https://github.com/unoplatform/uno/issues/24443 -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
