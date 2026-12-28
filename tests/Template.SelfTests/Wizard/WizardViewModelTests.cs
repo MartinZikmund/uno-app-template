@@ -193,6 +193,21 @@ public class WizardViewModelTests
     }
 
     [TestMethod]
+    [DataRow("dotnet build \"C:\\Apps\\Contoso\\src\\Contoso\\Contoso.csproj\" -f net99.0-desktop")]
+    [DataRow(null)]
+    public async Task Create_SaysWhatToRunNext(string? buildCommand)
+    {
+        FakeApi api = new() { Info = new("1.0", @"C:\Apps", true), BuildCommand = buildCommand };
+        WizardViewModel wizard = new(api);
+        await wizard.LoadAsync();
+        wizard.Name = "Contoso";
+
+        await wizard.CreateCommand.ExecuteAsync(null);
+
+        wizard.NextSteps.Split('\n').Should().Equal(new[] { "cd \"C:\\Apps\\Contoso\"", buildCommand }.OfType<string>());
+    }
+
+    [TestMethod]
     public async Task Create_InAPreview_IsOff()
     {
         WizardViewModel wizard = new(new FakeApi());
@@ -228,6 +243,8 @@ public class WizardViewModelTests
     {
         public WizardInfo Info { get; init; } = new("1.0", "", false);
 
+        public string? BuildCommand { get; init; }
+
         public CreateRequest? Created { get; private set; }
 
         public Task<TemplateManifest> GetManifestAsync() => Task.FromResult(WizardTestData.RealManifest());
@@ -237,7 +254,7 @@ public class WizardViewModelTests
         public Task<CreateResponse> CreateAsync(CreateRequest request)
         {
             Created = request;
-            return Task.FromResult(new CreateResponse(true, "Created", @"C:\Apps\Contoso"));
+            return Task.FromResult(new CreateResponse(true, "Created", @"C:\Apps\Contoso", BuildCommand));
         }
     }
 }
