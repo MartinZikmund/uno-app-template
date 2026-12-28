@@ -46,7 +46,15 @@ public partial class App : Application, IApplication
         string.IsNullOrEmpty(AppEnvironment.WorktreeName) ? null : AppEnvironment.WorktreeName;
 
     //#endif
-    public async Task<bool> OpenLinkAsync(Uri link) => await Windows.System.Launcher.LaunchUriAsync(link);
+    public async Task<bool> OpenLinkAsync(Uri link)
+    {
+        var opened = await Windows.System.Launcher.LaunchUriAsync(link);
+#if __DESKTOP__
+        // On Windows, Uno also returns false when a browser that's already running takes the link.
+        opened |= OperatingSystem.IsWindows();
+#endif
+        return opened;
+    }
 
     public App()
     {

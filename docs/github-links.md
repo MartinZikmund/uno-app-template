@@ -26,6 +26,10 @@ warning.
 <!--#if (fileLogging)-->
 It also shows the address in a dialog, so people can open it themselves.
 <!--#endif-->
+<!--#if (hasDesktop)-->
+
+The Desktop head on Windows can't tell whether a link opened, so it reports nothing there.
+<!--#endif-->
 
 ## Where it lives
 

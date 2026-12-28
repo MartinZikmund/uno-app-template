@@ -35,7 +35,15 @@ Apps with the "Feedback & contributing" links in Settings. Step 5 concerns every
    In `src/AppTemplate/App.xaml.cs`:
 
    ```csharp
-   public async Task<bool> OpenLinkAsync(Uri link) => await Windows.System.Launcher.LaunchUriAsync(link);
+   public async Task<bool> OpenLinkAsync(Uri link)
+   {
+       var opened = await Windows.System.Launcher.LaunchUriAsync(link);
+   #if __DESKTOP__
+       // On Windows, Uno also returns false when a browser that's already running takes the link.
+       opened |= OperatingSystem.IsWindows();
+   #endif
+       return opened;
+   }
    ```
 
 2. In `src/AppTemplate.Core/ViewModels/SettingsViewModel.cs`, add `using Microsoft.Extensions.Logging;`, inject
