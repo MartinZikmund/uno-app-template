@@ -108,7 +108,12 @@ dotnet build src/AppTemplate/AppTemplate.csproj -f net11.0-windows10.0.26100
 
 # Run the unit tests (MSTest on Microsoft.Testing.Platform, net11.0)
 dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
+
+# Before every merge: formatting, tests and builds in one go. -Full adds the slower platforms and a trimmed release
+pwsh build/check.ps1
 ```
+
+Its exit code is 0 only when everything passed; 2 means something was skipped. See [docs/local-check.md](docs/local-check.md).
 
 Logic worth testing lives in **`AppTemplate.Core`** (view models, services, navigation) and belongs
 under **`AppTemplate.Core.Tests`** — keep testable code there so it stays head-independent.
