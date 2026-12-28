@@ -1,0 +1,56 @@
+using AwesomeAssertions;
+
+namespace Template.GenerationTests;
+
+/// <summary>Runs the app's own XAML formatting check, with the real XAML Styler.</summary>
+[TestClass]
+public class XamlFormattingTests
+{
+    private const string _badlyFormatted = "<Page   xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid/></Page>";
+
+    [TestMethod]
+    [DataRow("default", new string[0])]
+    [DataRow("desktop", new[] { "--platforms", "desktop" })]
+    [DataRow("mobile", new[] { "--platforms", "android", "--platforms", "ios" })]
+    [DataRow("bare", new[]
+    {
+        "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false", "--share", "false",
+        "--display-request", "false", "--file-logging", "false", "--dev-assets", "false", "--worktree-identity", "false",
+    })]
+    public void NewApp_IsFormatted(string scenario, string[] options)
+    {
+        var app = TemplateFixture.Generate($"xaml-{scenario}", "App1", options);
+
+        Check(app).Should().MatchRegex(@"(\d+) of \1 files pass");
+    }
+
+    [TestMethod]
+    public void Check_LeavesOutBuildOutputAndNamesABadFile()
+    {
+        var app = TemplateFixture.Generate("xaml-output", "App1", "--platforms", "desktop");
+        foreach (var output in new[] { "src/App1/obj/Debug/net11.0-windows10.0.26100/Views/MainView.xaml", "src/App1/bin/Debug/Themes/Generic.xaml" })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(app.Path(output))!);
+            File.WriteAllText(app.Path(output), _badlyFormatted);
+        }
+
+        Check(app).Should().MatchRegex(@"(\d+) of \1 files pass");
+
+        File.WriteAllText(app.Path("src/App1/Views/BadView.xaml"), _badlyFormatted);
+        var check = () => Check(app);
+
+        check.Should().Throw<InvalidOperationException>().WithMessage("*exited with 1:*BadView.xaml*FAIL*");
+        app.Read("src/App1/Views/BadView.xaml").Should().Be(_badlyFormatted, "a check changes nothing");
+    }
+
+    [TestMethod]
+    public void XamlStylerOff_LeavesNoTraceOfTheFormatter()
+    {
+        var app = TemplateFixture.Generate("xaml-off", "App1", "--xaml-styler", "false");
+
+        app.Exists("build/format-xaml.ps1").Should().BeFalse();
+        app.TextFiles().Where(f => f != "build/check.ps1" && app.Read(f).Contains("format-xaml")).Should().BeEmpty();
+    }
+
+    private static string Check(GeneratedApp app) => TemplateFixture.Run("pwsh", ["-NoProfile", "build/format-xaml.ps1", "-Check"], app.Root);
+}
