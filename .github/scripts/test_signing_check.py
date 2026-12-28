@@ -198,6 +198,14 @@ class SigningCheckTests(unittest.TestCase):
 
         self.assert_one_error(self.check(PROFILE_BASE64=self.profile(ExpirationDate=yesterday)), f"expired on {yesterday:%Y-%m-%d}")
 
+    def test_an_expired_profile_only_warns_when_nothing_uploads_the_build(self):
+        expired = {"ExpirationDate": self.now.replace(tzinfo=None) - timedelta(days=1), "ProvisionedDevices": ["device"]}
+
+        for platform, channel, warnings in (("iOS", "Dev", 1), ("tvOS", "Dev", 1), ("tvOS", "Prod", 2)):
+            with self.subTest(platform=platform, channel=channel):
+                report = self.check(platform, channel, PROFILE_BASE64=self.profile(Platform=[platform], **expired))
+                self.assertEqual((report.errors, len(report.warnings)), ([], warnings))
+
     def test_a_profile_about_to_expire_only_warns(self):
         soon = self.now.replace(tzinfo=None) + timedelta(days=10)
 
@@ -244,6 +252,13 @@ class SigningCheckTests(unittest.TestCase):
         for name in ("Example Store", "11111111-2222-3333-4444-555555555555", "Automatic:AppStore"):
             with self.subTest(name=name):
                 self.assertEqual(self.check(PROFILE_NAME=name).errors, [])
+
+    def test_the_build_also_finds_the_profile_by_the_file_it_was_saved_as(self):
+        tvos = self.profile(Platform=["tvOS"])
+
+        self.assertEqual(self.check(PROFILE_NAME="build").errors, [])
+        self.assertEqual(self.check("tvOS", PROFILE_BASE64=tvos, PROFILE_NAME="build-tvos").errors, [])
+        self.assert_one_error(self.check("tvOS", PROFILE_BASE64=tvos, PROFILE_NAME="build"), "APPLE_TVOS_PROVISIONING_PROFILE_NAME")
 
     def test_something_else_than_a_profile_fails(self):
         self.assert_one_error(self.check(PROFILE_BASE64="bm90IGEgcHJvZmlsZQ=="), "isn't a provisioning profile")
