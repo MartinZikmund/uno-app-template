@@ -102,6 +102,16 @@ public class CheckScriptTests
     }
 
     [TestMethod]
+    public void ColoredTestOutput_NamesTheFailedTest()
+    {
+        // The test runner uses colors on CI, even in a file.
+        var (exitCode, output) = Run("net11.0-desktop", "^test", "\e[31mfailed\e[m Broken_Fails \e[90m(5ms)\e[m\n  at Broken_Fails()");
+
+        exitCode.Should().Be(1, output);
+        output.Should().Contain("    failed Broken_Fails (5ms)").And.NotContain("at Broken_Fails()");
+    }
+
+    [TestMethod]
     public void MissingWorkload_SkipsOnlyThatPlatform()
     {
         var (exitCode, output) = Run("net11.0-tvos;net11.0-desktop", "^restore|net11.0-tvos", MissingWorkload, "-Full");
