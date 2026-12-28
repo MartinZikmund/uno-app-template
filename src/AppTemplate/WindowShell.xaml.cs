@@ -118,6 +118,10 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void CustomizeWindow()
     {
+#if WINDOWS || __DESKTOP__
+        DesktopWindowSize.Attach(_associatedWindow, this);
+#endif
+
         if (_hasTitleBar)
         {
             _associatedWindow.ExtendsContentIntoTitleBar = true;
