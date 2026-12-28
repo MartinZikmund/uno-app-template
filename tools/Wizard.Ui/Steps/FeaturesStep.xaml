@@ -16,7 +16,7 @@
                 <DataTemplate x:DataType="models:FeatureGroupItem">
                     <Border Style="{StaticResource CardBorderStyle}">
                         <StackPanel Spacing="12">
-                            <CheckBox
+                            <controls:OptionCheckBox
                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                 AutomationProperties.HelpText="{x:Bind Description}"
                                 AutomationProperties.Name="{x:Bind AutomationName, Mode=OneWay}"
@@ -37,7 +37,7 @@
                                         Style="{StaticResource SecondaryTextBlockStyle}"
                                         Text="{x:Bind Counts, Mode=OneWay}" />
                                 </Grid>
-                            </CheckBox>
+                            </controls:OptionCheckBox>
                             <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
                             <ItemsRepeater ItemsSource="{x:Bind Features}">
                                 <ItemsRepeater.Layout>
@@ -48,7 +48,7 @@
                                 </ItemsRepeater.Layout>
                                 <ItemsRepeater.ItemTemplate>
                                     <DataTemplate x:DataType="models:FeatureItem">
-                                        <CheckBox
+                                        <controls:OptionCheckBox
                                             AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                             AutomationProperties.HelpText="{x:Bind HelpText, Mode=OneWay}"
                                             AutomationProperties.Name="{x:Bind Title}"
@@ -63,7 +63,7 @@
                                                     Text="{x:Bind Note, Mode=OneWay}"
                                                     Visibility="{x:Bind local:View.ShowText(Note), Mode=OneWay}" />
                                             </StackPanel>
-                                        </CheckBox>
+                                        </controls:OptionCheckBox>
                                     </DataTemplate>
                                 </ItemsRepeater.ItemTemplate>
                             </ItemsRepeater>

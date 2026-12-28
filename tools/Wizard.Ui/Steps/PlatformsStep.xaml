@@ -17,7 +17,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="models:PlatformItem">
-                        <CheckBox
+                        <controls:OptionCheckBox
                             AutomationProperties.AutomationId="{x:Bind AutomationId}"
                             AutomationProperties.HelpText="{x:Bind HelpText}"
                             AutomationProperties.Name="{x:Bind Title}"
@@ -27,7 +27,7 @@
                                 <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
                                 <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
                             </StackPanel>
-                        </CheckBox>
+                        </controls:OptionCheckBox>
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

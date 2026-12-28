@@ -141,7 +141,7 @@
         </Setter>
     </Style>
 
-    <!--  A check box with a title and a line below it, tall enough for a finger.  -->
+    <!--  For OptionCheckBox. Tall enough for a finger.  -->
     <Style
         x:Key="OptionCheckBoxStyle"
         BasedOn="{StaticResource DefaultCheckBoxStyle}"
