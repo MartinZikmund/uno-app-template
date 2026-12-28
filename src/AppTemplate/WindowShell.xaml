@@ -17,7 +17,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  WinUI title bar (Windows head only; stripped on Uno heads, collapsing this row).  -->
+        <!--  WinUI title bar (Windows head only; on Uno heads this row holds just the Dev badge).  -->
         <win:TitleBar
             x:Name="AppTitleBar"
             Title="{markup:Localize Key=ApplicationName}"
@@ -55,6 +55,7 @@
         <NavigationView
             x:Name="NavView"
             Grid.Row="1"
+            not_win:DisplayModeChanged="NavView_DisplayModeChanged"
             not_win:IsBackButtonVisible="Auto"
             not_win:IsPaneToggleButtonVisible="True"
             win:IsBackButtonVisible="Collapsed"
@@ -86,14 +87,11 @@
         <!--
             Dev-channel indicator for heads with no WinUI TitleBar (the Windows head hosts the
             same control in TitleBar.RightHeader above). The not_win wrapper is mc:Ignorable, so
-            this whole subtree is dropped on Windows.
+            this whole subtree is dropped on Windows. It has the title bar's row to itself, so it can't
+            cover the page, and the row collapses in builds without a badge.
         -->
-        <not_win:Border
-            Grid.RowSpan="2"
-            Margin="0,8,8,0"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Top">
-            <controls:DevChannelBadge />
+        <not_win:Border Grid.Row="0" HorizontalAlignment="Right">
+            <controls:DevChannelBadge Margin="0,4,8,4" />
         </not_win:Border>
     </Grid>
 </Page>

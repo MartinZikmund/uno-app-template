@@ -142,7 +142,24 @@ public sealed partial class WindowShell : Page, IWindowShell
     #region Navigation
 
     private void NavView_Loaded(object sender, RoutedEventArgs e)
-        => NavigateToSection(NavigationSection.Main);
+    {
+#if HAS_UNO
+        // A window that starts out narrow never raises DisplayModeChanged, because Minimal is the default.
+        UpdateContentInset();
+#endif
+        NavigateToSection(NavigationSection.Main);
+    }
+
+#if HAS_UNO
+    // The back and menu buttons float over the page in minimal mode. On Windows the title bar hosts them.
+    private const double MinimalModeButtonsHeight = 48;
+
+    private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
+        => UpdateContentInset();
+
+    private void UpdateContentInset()
+        => InnerFrame.Margin = new(0, NavView.DisplayMode == NavigationViewDisplayMode.Minimal ? MinimalModeButtonsHeight : 0, 0, 0);
+#endif
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {

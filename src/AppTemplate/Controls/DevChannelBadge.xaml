@@ -12,7 +12,7 @@
     </UserControl.Resources>
     <!--
         Positioning belongs to the call site: the Windows head hosts this in TitleBar.RightHeader,
-        other heads overlay it in the top-right corner. See WindowShell.xaml.
+        other heads give it a row above the page. See WindowShell.xaml.
     -->
     <Border
         x:Name="BadgeBorder"
