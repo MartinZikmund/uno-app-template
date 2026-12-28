@@ -177,7 +177,9 @@ def check_profile(report: Report, profile: dict, platform: str, channel: str, bu
 
     for_app_store = not profile.get("ProvisionedDevices") and not profile.get("ProvisionsAllDevices")
     if channel == "Prod" and not for_app_store:
-        report.errors.append(f"{what} isn't an App Store profile, so App Store Connect would reject this build.")
+        # Nothing uploads the tvOS build, so it can be an ad hoc one for your own Apple TV.
+        found = report.warnings if platform == "tvOS" else report.errors
+        found.append(f"{what} isn't an App Store profile, so App Store Connect would reject this build.")
     if channel == "Dev" and for_app_store:
         report.warnings.append(f"{what} is an App Store profile, so nobody can install this Dev build. Use an ad hoc one.")
 

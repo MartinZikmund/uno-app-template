@@ -135,12 +135,17 @@ every problem it found, when:
 - the certificate or the profile has expired
 - the password is wrong, or the `.p12` has no private key or the key of another certificate
 - the profile doesn't contain the certificate, or is for another bundle id or platform
-- the profile of a release isn't an App Store profile
+- the profile of a release isn't an App Store profile.
 - `APPLE_CODESIGN_KEY` or the variable with the profile's name says something else than the files
 
 It only warns when the certificate or the profile expires within 30 days, and when a Dev build has an App Store profile,
 because nobody can install that build. The log shows dates and what to fix, never a name, a team id or a password.
 
+<!--#if (hasTvos)-->
+A tvOS release without an App Store profile only gets a warning too, because nothing uploads that build. An ad hoc profile
+lets you install it on your own Apple TV.
+
+<!--#endif-->
 To check the files before you put them into secrets, on a Mac or in Git Bash:
 
 ```bash
