@@ -1,3 +1,4 @@
+using System.Text;
 using AwesomeAssertions;
 
 namespace Template.GenerationTests;
@@ -46,7 +47,7 @@ public class XamlFormattingTests
     [TestMethod]
     [DataRow("\n")]
     [DataRow("\r\n")]
-    public void Check_AcceptsAnyLineEndings(string lineEnding)
+    public void LineEndings_AreAcceptedAndKept(string lineEnding)
     {
         var app = TemplateFixture.Generate($"xaml-eol{lineEnding.Length}", "App1", "--platforms", "desktop");
         var files = app.TextFiles().Where(f => f.EndsWith(".xaml")).ToDictionary(f => f, f => app.Read(f).ReplaceLineEndings(lineEnding));
@@ -57,7 +58,15 @@ public class XamlFormattingTests
 
         Check(app).Should().Contain($"{files.Count} of {files.Count} files pass");
 
-        files.Should().OnlyContain(f => app.Read(f.Key) == f.Value, "a check changes nothing");
+        // Like the XAML Style Check workflow, which formats and then looks for changes.
+        var bad = app.Path("src/App1/Views/BadView.xaml");
+        File.WriteAllText(bad, _badlyFormatted + lineEnding, Encoding.UTF8);
+        TemplateFixture.Run("pwsh", ["-NoProfile", "build/format-xaml.ps1"], app.Root);
+
+        files.Should().OnlyContain(f => app.Read(f.Key) == f.Value, "they were formatted already");
+        var formatted = File.ReadAllText(bad);
+        formatted.Should().Contain($"<Grid />{lineEnding}").And.Be(formatted.ReplaceLineEndings(lineEnding));
+        File.ReadAllBytes(bad).Should().StartWith(Encoding.UTF8.Preamble.ToArray(), "it had a BOM before");
         app.Exists("artifacts/xaml").Should().BeFalse();
     }
 
