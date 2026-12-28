@@ -110,9 +110,11 @@ Apps with the "Feedback & contributing" links in Settings. Step 5 concerns every
    +Command="{x:Bind ViewModel.OpenSourceCodeCommand}"
    ```
 
-4. Copy
+4. With the tests feature, copy
    [SettingsViewModelLinksTests.cs](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/ViewModels/SettingsViewModelLinksTests.cs)
-   into the same folder of your app. Delete what's between `//#if (fileLogging)` or `//#if (rating)` and its `//#endif` if
+   into the same folder of your app, and `FakeStringLocalizer.cs` from
+   [`Fakes/`](https://github.com/MartinZikmund/uno-app-template/tree/main/tests/AppTemplate.Core.Tests/Fakes) if you don't
+   have it. Delete what's between `//#if (fileLogging)` or `//#if (rating)` and its `//#endif` if
    your app doesn't have that feature. In every other test that creates a `SettingsViewModel`, pass a logger after the
    `IApplication`, with `using Microsoft.Extensions.Logging.Abstractions;`:
 
