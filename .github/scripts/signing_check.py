@@ -230,7 +230,13 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
     except Unreadable as problem:
         report.errors.append(str(problem))
 
-    key = environment.get("CODESIGN_KEY")
+    key, name = environment.get("CODESIGN_KEY", ""), environment.get("PROFILE_NAME", "")
+    cut = "has a comma or a semicolon, and MSBuild cuts the value there. Write %2C or %3B instead"
+    if set(",;") & set(key):
+        report.errors.append(f"APPLE_CODESIGN_KEY {cut}, or just set it to Apple Distribution.")
+    if set(",;") & set(name):
+        report.errors.append(f"The variable {PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME {cut}.")
+
     if certificates and key:
         meant = [certificate for certificate in certificates if signs_with(certificate, key, platform)]
         if not meant:
@@ -246,7 +252,7 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
             select = "Select the certificate in the profile and download it again."
             report.errors.append(f"The profile in {in_profile} doesn't contain the certificate in {P12}. {select}")
     if profile:
-        check_profile(report, profile, platform, channel, bundle_id, environment.get("PROFILE_NAME", ""))
+        check_profile(report, profile, platform, channel, bundle_id, name)
     if installers:
         installer = next((certificate for certificate in installers if INSTALLER_KIND in certificate.name), None)
         if installer:
