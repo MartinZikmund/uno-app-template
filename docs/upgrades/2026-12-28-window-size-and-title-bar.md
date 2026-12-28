@@ -41,6 +41,7 @@ first, because step 4 uses its `_hasTitleBar` field.
    - [`src/AppTemplate/Infrastructure/DesktopWindowSize.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate/Infrastructure/DesktopWindowSize.cs)
      applies them.
    - [`tests/AppTemplate.Core.Tests/Infrastructure/WindowSizingTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Infrastructure/WindowSizingTests.cs)
+     tests them. It works with any sizes.
 
 2. In `src/AppTemplate/WindowShell.xaml.cs`, apply the sizes at the start of `CustomizeWindow`:
 
@@ -190,7 +191,7 @@ first, because step 4 uses its `_hasTitleBar` field.
 
 `dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj` passes. Then run the app on Windows:
 
-- The window opens at 1180x800, or smaller on a small screen, and can't be made narrower than 390.
+- The window opens at your default size, 1180x800 in the template, or smaller on a small screen, and stops at your minimum.
 - If you have displays with different scales: open Settings, then drag the window from the one with the higher scale to the
   other. It keeps its size in proportion and doesn't get too tall. The back and menu buttons still react to the mouse
   there, and after dragging the window back.
