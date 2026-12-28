@@ -59,5 +59,6 @@ public class SettingsViewModelTests
             new FakeFolderLauncher(),
             new LogFolderProvider("Logs"),
             new FakeErrorDialogService(),
+            new FakeAppRatingService(),
             new RepositoryLinks(null));
 }

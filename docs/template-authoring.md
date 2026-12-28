@@ -69,8 +69,8 @@ Say you're adding a "Telemetry" service that apps can leave out.
 
 6. **Write an upgrade note** with `features: [telemetry]`.
 
-If your feature needs another one, use a computed symbol, as `useDialogs` does with `(dialogs || rating)`, and test
-both directions, as `RatingOn_KeepsDialogsAndLauncherEvenWhenTurnedOff` does.
+If your feature needs another one, use a computed symbol, as `useDialogs` does with `(dialogs || fileLogging)`, and
+test both directions, as `FileLoggingOn_KeepsDialogsEvenWhenTurnedOff` and `FileLoggingOff_DropsDialogsWhenTurnedOff` do.
 
 ## Testing
 

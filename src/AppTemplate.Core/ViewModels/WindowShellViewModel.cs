@@ -1,17 +1,35 @@
 using System.ComponentModel;
 using AppTemplate.Core.Services;
+//#if (rating)
+using AppTemplate.Services.Rating;
+//#endif
 
 namespace AppTemplate.Core.ViewModels;
 
 public partial class WindowShellViewModel : ObservableObject
 {
     private readonly INavigationService _navigationService;
+    //#if (rating)
+    private readonly IAppRatingService _rating;
+    //#endif
     private readonly IStringLocalizer _localizer;
     private ViewModelBase? _currentPage;
+    //#if (rating)
+    private bool _mainPageShown;
+    private bool _mainPageLeft;
+    //#endif
 
-    public WindowShellViewModel(INavigationService navigationService, IStringLocalizer localizer)
+    public WindowShellViewModel(
+        INavigationService navigationService,
+        //#if (rating)
+        IAppRatingService rating,
+        //#endif
+        IStringLocalizer localizer)
     {
         _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+        //#if (rating)
+        _rating = rating ?? throw new ArgumentNullException(nameof(rating));
+        //#endif
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
     }
 
@@ -55,6 +73,9 @@ public partial class WindowShellViewModel : ObservableObject
         if (_currentPage is not null)
         {
             _currentPage.PropertyChanged += OnPagePropertyChanged;
+            //#if (rating)
+            _ = AskForRatingOnReturnAsync(_currentPage);
+            //#endif
         }
 
         UpdateTitle();
@@ -71,6 +92,36 @@ public partial class WindowShellViewModel : ObservableObject
         }
     }
 
+    //#if (rating)
+    /// <summary>How long the user has to stay on the main page before the store's rating prompt.</summary>
+    public TimeSpan PauseBeforeRating { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Coming back to the main page is a pause in any app. If yours has a better moment, call
+    /// <see cref="IAppRatingService.TryPromptForRatingAsync"/> there and remove this. See docs/app-rating.md.
+    /// </summary>
+    private async Task AskForRatingOnReturnAsync(ViewModelBase page)
+    {
+        if (page is not MainViewModel)
+        {
+            _mainPageLeft = _mainPageShown;
+            return;
+        }
+
+        _mainPageShown = true;
+        if (!_mainPageLeft)
+        {
+            return;
+        }
+
+        await Task.Delay(PauseBeforeRating);
+        if (_currentPage == page)
+        {
+            await _rating.TryPromptForRatingAsync();
+        }
+    }
+
+    //#endif
     public void NotifyCanGoBackChanged() => OnPropertyChanged(nameof(CanGoBack));
 
     [RelayCommand]
