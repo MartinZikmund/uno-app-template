@@ -41,10 +41,14 @@ Windows, and desktop on Windows and macOS, have the `TitleBar` control in the wi
 
 - **Starting minimised.** WinUI's `TitleBar` throws when its first layout happens in a minimised window, so the Windows
   head shows it only once the window opens. Uno's doesn't throw.
-- **Clickable buttons and search box.** `TitleBar` works out which parts take the mouse before it lays them out again. The
-  shell corrects that with `UpdateTitleBarInput()` when the back button, the page's title or the size changes. Call it too
-  when you change something else in the title bar, or the mouse drags the window instead of pressing your button.
+- **Your own content.** A shell can put something in the middle, such as a search box: see
+  [shells.md](./shells.md#put-something-in-the-title-bar).
+- **Clickable buttons.** `TitleBar` works out which parts take the mouse before it lays them out again. `WindowShell`
+  corrects that with `UpdateTitleBarInput()` when the back button, the page's title or a size changes. Call it too when
+  something else in the title bar moves, or the mouse drags the window instead of pressing your button.
   UI Automation presses it either way, so UI tests don't notice.
+- **Narrow windows.** `TitleBar` doesn't shorten its texts. So below 640, `WindowShell` leaves out the page's title,
+  and the Dev badge leaves out the worktree's name. Otherwise they'd cover the window's buttons.
 
 ## Closing
 

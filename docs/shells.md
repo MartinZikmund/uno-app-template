@@ -1,0 +1,121 @@
+# Shells
+
+The shell is the navigation around your pages: a pane or a row with the app's sections, and a bottom bar on phones.
+You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and `WindowShell` shows it under the title bar.
+
+## Which shell fits
+
+| `--shell` | Navigation | Fits |
+|---|---|---|
+| `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
+| `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
+
+What changes with the window's width:
+
+| Width | `left` | `top` |
+|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" |
+| Phone, below 640 | Bottom bar | Bottom bar |
+
+The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
+window uses them, so change them there. The page, its state and the way back survive a resize.
+
+The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
+the on-screen keyboard is open.
+
+## Add a section
+
+1. Add the page: view model, view and registration, as in [views.md](./views.md#adding-a-view).
+2. Add a value to `NavigationSection`, and put it on the view with `[NavigationInfo(NavigationSection.Reports)]`.
+3. Add one line to `AppSections.All` in `src/AppTemplate.Core/Navigation/AppSections.cs`:
+
+   ```csharp
+   new(NavigationSection.Reports, "Reports", "\uE9F9", navigation => navigation.Navigate<ReportsViewModel>()),
+   ```
+
+   That's the section, the key of its title, its icon from
+   [Segoe Fluent Icons](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font), and what it opens.
+   `IsFooter: true` puts it at the end with Settings.
+4. Add the title to every `Resources.resw`.
+
+The order in the list is the order on the screen, and the app starts in the first section. A page that opens from another
+page, such as details, doesn't go into the list. Give it the same `[NavigationInfo]` as its section, and the section stays
+selected.
+
+`ReportsViewModel` is only an example, it isn't in the app.
+
+## Put something in the title bar
+
+The title bar has no search box, because an app has to decide what it finds. To add one, return it from your shell's
+`TitleBarContent`:
+
+```csharp
+private readonly AutoSuggestBox _search = new()
+{
+    MaxWidth = 480,
+    PlaceholderText = Localizer.Instance["Search"],
+    QueryIcon = new SymbolIcon(Symbol.Find),
+};
+
+public UIElement? TitleBarContent => _search;
+```
+
+Linux, the web and phones have no title bar to draw into, so there it's a row above the shell. In a narrow window, the title
+bar hides it, so don't make it the only way to something.
+
+When something inside it moves without the whole content changing its size, such as a new tab that pushes a button along,
+call `IWindowShell.UpdateTitleBarInput()`. Otherwise the mouse drags the window where the button is now.
+
+## Switch to another shell
+
+An app has only the shell it uses. To get another one:
+
+1. Create a second app with the same name next to yours:
+
+   ```bash
+   dotnet new mzuno-app -n AppTemplate --shell top -o ../other-shell
+   ```
+
+2. Copy its `src/AppTemplate/Shells/TopShell.xaml` and `TopShell.xaml.cs` into yours, and delete `LeftShell.xaml` and
+   `LeftShell.xaml.cs`. Then delete the second app.
+3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
+
+   ```csharp
+   services.AddScoped<IShell, TopShell>();
+   ```
+
+4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one.
+
+Your sections and pages stay as they are.
+
+## Write your own shell
+
+A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the shorter one. It gets a
+`SectionsViewModel`, with the sections and the selected one, and has these parts to build from:
+
+| Part | What it does |
+|---|---|
+| `PageHost` | The open page. On heads without a title bar, it also has the back button. |
+| `BottomBar` | The sections on phones, with "More" |
+| `ShowSections` | The sections in a `NavigationView` |
+| `SectionButton` | One section as an icon above its title, for a bar of your own |
+
+Then register it in `App.xaml.cs` as above. A few rules keep it working everywhere:
+
+- **One `PageHost`, at every width.** A second one would lose the page and the way back when the window is resized. Move
+  and hide things around it with visual states instead.
+- **Use the two shared widths** in `AdaptiveTrigger`, not your own.
+- **Report every choice to `SectionsViewModel.Choose`, and take the selection from `Selected`.** Choosing the open section
+  does nothing, so a control's `SelectionChanged` can call it directly, also after Back. `ShowSections` and `BottomBar`
+  do this for you.
+- **Name the items for UI tests** with the section's `AutomationId`, as `ShowSections` and `BottomBar` do. From 640 up,
+  `SettingsItem` has to open Settings without anything else being opened first, because UI tests start there.
+- **Everything you can touch is at least 44 high and wide.**
+- **Call `UpdateTitleBarInput()`** as described above, if you put something in the title bar.
+<!--#if (rating)-->
+- **Keep a moment for the rating prompt.** If the app asks for a rating when someone comes back to the main page, that
+  moment never comes in a shell with tabs, for example. Ask at another one there, such as after something was finished.
+<!--#endif-->
+
+Try it at 390, 800 and 1180 wide, in light, dark and high contrast, and with the keyboard only.

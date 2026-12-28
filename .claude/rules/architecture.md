@@ -39,6 +39,7 @@ description: Project layout, MVVM, DI, navigation, and localization conventions
 1. Create `XViewModel : ViewModelBase` — in Core by default; in the head only if it depends on a head-defined type or service.
 2. Create the view as a pair: `XViewBase : ViewBase<XViewModel>` in code-behind, and `XView : XViewBase` (carrying `[NavigationInfo(NavigationSection.X)]`) with the XAML rooted at `<local:XViewBase x:Class="…XView" …>`.
 3. In `RegisterServices`: `service.RegisterView(typeof(Views.XView), typeof(XViewModel));` and `services.AddTransient<XViewModel>();`.
+4. To put it in the app's navigation, add one line to `AppSections.All` (`src/AppTemplate.Core/Navigation/AppSections.cs`). Never add items to a shell's XAML: every shell reads that list. See [`docs/shells.md`](../../docs/shells.md).
 
 ## Localization
 - **Never hardcode user-facing strings.** Add the key to **both** `src/AppTemplate/Strings/en/Resources.resw` and `src/AppTemplate/Strings/cs/Resources.resw`.

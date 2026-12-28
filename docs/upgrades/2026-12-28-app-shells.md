@@ -1,0 +1,202 @@
+---
+title: Move the navigation into a shell, with one list of sections and a bottom bar on phones
+impact: recommended
+features: []
+platforms: []
+---
+
+## Why
+
+The navigation was part of `WindowShell`, and every page needed changes in three places there. On phones it was a pane
+behind a menu button, with the back button floating over the page.
+
+Now `AppSections` in Core lists the app's sections once, and a shell shows them: `LeftShell` is the pane you have, with a
+bottom bar in narrow windows and on phones. New apps can choose another shell, and yours can switch later. It also fixes:
+
+- Back selects the right section again, also for sections other than the first one and Settings.
+- In a narrow window, the page's title and the Dev badge no longer cover the window's own buttons.
+- The search box in the title bar is gone. It never did anything.
+
+## Who is affected
+
+Every app that still has a `NavigationView` in `WindowShell.xaml`. If you've built your own navigation there, you can skip
+this, but later changes to the template's navigation won't fit your app.
+
+Apply [Extend the title bar on desktop](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-28-shell-chrome-off-the-page.md)
+and [Window size and title bar](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-28-window-size-and-title-bar.md)
+first.
+
+## Steps
+
+`mzuno-app upgrade --patch` applies all of this, except where you've changed the same lines. You'll have to do step 2
+yourself in any case, because only you know your pages.
+
+1. Create a new app with the same name, somewhere outside your repository, to copy files from:
+
+   ```bash
+   dotnet new install MZikmund.UnoApp.Templates
+   dotnet new mzuno-app -n AppTemplate -o ../fresh-app
+   ```
+
+   Copy these into your app, then delete it:
+
+   - `src/AppTemplate/Shells/`, the whole folder
+   - `src/AppTemplate.Core/Navigation/AppSection.cs` and `AppSections.cs`
+   - `src/AppTemplate.Core/ViewModels/SectionItem.cs` and `SectionsViewModel.cs`
+   - `src/AppTemplate/Controls/DevChannelBadge.xaml` and `DevChannelBadge.xaml.cs`
+   - `tests/AppTemplate.Core.Tests/Navigation/AppSectionsTests.cs`, `ViewModels/SectionsViewModelTests.cs` and
+     `Fakes/FakeNavigationService.cs`
+   - `docs/shells.md`
+
+2. In `AppSections.cs`, add a line for each `NavigationViewItem` you have. For example, this item and its `case` in
+   `NavigateToSection`:
+
+   ```xml
+   <NavigationViewItem Content="{markup:Localize Key=Reports}" Tag="Reports">
+       <NavigationViewItem.Icon>
+           <FontIcon Glyph="&#xE9F9;" />
+       </NavigationViewItem.Icon>
+   </NavigationViewItem>
+   ```
+
+   become:
+
+   ```csharp
+   new(NavigationSection.Reports, "Reports", "\uE9F9", navigation => navigation.Navigate<ReportsViewModel>()),
+   ```
+
+   Keep Settings last, with `IsFooter: true`.
+
+3. In `src/AppTemplate/WindowShell.xaml`:
+
+   - On the `TitleBar`, remove `IsPaneToggleButtonVisible`, `PaneToggleRequested` and `Subtitle`, and the `TitleBar.Content`
+     with the search box. If you made that box work, move it to the shell's `TitleBarContent`, as described in
+     `docs/shells.md`.
+   - Replace the whole `NavigationView` and the `PageRowBadge` after it with:
+
+     ```xml
+     <!--  What the shell puts in the title bar, on heads without one.  -->
+     <Border x:Name="TitleBarContentRow" />
+
+     <!--  The navigation and the pages  -->
+     <Border x:Name="ShellHost" Grid.Row="1" />
+     ```
+
+4. In `src/AppTemplate/WindowShell.xaml.cs`:
+
+   - Delete the `Navigation` region, except `AppTitleBar_BackRequested`, which becomes:
+
+     ```csharp
+     private void AppTitleBar_BackRequested(TitleBar sender, object args) => ViewModel.GoBack();
+     ```
+
+   - Replace the `_hasTitleBar` field with a property, and use it everywhere:
+
+     ```csharp
+     /// <summary>
+     /// Whether the app draws the window's title bar. Linux, the web and phones have none to draw into.
+     /// </summary>
+     public static bool HasTitleBar { get; } = AppWindowTitleBar.IsCustomizationSupported();
+     ```
+
+   - Add two fields, and create the shell in the constructor, right after `windowShellProvider.SetShell(...)`. Remove the
+     later line that sets `ViewModel`. This needs `using AppTemplate.Shells;`:
+
+     ```csharp
+     private readonly SectionsViewModel _sections;
+     private readonly IShell _shell;
+     ```
+
+     ```csharp
+     ViewModel = ServiceProvider.GetRequiredService<WindowShellViewModel>();
+     _sections = ServiceProvider.GetRequiredService<SectionsViewModel>();
+     _shell = ServiceProvider.GetRequiredService<IShell>();
+     ShellHost.Child = (UIElement)_shell;
+     ```
+
+   - Return the shell's frame, and use `RootFrame` instead of `InnerFrame` in the rest of the file:
+
+     ```csharp
+     public Frame RootFrame => _shell.RootFrame;
+     ```
+
+   - In the `Navigated` handler, replace `UpdateNavigationViewSelection();` with `_sections.UpdateSelection();`.
+   - In the constructor, open the first page and keep the subtitle up to date:
+
+     ```csharp
+     Loaded += (_, _) => _sections.OpenFirst();
+     SizeChanged += (_, _) => UpdateSubtitle();
+     UpdateSubtitle();
+     ```
+
+     ```csharp
+     // TitleBar doesn't shorten its texts, so in a narrow window the last ones would end up under the window's buttons.
+     // Not a visual state: WinUI's TitleBar crashes when a setter empties its subtitle.
+     private void UpdateSubtitle() =>
+         AppTitleBar.Subtitle = ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
+     ```
+
+     Call `UpdateSubtitle()` in `ViewModel_PropertyChanged` too, when `Title` changes.
+   - In `CustomizeWindow`, show what the shell puts in the title bar:
+
+     ```csharp
+     var titleBarContent = _shell.TitleBarContent;
+     if (HasTitleBar)
+     {
+         _associatedWindow.ExtendsContentIntoTitleBar = true;
+         _associatedWindow.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+         _associatedWindow.SetTitleBar(AppTitleBar);
+         AppTitleBar.Content = titleBarContent;
+         if (titleBarContent is FrameworkElement content)
+         {
+             content.SizeChanged += (_, _) => UpdateTitleBarInput();
+         }
+     }
+     else
+     {
+         AppTitleBar.Visibility = Visibility.Collapsed;
+         TitleBarContentRow.Child = titleBarContent;
+     }
+     ```
+
+   - Make `UpdateTitleBarInput` public, and add it to `src/AppTemplate/Infrastructure/IWindowShell.cs`:
+
+     ```csharp
+     void UpdateTitleBarInput();
+     ```
+
+5. In `RegisterServices` in `src/AppTemplate/App.xaml.cs`, register both, with `using AppTemplate.Core.Navigation;` and
+   `using AppTemplate.Shells;`:
+
+   ```csharp
+   services.AddScoped<IShell, LeftShell>();
+   ```
+
+   ```csharp
+   services.AddScoped(sp => new SectionsViewModel(
+       AppSections.All,
+       sp.GetRequiredService<INavigationService>(),
+       sp.GetRequiredService<IStringLocalizer>()));
+   ```
+
+6. In `src/AppTemplate/Resources/Styles.xaml`, add the window widths:
+
+   ```xml
+   <!--  Window widths where the shell changes. Narrower than the first one is a phone. See docs/shells.md.  -->
+   <x:Double x:Key="MediumWindowWidth">640</x:Double>
+   <x:Double x:Key="WideWindowWidth">1008</x:Double>
+   ```
+
+7. Add `Back` ("Back", "Zpět") and `More` ("More", "Více") to every `Resources.resw`.
+8. In `.template-state.json`, add `"shell": "left"` to the options.
+9. If you have UI tests, update their ids. Items are now called after their section, so `MainNavItem` is `MainItem`.
+   `SettingsItem` stays.
+
+## Verify
+
+```bash
+dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
+```
+
+Then run the app. Make the window narrower: at about 640 the pane turns into a bar at the bottom, with the same page open.
+Open Settings and go back: the first section is selected again.
