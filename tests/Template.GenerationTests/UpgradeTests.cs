@@ -186,6 +186,12 @@ public class UpgradeTests
         ["src/AppTemplate/App.xaml.cs"] = text => text.Replace("private static void ConfigureLogging", "// From the new template\n    private static void ConfigureLogging"),
     };
 
+    /// <summary>The files the tool lists as skipped, with the reason.</summary>
+    private static IEnumerable<string> Skipped(string output) =>
+        output.Split('\n').Select(line => line.TrimEnd())
+            .SkipWhile(line => !line.StartsWith("Skipped")).Skip(1)
+            .TakeWhile(line => line.StartsWith("  ")).Select(line => line.Trim());
+
     private static string Patch(GeneratedApp app, string next) =>
         Tool(app.Root, "upgrade", "--patch", "--from-source", TemplateFixture.PackagePath, "--template-source", next);
 
@@ -241,6 +247,25 @@ public class UpgradeTests
         File.ReadAllText(share).Should().Contain("the app's own change");
         app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
         output.Should().Contain("ShareService.cs").And.Contain("Skipped");
+    }
+
+    [TestMethod]
+    public void Patch_AppMovedAFileTheTemplateMovesToo_PointsAtTheOldPlace()
+    {
+        var app = CreateApp("tool-moved", "--platforms", "desktop");
+        Directory.CreateDirectory(app.Path("src/ContosoNotes/Sharing"));
+        File.Move(app.Path("src/ContosoNotes/Services/ShareService.cs"), app.Path("src/ContosoNotes/Sharing/ShareService.cs"));
+        Commit(app, "move share");
+
+        var output = Patch(app, NextVersion(
+            "moved",
+            new() { ["src/AppTemplate/Services/ShareService.cs"] = _ => null },
+            new() { ["src/AppTemplate/Services/Share/ShareService.cs"] = "namespace AppTemplate.Services;\n\npublic sealed class ShareService;\n" }));
+
+        // The class exists twice now, so the owner has to hear about it.
+        app.Exists("src/ContosoNotes/Services/Share/ShareService.cs").Should().BeTrue();
+        app.Exists("src/ContosoNotes/Sharing/ShareService.cs").Should().BeTrue();
+        Skipped(output).Should().Equal("src/ContosoNotes/Services/ShareService.cs: the template removed it, and your app no longer has it there");
     }
 
     [TestMethod]
@@ -404,7 +429,10 @@ public class UpgradeTests
 
         var output = Tool(app.Root, "upgrade", "--patch", "--from-source", old, "--template-source", NextVersion("switched", _appCodeEdit));
 
-        output.Should().Contain("cleanly");
+        output.Should().NotContain("conflict");
+        Skipped(output).Should().BeEquivalentTo(
+            "src/ContosoNotes/Shells/LeftShell.xaml: the template removed it, and your app no longer has it there",
+            "src/ContosoNotes/Shells/LeftShell.xaml.cs: the template removed it, and your app no longer has it there");
         TemplateFixture.Run("git", ["status", "--porcelain"], app.Root).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Should().OnlyContain(line => line.EndsWith("App.xaml.cs") || line.EndsWith(".template-state.json"));
         app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template").And.Contain("AddScoped<IShell, TopShell>");
