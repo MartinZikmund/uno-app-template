@@ -40,13 +40,14 @@ runs:
         executable="$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"
         mkdir -p "$OUTPUT"
 
-        latest='[.runtimes[] | select(.isAvailable)] | last'
-        runtime="$(xcrun simctl list runtimes "$PLATFORM" -j | jq -r "$latest | .identifier")"
-        # Not every model works with every runtime, so ask the runtime. The iOS one lists iPads too.
-        device_type="$(xcrun simctl list runtimes "$PLATFORM" -j \
-          | jq -r "$latest | [.supportedDeviceTypes[] | select(.productFamily != \"iPad\")] | last | .identifier")"
+        # Ask the runtime which models it runs. Apple also ships runtimes for one new model only, so skip those, and iPads.
+        choice="$(xcrun simctl list runtimes "$PLATFORM" -j | jq -r '
+          [.runtimes[] | select(.isAvailable and (.supportedDeviceTypes | length) > 1)] | last
+          | "\([.supportedDeviceTypes[] | select(.productFamily != "iPad")] | first | .identifier) \(.identifier)"')"
+        read -r device_type runtime <<< "$choice"
+        echo "$device_type with $runtime"
         device="$(xcrun simctl create smoke "$device_type" "$runtime")"
-        xcrun simctl bootstatus "$device" -b
+        xcrun simctl bootstatus "$device" -b | tail -3  # it repeats its progress hundreds of times
         xcrun simctl install "$device" "$app"
 
         launching="$(mktemp)"
@@ -72,5 +73,4 @@ runs:
         [ -n "$problem" ] || { echo "$bundle_id is still running after 30 s"; exit 0; }
         echo "::error::$bundle_id $problem in the $PLATFORM simulator. See the log below, and the files in this run's artifact."
         tail -n 60 "$OUTPUT/stdout.txt" "$OUTPUT/stderr.txt" || true
-        xcrun simctl spawn "$device" log show --last 2m --style compact --predicate "process == '$executable'" | tail -60 || true
         exit 1
