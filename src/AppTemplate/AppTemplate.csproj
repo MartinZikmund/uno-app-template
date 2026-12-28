@@ -155,6 +155,19 @@
     </ItemGroup>
     <!--#endif-->
 
+    <!--#if (hasWasm)-->
+    <!-- The web app loads Open Sans without its condensed faces. See docs/web-first-load.md. -->
+    <ItemGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <Content Include="Platforms\WebAssembly\Fonts\OpenSansWeb.ttf.manifest" Link="Assets\Fonts\OpenSansWeb.ttf.manifest" />
+    </ItemGroup>
+
+    <!-- What the service worker shouldn't fetch in the background either: those faces, and OpenSans.ttf, which holds all
+         faces in one file that Uno never reads. -->
+    <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <WasmShellPWAPrecacheExclude>$(WasmShellPWAPrecacheExclude);OpenSans_*.ttf;OpenSans.ttf</WasmShellPWAPrecacheExclude>
+    </PropertyGroup>
+    <!--#endif-->
+
     <ItemGroup>
       <Page Update="Resources\DataTemplates.xaml">
         <Generator>MSBuild:Compile</Generator>
