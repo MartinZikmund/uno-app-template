@@ -48,7 +48,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         Loading += WindowShell_Loading;
         Loaded += (_, _) => UpdateStatusBarForeground();
         ActualThemeChanged += (_, _) => UpdateStatusBarForeground();
-        AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarInput();
+        AppTitleBar.SizeChanged += AppTitleBar_SizeChanged;
 
         UpdateWindowTitle();
     }
@@ -71,6 +71,14 @@ public sealed partial class WindowShell : Page, IWindowShell
         {
             UpdateTitleBarInput();
         }
+    }
+
+    private void AppTitleBar_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateTitleBarInput();
+
+        // TitleBar writes its own title over the window's at its first layout, and when a narrow window gets wide again.
+        UpdateWindowTitle();
     }
 
     // TitleBar works out where its buttons and search box are before it lays them out again. In their new places, the

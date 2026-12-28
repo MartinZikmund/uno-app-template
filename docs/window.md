@@ -42,6 +42,9 @@ Windows, and desktop on Windows and macOS, have the `TitleBar` control in the wi
 
 - **Starting minimised.** WinUI's `TitleBar` throws when its first layout happens in a minimised window, so the Windows
   head shows it only once the window opens. Uno's doesn't throw.
+- **The window's title.** `TitleBar` replaces it with its own `Title`, the plain app name, at its first layout and when a
+  narrow window gets wide enough for the text again. The shell sets the title with the page's name again when the title
+  bar changes size.
 - **Clickable buttons and search box.** `TitleBar` works out which parts take the mouse before it lays them out again. The
   shell corrects that with `UpdateTitleBarInput()` when the back button, the page's title or the size changes. Call it too
   when you change something else in the title bar, or the mouse drags the window instead of pressing your button.
