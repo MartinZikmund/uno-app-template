@@ -32,6 +32,10 @@ first.
 `mzuno-app upgrade --patch` applies all of this, except where you've changed the same lines. You'll have to do step 2
 yourself in any case, because only you know your pages.
 
+The patch also records `"shell": "left"` in `.template-state.json`. Leave it like that if you make a shell of your own:
+[Write your own shell](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/shells.md#write-your-own-shell)
+explains what upgrades do then.
+
 1. Create a new app with the same name, somewhere outside your repository, to copy files from:
 
    ```bash

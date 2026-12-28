@@ -220,6 +220,29 @@ public class UpgradeNoteTests
     }
 
     [TestMethod]
+    [DataRow("platforms", "desktop|watch", "'watch'*platforms*android, *desktop*")]
+    [DataRow("shell", "topp", "'topp'*shell*left, top*")]
+    public void State_Validate_NamesTheUnknownValueAndTheValidOnes(string option, string value, string message)
+    {
+        var state = WizardTestData.State() with { Options = new Dictionary<string, string> { [option] = value } };
+
+        state.Validate(WizardTestData.RealManifest()).Should().ContainSingle()
+            .Which.Should().Match("*" + message).And.Contain(TemplateState.FileName);
+    }
+
+    [TestMethod]
+    [DataRow("platforms", "desktop|windows")]
+    [DataRow("shell", "top")]
+    [DataRow("shell", "")]
+    [DataRow("retiredChoice", "anything")]
+    public void State_Validate_WhatTheTemplateHasOrNoLongerAsks_IsFine(string option, string value)
+    {
+        var state = WizardTestData.State() with { Options = new Dictionary<string, string> { [option] = value } };
+
+        state.Validate(WizardTestData.RealManifest()).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void RealNotes_AllParseAndReferenceRealFeaturesAndPlatforms()
     {
         var manifest = WizardTestData.RealManifest();
