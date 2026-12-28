@@ -191,6 +191,18 @@
   <data name="More" xml:space="preserve">
     <value>V&#237;ce</value>
   </data>
+  <!--#if (tabsShell)-->
+  <data name="NewTab" xml:space="preserve">
+    <value>Nov&#225; karta</value>
+  </data>
+  <data name="CloseTab" xml:space="preserve">
+    <value>Zav&#345;&#237;t kartu</value>
+  </data>
+  <data name="OpenTabsFormat" xml:space="preserve">
+    <value>Otev&#345;en&#233; karty: {0}</value>
+    <comment>{0} is their number.</comment>
+  </data>
+  <!--#endif-->
   <!--#if (rating)-->
   <data name="RateApp" xml:space="preserve">
     <value>Ohodnotit aplikaci</value>

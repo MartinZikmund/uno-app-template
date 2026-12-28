@@ -196,6 +196,10 @@ public partial class App : Application, IApplication
         //#if (topShell)
         services.AddScoped<IShell, TopShell>();
         //#endif
+        //#if (tabsShell)
+        services.AddScoped<IShell, TabsShell>();
+        services.AddScoped<TabsViewModel>();
+        //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);
         //#endif

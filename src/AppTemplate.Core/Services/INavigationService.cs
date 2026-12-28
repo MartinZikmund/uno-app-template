@@ -8,6 +8,9 @@ public interface INavigationService
 
     NavigationSection? CurrentSection { get; }
 
+    /// <summary>
+    /// Starts navigating in the window's open frame. Call it again when another one is open.
+    /// </summary>
     void Initialize();
 
     void Navigate<TViewModel>();

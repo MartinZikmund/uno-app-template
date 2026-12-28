@@ -1,0 +1,167 @@
+using System.Collections.ObjectModel;
+using AppTemplate.Core.Services;
+
+namespace AppTemplate.Core.ViewModels;
+
+/// <summary>
+/// The open tabs. A view model that opens something in a tab of its own gets this injected. See docs/document-tabs.md.
+/// </summary>
+public partial class TabsViewModel : ObservableObject
+{
+    private readonly SectionsViewModel _sections;
+    private readonly INavigationService _navigationService;
+    private readonly WindowShellViewModel _window;
+
+    public TabsViewModel(SectionsViewModel sections, INavigationService navigationService, WindowShellViewModel window)
+    {
+        _sections = sections;
+        _navigationService = navigationService;
+        _window = window;
+
+        // Navigation always happens in the active tab.
+        _window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WindowShellViewModel.CurrentPage))
+            {
+                Active.Page = _window.CurrentPage;
+            }
+        };
+        _sections.PropertyChanged += (_, _) => Active.Section = _sections.Selected;
+
+        // Empty until the window opens the app's first page in it.
+        Active = Add(key: null);
+    }
+
+    /// <summary>In the order on the screen. Dragging a tab changes it.</summary>
+    public ObservableCollection<DocumentTab> Tabs { get; } = [];
+
+    [ObservableProperty]
+    public partial DocumentTab Active { get; private set; }
+
+    /// <summary>Every section, for a menu.</summary>
+    public IEnumerable<SectionItem> Sections => _sections.MenuItems.Concat(_sections.FooterItems);
+
+    /// <summary>The sections with a button of their own, such as Settings.</summary>
+    public IEnumerable<SectionItem> FooterSections => _sections.FooterItems;
+
+    /// <summary>Whether a menu has anything to add to the new tab button and the buttons of the footer sections.</summary>
+    public bool NeedsMenu => _sections.MenuItems.Count > 1;
+
+    public ITabsView? View { get; set; }
+
+    /// <summary>Opens the app's first section in a new tab.</summary>
+    [RelayCommand]
+    public void NewTab() => Open(_sections.MenuItems[0].Definition.Open);
+
+    /// <summary>
+    /// Opens a page in a new tab.
+    /// </summary>
+    /// <param name="open">Navigates to the page.</param>
+    /// <param name="key">What the page shows, such as a file's path. If a tab with an equal key is open, it's used instead.</param>
+    public void Open(Action<INavigationService> open, object? key = null)
+    {
+        if (key is not null && Tabs.FirstOrDefault(tab => key.Equals(tab.Key)) is { } existing)
+        {
+            Activate(existing);
+            return;
+        }
+
+        //#if (rating)
+        _window.SkipNextRating = true;
+        //#endif
+        Active = Add(key);
+        open(_navigationService);
+    }
+
+    /// <summary>Opens the first section in a new tab, and every other one in the tab that has it already, if there is one.</summary>
+    public void OpenSection(SectionItem section)
+    {
+        if (section == _sections.MenuItems[0])
+        {
+            NewTab();
+            return;
+        }
+
+        Open(section.Definition.Open, key: section.Section);
+
+        // Its tab may show a page of another section by now.
+        _sections.Choose(section);
+    }
+
+    public void Activate(DocumentTab tab)
+    {
+        // A tab that is being dragged isn't in the list for a moment.
+        if (Tabs.Contains(tab))
+        {
+            Active = tab;
+        }
+    }
+
+    /// <summary>Switches to the tab at a place in the row, which starts at 0. Does nothing when there are fewer.</summary>
+    public void ActivateAt(int index)
+    {
+        if (index >= 0 && index < Tabs.Count)
+        {
+            Active = Tabs[index];
+        }
+    }
+
+    /// <summary>Switches to the tab <paramref name="step"/> places further, and starts over at the end.</summary>
+    public void ActivateNext(int step = 1) =>
+        ActivateAt((Tabs.IndexOf(Active) + step + Tabs.Count) % Tabs.Count);
+
+    /// <summary>
+    /// Every way to close a tab ends up here. The last one closes the window, or makes way for a new tab where an app can't
+    /// close its window.
+    /// </summary>
+    public void Close(DocumentTab tab)
+    {
+        var index = Tabs.IndexOf(tab);
+        if (index < 0)
+        {
+            return;
+        }
+
+        if (Tabs.Count == 1)
+        {
+            if (View?.TryCloseWindow() == true)
+            {
+                return;
+            }
+
+            NewTab();
+        }
+
+        if (tab == Active)
+        {
+            //#if (rating)
+            // People often close several tabs in a row.
+            _window.SkipNextRating = true;
+            //#endif
+            ActivateAt(index < Tabs.Count - 1 ? index + 1 : index - 1);
+        }
+
+        Tabs.Remove(tab);
+        tab.Page = null;
+        View?.RemovePages(tab);
+    }
+
+    partial void OnActiveChanged(DocumentTab value) => _window.ShowPage(value.Page);
+
+    private DocumentTab Add(object? key)
+    {
+        DocumentTab tab = new(key, Close);
+        Tabs.Add(tab);
+        return tab;
+    }
+}
+
+/// <summary>What <see cref="TabsViewModel"/> needs from the shell that shows it.</summary>
+public interface ITabsView
+{
+    /// <summary>Returns <see langword="false"/> where an app can't close its window, such as on phones.</summary>
+    bool TryCloseWindow();
+
+    /// <summary>Lets go of a closed tab's pages.</summary>
+    void RemovePages(DocumentTab tab);
+}

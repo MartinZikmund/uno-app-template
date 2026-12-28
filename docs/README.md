@@ -27,6 +27,9 @@ One page per topic. Keep it that way.
 <!--#if (rating)-->
 - [app-rating.md](./app-rating.md) — the store's rating prompt, when it appears, and "Rate this app" in Settings.
 <!--#endif-->
+<!--#if (tabsShell)-->
+- [document-tabs.md](./document-tabs.md) — opening something in a tab, what happens when tabs close, and the keys.
+<!--#endif-->
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.

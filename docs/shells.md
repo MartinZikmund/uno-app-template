@@ -1,6 +1,6 @@
 # Shells
 
-The shell is the navigation around your pages: a pane or a row with the app's sections, and a bottom bar on phones.
+The shell is the navigation around your pages, such as a pane with the app's sections and a bottom bar on phones.
 You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and `WindowShell` shows it under the title bar.
 
 ## Which shell fits
@@ -9,20 +9,25 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 |---|---|---|
 | `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
+| `tabs` | A tab for each open page, in the title bar | Several documents or records open at once, like in a browser. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` |
-|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" |
-| Phone, below 640 | Bottom bar | Bottom bar |
+| Width | `left` | `top` | `tabs` |
+|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The whole row |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | Tabs get narrower, then the row scrolls |
+| Phone, below 640 | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
 
 The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
 the on-screen keyboard is open.
+<!--#if (tabsShell)-->
+
+How to open your own documents in tabs is in [document-tabs.md](./document-tabs.md).
+<!--#endif-->
 
 ## Add a section
 
@@ -77,8 +82,7 @@ An app has only the shell it uses. To get another one:
    dotnet new mzuno-app -n AppTemplate --shell top -o ../other-shell
    ```
 
-2. Copy its `src/AppTemplate/Shells/TopShell.xaml` and `TopShell.xaml.cs` into yours, and delete `LeftShell.xaml` and
-   `LeftShell.xaml.cs`. Then delete the second app.
+2. Replace your `src/AppTemplate/Shells/` with the one from there.
 3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
 
    ```csharp
@@ -86,6 +90,16 @@ An app has only the shell it uses. To get another one:
    ```
 
 4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one.
+5. Only for `tabs`: also copy `DocumentTab.cs`, `TabsViewModel.cs` and `WindowShellViewModel.cs` from
+   `src/AppTemplate.Core/ViewModels/`, their tests, `docs/document-tabs.md`, `TabViewItemMinWidth` from
+   `Resources/Styles.xaml`, and the texts `NewTab`, `CloseTab` and `OpenTabsFormat` from every `Resources.resw`. Register the
+   view model next to the shell:
+
+   ```csharp
+   services.AddScoped<TabsViewModel>();
+   ```
+
+6. Delete the second app.
 
 Your sections and pages stay as they are.
 
@@ -101,10 +115,13 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `ShowSections` | The sections in a `NavigationView` |
 | `SectionButton` | One section as an icon above its title, for a bar of your own |
 
+An app with `tabs` doesn't have these, because that shell uses none of them. Copy them from an app with `top`.
+
 Then register it in `App.xaml.cs` as above. A few rules keep it working everywhere:
 
 - **One `PageHost`, at every width.** A second one would lose the page and the way back when the window is resized. Move
-  and hide things around it with visual states instead.
+  and hide things around it with visual states instead. A shell that keeps several pages open, such as one in each tab, needs a
+  frame for each. It returns the open one as `RootFrame`, and raises `RootFrameChanged` when that's another one.
 - **Use the two shared widths** in `AdaptiveTrigger`, not your own.
 - **Report every choice to `SectionsViewModel.Choose`, and take the selection from `Selected`.** Choosing the open section
   does nothing, so a control's `SelectionChanged` can call it directly, also after Back. `ShowSections` and `BottomBar`
@@ -114,11 +131,12 @@ Then register it in `App.xaml.cs` as above. A few rules keep it working everywhe
 - **Everything you can touch is at least 44 high and wide.**
 - **Call `UpdateTitleBarInput()`** as described above, if you put something in the title bar.
 - **Leave the window's title to `WindowShell`.** It has the open page's name. With something in the title bar, WinUI writes
-  the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back.
+  the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back. If your shell shows the
+  page's name in the title bar itself, return `false` from `ShowsTitle`.
+- **Set the shell's `Background`** if the title bar should have a color of its own instead of Mica.
 <!--#if (rating)-->
 - **Keep a moment for the rating prompt.** [The app asks](./app-rating.md#when-the-app-asks) when someone comes back to the
-  main page. In a shell with tabs, for example, that moment may never come. Ask at another one there, such as after
-  something was finished.
+  main page. If that moment never comes in your shell, ask at another one, such as after something was finished.
 <!--#endif-->
 
 Try it at 390, 800 and 1180 wide, in light, dark and high contrast, and with the keyboard only.
