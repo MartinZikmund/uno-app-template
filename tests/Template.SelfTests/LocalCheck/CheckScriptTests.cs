@@ -21,7 +21,10 @@ public class CheckScriptTests
         function global:dotnet {
             Add-Content $global:pretend.Calls "$args"
             $global:LASTEXITCODE = 0
-            if ("$args" -like 'msbuild *Tests*') { return '{ "Properties": { "TargetFramework": "net11.0", "TargetFrameworks": "" } }' }
+            if ("$args" -like 'msbuild *Windows.Tests*') {
+                return '{ "Properties": { "TargetFramework": "", "TargetFrameworks": "net11.0;net11.0-windows10.0.26100" } }'
+            }
+            if ("$args" -like 'msbuild *tests*') { return '{ "Properties": { "TargetFramework": "net11.0", "TargetFrameworks": "" } }' }
             if ("$args" -like 'msbuild *') {
                 return @{ Properties = @{ TargetFramework = ''; TargetFrameworks = $global:pretend.Platforms } } | ConvertTo-Json
             }
@@ -120,6 +123,25 @@ public class CheckScriptTests
 
         exitCode.Should().Be(0, output);
         output.Should().Contain("Test TestHelpers ... not a test project").And.Contain("Test AppTemplate.Core.Tests ... ok");
+    }
+
+    [TestMethod]
+    public void PlatformsOfAnotherSystem_AreSkippedInTestsAndBuilds()
+    {
+        Write("tests/Windows.Tests/Windows.Tests.csproj", "<Project />");
+        var script = File.ReadAllText(Path.Combine(_app, "build/check.ps1"));
+        Write("build/check.ps1", script.Replace("$IsWindows", "$false").Replace("$IsLinux", "$true"));
+
+        var (exitCode, output) = Run("net11.0-ios;net11.0-windows10.0.26100;net11.0-desktop", options: "-Full");
+
+        exitCode.Should().Be(2, output);
+        output.Should().Contain("Test Windows.Tests net11.0-windows10.0.26100 ... skipped, it needs Windows")
+            .And.Contain("Test Windows.Tests net11.0 ... ok")
+            .And.Contain("Build net11.0-windows10.0.26100 ... skipped, it needs Windows")
+            .And.Contain("Publish trimmed Windows release ... skipped, it needs Windows")
+            .And.Contain("Build net11.0-ios ... skipped, it needs a Mac or Windows")
+            .And.Contain("Build net11.0-desktop ... ok");
+        Calls().Should().NotContain(call => call.Contains("-f net11.0-windows") || call.Contains("-f net11.0-ios"));
     }
 
     [TestMethod]
