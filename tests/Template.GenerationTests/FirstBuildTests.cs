@@ -84,6 +84,20 @@ public class FirstBuildTests
             $"\nNext:\n  dotnet workload restore \"{solution}\"\n  dotnet workload install wasm-tools\n  dotnet build \"{project}\" -f {framework}\n");
     }
 
+    [TestMethod]
+    public void TheWizard_GetsWhatTheToolPrints()
+    {
+        CreatedApp created = new("folder", "There's no first commit.", new(["dotnet build"], "It may ask."));
+
+        var response = WizardServer.Describe("Contoso", created);
+
+        response.Success.Should().BeTrue();
+        response.NextCommands.Should().Equal("dotnet build");
+        response.NextNote.Should().Be("It may ask.");
+        response.Warning.Should().Be("There's no first commit.");
+        response.Message.Should().NotContain("commit", "the warning has a place of its own");
+    }
+
     private static FirstBuild Plan(string platforms, string computer) =>
         FirstBuild.For([.. platforms.Split(';').Select(platform => $"net99.0-{platform}")], "App.slnx", "App.csproj", OSPlatform.Create(computer));
 }

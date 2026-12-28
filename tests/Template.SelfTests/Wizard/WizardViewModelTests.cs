@@ -246,6 +246,22 @@ public class WizardViewModelTests
     }
 
     [TestMethod]
+    [DataRow("There's no first commit.")]
+    [DataRow(null)]
+    public async Task Create_ShowsWhatDidNotWork(string? warning)
+    {
+        FakeApi api = new() { Info = new("1.0", @"C:\Apps", true), Response = new(true, "Created", @"C:\Apps\Contoso", Warning: warning) };
+        WizardViewModel wizard = new(api);
+        await wizard.LoadAsync();
+        wizard.Name = "Contoso";
+
+        await wizard.CreateCommand.ExecuteAsync(null);
+
+        wizard.IsCreated.Should().BeTrue("the app is there all the same");
+        wizard.CreateWarning.Should().Be(warning);
+    }
+
+    [TestMethod]
     public async Task Create_InAPreview_IsOff()
     {
         WizardViewModel wizard = new(new FakeApi());
