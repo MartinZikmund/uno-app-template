@@ -37,7 +37,13 @@ internal sealed partial class StoreReview : IStoreReview
         return result.Status is StoreRateAndReviewStatus.Succeeded or StoreRateAndReviewStatus.CanceledByUser;
     }
 #elif __IOS__
+#if DEBUG
+    // Development builds always show the prompt.
     public bool CanPrompt => true;
+#else
+    // TestFlight never shows the prompt, so asking there would use up the tester's only one.
+    public bool CanPrompt => Foundation.NSBundle.MainBundle.AppStoreReceiptUrl?.LastPathComponent != "sandboxReceipt";
+#endif
 
     public Uri? ReviewPage => StoreReviewPage.ForAppStore(_config.AppStoreId);
 

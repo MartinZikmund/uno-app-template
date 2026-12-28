@@ -30,7 +30,7 @@ on that platform. The prompt doesn't use the ids.
 |---|---|---|
 | Windows (WinAppSDK) | Copies installed from the Microsoft Store | With `MicrosoftStoreId` |
 | Android | Copies installed from Google Play | Copies installed from Google Play |
-| iOS | Yes, but Apple shows nothing in TestFlight | With `AppStoreId` |
+| iOS | Copies from the App Store, and debug builds | With `AppStoreId` |
 | macOS (Desktop) | No | Copies from the Mac App Store, with `AppStoreId` |
 | Windows and Linux (Desktop), web, tvOS | No | No |
 
@@ -76,7 +76,9 @@ once the store accepted the request, and never throws.
 
 ## Testing it
 
-- **iOS**: a debug build always shows the prompt. TestFlight never does.
+- **iOS**: a debug build always shows the prompt. TestFlight
+  [never does](https://developer.apple.com/documentation/storekit/requestreviewaction), so the app doesn't ask there
+  and testers still get the prompt in the App Store version.
 - **Android**: install the app from an internal test track, with an account that hasn't reviewed it. A copy from your
   computer isn't from Google Play, so it gets neither the prompt nor the link.
 - **Windows**: install the app from the Microsoft Store. A package you built or downloaded elsewhere is never asked.
