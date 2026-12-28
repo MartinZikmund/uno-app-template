@@ -382,11 +382,11 @@ public sealed partial class WizardViewModel : ObservableObject
         CommandLine = _selection.ToCommandLine(ExampleName);
 
         var features = _manifest.Features.ToList();
-        var left = features.Where(feature => !_selection.IsEnabled(feature.Id)).Select(feature => feature.DisplayName).ToList();
+        var picked = features.Where(feature => _selection.IsEnabled(feature.Id)).ToList();
         PlatformsText = _selection.Platforms.Count == 0
             ? "None yet"
             : string.Join(", ", _manifest.Platforms.Where(p => _selection.IsPlatformEnabled(p.Id)).Select(p => p.DisplayName));
-        FeaturesText = left.Count == 0 ? $"All {features.Count}" : $"{features.Count - left.Count} of {features.Count}";
+        FeaturesText = picked.Count == features.Count ? $"All {features.Count}" : $"{picked.Count} of {features.Count}";
 
         // Non-breaking spaces, so a narrow window only breaks it after a dot.
         Summary = string.Join(
@@ -399,7 +399,7 @@ public sealed partial class WizardViewModel : ObservableObject
                 StartingPointItem.Counted(_selection.Features.Count, "feature"),
             }.OfType<string>().Select(part => part.Replace(' ', '\u00A0')));
 
-        Overview = [.. BuildOverview(left)];
+        Overview = [.. BuildOverview(picked, [.. features.Except(picked)])];
         Problems = [.. _selection.FindProblems().Select(problem => new OverviewItem("", problem.Message, StepFor(problem.Field), Open))];
         CommandHint = Problems.Count == 0 ? ""
             : _selection.Name.Length == 0 ? $"{ExampleName} is only an example. Name your app to get your own command."
@@ -410,7 +410,7 @@ public sealed partial class WizardViewModel : ObservableObject
         }
     }
 
-    private IEnumerable<OverviewItem> BuildOverview(List<string> leftOut)
+    private IEnumerable<OverviewItem> BuildOverview(List<ManifestFeature> picked, List<ManifestFeature> leftOut)
     {
         foreach (var step in Steps)
         {
@@ -426,13 +426,24 @@ public sealed partial class WizardViewModel : ObservableObject
                     yield return new(step.Title, PlatformsText, step, Open);
                     break;
                 case StepKind.Features:
-                    yield return new(step.Title, leftOut.Count == 0 ? FeaturesText : $"{FeaturesText}. Without {string.Join(", ", leftOut)}.", step, Open);
+                    yield return new(step.Title, FeaturesText + ShorterList(picked, leftOut), step, Open);
                     break;
                 case StepKind.Details:
                     yield return new(step.Title, string.Join("\n", Details.Select(item => $"{item.Title}: {item.Result}")), step, Open);
                     break;
             }
         }
+    }
+
+    private static string ShorterList(List<ManifestFeature> picked, List<ManifestFeature> leftOut)
+    {
+        if (picked.Count == 0 || leftOut.Count == 0)
+        {
+            return "";
+        }
+
+        var (words, features) = picked.Count <= leftOut.Count ? ("Only", picked) : ("All except", leftOut);
+        return $". {words} {string.Join(", ", features.Select(feature => feature.DisplayName))}.";
     }
 
     // Whatever somebody ticks themselves becomes a card of its own. It stays when they try a ready-made one, so
