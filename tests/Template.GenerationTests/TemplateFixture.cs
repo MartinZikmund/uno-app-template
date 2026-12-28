@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using MZikmund.UnoApp.Cli;
 
 namespace Template.GenerationTests;
 
@@ -85,6 +86,7 @@ public static class TemplateFixture
 
         info.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        info.Environment[TemplateRunner.HiveRootVariable] = Path.Combine(WorkRoot, "hives");
         info.Environment["GIT_AUTHOR_NAME"] = "Test";
         info.Environment["GIT_AUTHOR_EMAIL"] = "test@example.com";
         info.Environment["GIT_COMMITTER_NAME"] = "Test";
