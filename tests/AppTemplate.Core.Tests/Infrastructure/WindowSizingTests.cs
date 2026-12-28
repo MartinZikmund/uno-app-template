@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using AppTemplate.Core.Infrastructure;
 using AwesomeAssertions;
 using Windows.Graphics;
@@ -7,6 +8,8 @@ namespace AppTemplate.Core.Tests.Infrastructure;
 [TestClass]
 public class WindowSizingTests
 {
+    private static readonly XNamespace _x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
     // A 3840x2400 screen with a taskbar.
     private static readonly RectInt32 _largeWorkArea = new(0, 0, 3840, 2280);
 
@@ -49,9 +52,22 @@ public class WindowSizingTests
 
     [TestMethod]
     public void Minimum_AllowsThePhoneLayout()
-        => WindowSizing.MinimumWidth.Should().BeLessThanOrEqualTo(390, "narrower windows get the phone layout");
+        => ((double)WindowSizing.MinimumWidth).Should().BeLessThan(GetBreakpoint("MediumWindowWidth"));
 
     [TestMethod]
     public void Default_ShowsTheWideLayout()
-        => WindowSizing.DefaultWidth.Should().BeGreaterThan(1008, "the navigation pane opens from there on");
+        => ((double)WindowSizing.DefaultWidth).Should().BeGreaterThanOrEqualTo(GetBreakpoint("WideWindowWidth"));
+
+    // The widths where the shell changes are only in the styles, because XAML can't read them from C#.
+    private static double GetBreakpoint(string key)
+    {
+        DirectoryInfo directory = new(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory.FullName, "version.json")))
+        {
+            directory = directory.Parent ?? throw new DirectoryNotFoundException("Repository root (version.json) not found.");
+        }
+
+        var styles = XDocument.Load(Path.Combine(directory.FullName, "src", "AppTemplate", "Resources", "Styles.xaml"));
+        return (double)styles.Descendants().Single(e => (string?)e.Attribute(_x + "Key") == key);
+    }
 }
