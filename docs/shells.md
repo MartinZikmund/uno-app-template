@@ -74,7 +74,8 @@ call `IWindowShell.UpdateTitleBarInput()`. Otherwise the mouse drags the window 
 
 ## Switch to another shell
 
-An app has only the shell it uses. To get another one:
+An app has only the shell it uses. [Bring the app up to date](./template-upgrades.md) first, because the new shell comes from
+the newest template. Then:
 
 1. Create a second app with the same name next to yours:
 
@@ -89,7 +90,8 @@ An app has only the shell it uses. To get another one:
    services.AddScoped<IShell, TopShell>();
    ```
 
-4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one.
+4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one. `mzuno-app upgrade --patch` stops if
+   the template has no shell of that name.
 5. Only for `tabs`: also copy `DocumentTab.cs`, `TabsViewModel.cs` and `WindowShellViewModel.cs` from
    `src/AppTemplate.Core/ViewModels/`, their tests, `docs/document-tabs.md`, `TabViewItemMinWidth` from
    `Resources/Styles.xaml`, and the texts `NewTab`, `CloseTab` and `OpenTabsFormat` from every `Resources.resw`. Register the
@@ -117,7 +119,14 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 
 An app with `tabs` doesn't have these, because that shell uses none of them. Copy them from an app with `top`.
 
-Then register it in `App.xaml.cs` as above. A few rules keep it working everywhere:
+Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
+
+In `.template-state.json`, `"shell"` still has to be one of the template's. Enter the one yours is closest to, or `left`.
+`mzuno-app upgrade --patch` then leaves your shell alone, and lists changes to the template's as skipped, so you can decide
+whether yours needs them too. If a newer template no longer has the shell you use, it's your own from then on, so enter the
+closest one here too. `mzuno-app adopt` leaves the entry out for a shell it doesn't know, which counts as `left`.
+
+A few rules keep it working everywhere:
 
 - **One `PageHost`, at every width.** A second one would lose the page and the way back when the window is resized. Move
   and hide things around it with visual states instead. A shell that keeps several pages open, such as one in each tab, needs a
