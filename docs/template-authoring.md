@@ -111,7 +111,8 @@ If a shell needs a control of its own, put it next to the shell and name it afte
 modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too.
 
 **To run one,** build the Dev channel and choose it in **Settings > Shell**, then restart. That card and
-`RepositoryShells.cs` exist only here. CI starts only the first shell, so try yours yourself, on every kind of head.
+`RepositoryShells.cs` exist only here. CI starts only the first shell, so try yours yourself, on every kind of head. On
+Windows, run [the smoke test](./windows-packaging.md#the-smoke-test) on a build with your shell chosen.
 
 ## Testing
 

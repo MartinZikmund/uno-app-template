@@ -113,6 +113,8 @@ Then register it in `App.xaml.cs` as above. A few rules keep it working everywhe
   `SettingsItem` has to open Settings without anything else being opened first, because UI tests start there.
 - **Everything you can touch is at least 44 high and wide.**
 - **Call `UpdateTitleBarInput()`** as described above, if you put something in the title bar.
+- **Leave the window's title to `WindowShell`.** It has the open page's name. With something in the title bar, WinUI writes
+  the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back.
 <!--#if (rating)-->
 - **Keep a moment for the rating prompt.** If the app asks for a rating when someone comes back to the main page, that
   moment never comes in a shell with tabs, for example. Ask at another one there, such as after something was finished.
