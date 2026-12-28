@@ -188,6 +188,9 @@ class SigningCheckTests(unittest.TestCase):
 
         self.assertEqual(self.check(platform="macOS", PROFILE_BASE64=profile, INSTALLER_P12_BASE64=good).errors, [])
         self.assert_one_error(
+            self.check(platform="macOS", PROFILE_BASE64=profile, INSTALLER_P12_BASE64=self.p12), "APPLE_MAC_INSTALLER_P12_BASE64", "Installer",
+        )
+        self.assert_one_error(
             self.check(platform="macOS", PROFILE_BASE64=profile, INSTALLER_P12_BASE64="bm90IGEgcDEy"), "APPLE_MAC_INSTALLER_P12_BASE64",
         )
 
