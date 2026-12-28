@@ -30,8 +30,9 @@ public class CheckScriptTests
             }
             if ($global:pretend.Broken -and "$args" -match $global:pretend.Broken) {
                 $global:LASTEXITCODE = 1
-                return $global:pretend.Message
+                if ($global:pretend.Message) { return $global:pretend.Message }
             }
+            elseif ("$args" -like 'xstyler *') { Get-ChildItem -Recurse -Filter *.xaml | Set-Content -Value '<Styled />' }
         }
 
         & "$PSScriptRoot/build/check.ps1" -Full:$Full -Fix:$Fix
@@ -93,6 +94,15 @@ public class CheckScriptTests
         exitCode.Should().Be(1, output);
         output.Should().MatchRegex($@"{name} \.\.\. FAILED").And.MatchRegex($@"(?m)^FAILED in \d+ s: {name}\r?$").And.Contain("CS1002");
         output.Should().Contain("Build net11.0-desktop ... ").And.Contain("Build net11.0-android ... ");
+    }
+
+    [TestMethod]
+    public void FailureWithoutOutput_IsReported()
+    {
+        var (exitCode, output) = Run("net11.0-desktop", "^build");
+
+        exitCode.Should().Be(1, output);
+        output.Should().MatchRegex(@"(?m)^FAILED in \d+ s: Build net11.0-desktop\r?$");
     }
 
     [TestMethod]
@@ -202,9 +212,11 @@ public class CheckScriptTests
     {
         Run("net11.0-desktop");
         var check = Calls().Single(call => call.StartsWith("xstyler"));
+        File.ReadAllText(Path.Combine(_app, "src/AppTemplate/Views/MainView.xaml")).Should().Be("<Page />", "a check writes nothing back");
         File.Delete(Path.Combine(_app, "calls.txt"));
         Run("net11.0-desktop", options: "-Fix");
         var fix = Calls().Single(call => call.StartsWith("xstyler"));
+        File.ReadAllText(Path.Combine(_app, "src/AppTemplate/Views/MainView.xaml")).Should().StartWith("<Styled />");
 
         check.Replace('\\', '/').Should().EndWith("/Settings.XamlStyler -f ./src/AppTemplate/Views/MainView.xaml --passive");
         fix.Replace('\\', '/').Should().EndWith("/Settings.XamlStyler -f ./src/AppTemplate/Views/MainView.xaml");
