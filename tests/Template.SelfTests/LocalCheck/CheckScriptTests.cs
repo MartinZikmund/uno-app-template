@@ -63,8 +63,8 @@ public class CheckScriptTests
 
         exitCode.Should().Be(0, output);
         output.Should().Contain("All quick checks passed").And.Contain("Only built with -Full: net11.0-android");
-        Calls().Should().Contain(call => call.StartsWith("test") && call.EndsWith("AppTemplate.Core.Tests.csproj -f net11.0 --no-restore"))
-            .And.Contain("build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop --no-restore");
+        Calls().Should().Contain(call => call.StartsWith("test") && call.EndsWith("AppTemplate.Core.Tests.csproj -f net11.0"), "it restores test projects that aren't in the solution")
+            .And.Contain("build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop");
     }
 
     [TestMethod]
