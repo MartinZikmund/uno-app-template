@@ -112,6 +112,17 @@ public class CheckScriptTests
     }
 
     [TestMethod]
+    public void HelperLibraryUnderTests_IsNoFailure()
+    {
+        Write("tests/TestHelpers/TestHelpers.csproj", "<Project />");
+
+        var (exitCode, output) = Run("net11.0-desktop", "^test .*TestHelpers", "No test projects were found.");
+
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("Test TestHelpers ... not a test project").And.Contain("Test AppTemplate.Core.Tests ... ok");
+    }
+
+    [TestMethod]
     public void MissingWorkload_SkipsOnlyThatPlatform()
     {
         var (exitCode, output) = Run("net11.0-tvos;net11.0-desktop", "^restore|net11.0-tvos", MissingWorkload, "-Full");

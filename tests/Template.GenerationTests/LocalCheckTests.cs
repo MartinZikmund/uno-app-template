@@ -29,7 +29,32 @@ public class LocalCheckBuildTests
         var app = TemplateFixture.Generate("b-check", "Contoso", "--platforms", "desktop");
         var check = () => TemplateFixture.Run("pwsh", ["-NoProfile", "build/check.ps1"], app.Root);
 
-        check().Should().Contain("All quick checks passed");
+        void Add(string file, string text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(app.Path(file))!);
+            File.WriteAllText(app.Path(file), text);
+        }
+
+        // As apps grow: a test project that isn't in the solution, and a library that only helps the tests.
+        Add("tests/Contoso.More.Tests/Contoso.More.Tests.csproj", """
+            <Project Sdk="MSTest.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>
+            """);
+        Add("tests/Contoso.More.Tests/MoreTests.cs", """
+            using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+            [TestClass]
+            public class MoreTests
+            {
+                [TestMethod]
+                public void More_Passes() => Assert.IsNotNull(this);
+            }
+            """);
+        Add("tests/Contoso.TestHelpers/Contoso.TestHelpers.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>
+            """);
+
+        check().Should().Contain("Test Contoso.More.Tests ... ok").And.Contain("Test Contoso.TestHelpers ... not a test project")
+            .And.Contain("All quick checks passed");
 
         var xaml = app.Path("src/Contoso/App.xaml");
         var badlyFormatted = File.ReadAllText(xaml).Replace("<Application.Resources>", "<Application.Resources   >");
