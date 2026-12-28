@@ -44,6 +44,24 @@ public class XamlFormattingTests
     }
 
     [TestMethod]
+    [DataRow("\n")]
+    [DataRow("\r\n")]
+    public void Check_AcceptsAnyLineEndings(string lineEnding)
+    {
+        var app = TemplateFixture.Generate($"xaml-eol{lineEnding.Length}", "App1", "--platforms", "desktop");
+        var files = app.TextFiles().Where(f => f.EndsWith(".xaml")).ToDictionary(f => f, f => app.Read(f).ReplaceLineEndings(lineEnding));
+        foreach (var (file, text) in files)
+        {
+            File.WriteAllText(app.Path(file), text);
+        }
+
+        Check(app).Should().Contain($"{files.Count} of {files.Count} files pass");
+
+        files.Should().OnlyContain(f => app.Read(f.Key) == f.Value, "a check changes nothing");
+        app.Exists("artifacts/xaml").Should().BeFalse();
+    }
+
+    [TestMethod]
     public void XamlStylerOff_LeavesNoTraceOfTheFormatter()
     {
         var app = TemplateFixture.Generate("xaml-off", "App1", "--xaml-styler", "false");

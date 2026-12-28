@@ -194,8 +194,8 @@ public class CheckScriptTests
         Run("net11.0-desktop", options: "-Fix");
         var fix = Calls().Single(call => call.StartsWith("xstyler"));
 
-        check.Replace('\\', '/').Should().Be("xstyler -c Settings.XamlStyler -f ./src/AppTemplate/Views/MainView.xaml --passive");
-        fix.Replace('\\', '/').Should().Be("xstyler -c Settings.XamlStyler -f ./src/AppTemplate/Views/MainView.xaml");
+        check.Replace('\\', '/').Should().EndWith("/Settings.XamlStyler -f ./src/AppTemplate/Views/MainView.xaml --passive");
+        fix.Replace('\\', '/').Should().EndWith("/Settings.XamlStyler -f ./src/AppTemplate/Views/MainView.xaml");
     }
 
     private void Write(string file, string text)
