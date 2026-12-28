@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <None Include="PACKAGE.md" Pack="true" PackagePath="PACKAGE.md" />
+    <!-- Never exists, so NuGet always packs again. It goes by timestamps, and adding a file to git or untracking it changes none. -->
+    <NuGetPackOutput Include="$(IntermediateOutputPath)always-pack" />
     <_UpgradeNote Include="$(RepoRoot)docs/upgrades/*.md" Exclude="$(RepoRoot)docs/upgrades/README.md;$(RepoRoot)docs/upgrades/_TEMPLATE.md" />
   </ItemGroup>
 
@@ -43,8 +45,8 @@
       <Output TaskParameter="ConsoleOutput" ItemName="_NewFile" />
     </Exec>
     <ItemGroup>
-      <!-- A folder with its own repository, such as a worktree. Git lists it with a slash at the end. -->
-      <_NewFile Remove="@(_NewFile->WithMetadataValue('Filename', ''))" />
+      <!-- A folder with its own repository, such as a worktree. Git lists it with a slash at the end, so it has no name. -->
+      <_NewFile Remove="@(_NewFile)" Condition="'%(Filename)%(Extension)' == ''" />
       <!-- A folder, never the whole path: NuGet reads a PackagePath with no extension, such as _headers, as a folder. -->
       <_TemplateFile Include="@(_TrackedFile->'$(RepoRoot)%(Identity)')" PackagePath="$(_TemplateContentRoot)%(_TrackedFile.RelativeDir)" />
       <!-- Deleted, but not committed yet. -->
