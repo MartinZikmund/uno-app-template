@@ -66,8 +66,10 @@ public class CheckScriptTests
 
         exitCode.Should().Be(0, output);
         output.Should().Contain("All quick checks passed").And.Contain("Only built with -Full: net11.0-android");
-        Calls().Should().Contain(call => call.StartsWith("test") && call.EndsWith("AppTemplate.Core.Tests.csproj -f net11.0"), "it restores test projects that aren't in the solution")
-            .And.Contain("build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop");
+        Calls().Should().Contain(call => call.StartsWith("test") && call.EndsWith("AppTemplate.Core.Tests.csproj -f net11.0 --no-restore"))
+            .And.Contain("build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop --no-restore");
+        Calls().Where(call => call.StartsWith("restore")).Should().HaveCount(2, "the solution doesn't have every test project")
+            .And.OnlyContain(call => call.Contains(".csproj ") && call.EndsWith("EnableWindowsTargeting=true"), "Windows platforms can be restored anywhere");
     }
 
     [TestMethod]
@@ -153,6 +155,16 @@ public class CheckScriptTests
         output.Should().Contain("Build net11.0-tvos ... skipped").And.Contain("must be installed: tvos").And.Contain("Build net11.0-desktop ... ok");
         output.Should().NotContain("checks passed");
         Calls().Should().Contain("build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop -p:TargetFrameworks=net11.0-desktop");
+    }
+
+    [TestMethod]
+    public void ProjectThatCannotRestore_ChangesNothingForTheOthers()
+    {
+        var (exitCode, output) = Run("net11.0-desktop", @"^restore .*Core\.Tests", MissingWorkload);
+
+        exitCode.Should().Be(0, output);
+        Calls().Should().Contain(call => call.EndsWith("AppTemplate.Core.Tests.csproj -f net11.0 -p:TargetFrameworks=net11.0"))
+            .And.Contain("build src/AppTemplate/AppTemplate.csproj -f net11.0-desktop --no-restore");
     }
 
     [TestMethod]
