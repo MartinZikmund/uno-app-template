@@ -49,7 +49,9 @@ An app without signing secrets keeps building as before, and only gains the simu
              python3 .github/scripts/signing_check.py --platform iOS --channel ${{ inputs.channel }} --bundle-id "$bundle_id"
    ```
 
-   If your app passes the profile's UUID to the build instead of its name, put that into `PROFILE_NAME`.
+   If your app passes the profile's UUID to the build instead of its name, put that into `PROFILE_NAME`. If
+   `Platforms/iOS/Info.plist` has a `CFBundleIdentifier`, delete it: the build prefers it to `ApplicationId`, which is what the
+   check compares the profile with.
 
 3. In the same file, build the simulator app for a signed release too, and start it:
 
@@ -63,7 +65,15 @@ An app without signing secrets keeps building as before, and only gains the simu
             run: |
    -          echo "::notice::...
    +          [ "$HAS_SIGNING" = "true" ] || echo "::notice::...
+              dotnet build "$PROJECT_FILE" -c Release -f "$TFM" \
+                ...
+   -            -p:ApplicationVersion=${{ inputs.version_simple }}
+   +            -p:ApplicationVersion=${{ inputs.version_simple }} \
+   +            -p:CodesignRequireProvisioningProfile=false
    ```
+
+   Don't leave the last option out. Without it, the build fails as soon as `Platforms/iOS/Entitlements.plist` isn't empty, for
+   example because the app gets push notifications, and the release never reaches TestFlight.
 
    ```diff
           - name: Verify the produced bundle
@@ -91,7 +101,9 @@ An app without signing secrets keeps building as before, and only gains the simu
 
 4. In `_build-tvos.yml`, add the step from step 2 with `--platform tvOS`, `APPLE_TVOS_PROVISIONING_PROFILE_BASE64` and
    `APPLE_TVOS_PROVISIONING_PROFILE_NAME`. Then replace `Download tvOS simulator runtime` and `Smoke test in an Apple TV simulator`
-   with the `start-in-simulator` step: `platform: tvOS`, `tvossimulator-arm64` and `if: env.HAS_SIGNING != 'true'`.
+   with the `start-in-simulator` step: `platform: tvOS`, `tvossimulator-arm64` and `if: env.HAS_SIGNING != 'true'`. Add
+   `-p:CodesignRequireProvisioningProfile=false` to the simulator build, and `-p:ValidateEntitlements=disable` to the unsigned
+   device build. Without them, both fail once the app has entitlements.
 
 5. In `_build-macos.yml`, add the
    [step of the same name](https://github.com/MartinZikmund/uno-app-template/blob/main/.github/workflows/_build-macos.yml)
