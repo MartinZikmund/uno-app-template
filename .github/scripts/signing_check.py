@@ -33,6 +33,7 @@ import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from urllib.parse import unquote
 
 WARN_BEFORE = timedelta(days=30)
 
@@ -43,7 +44,7 @@ PROFILE_PREFIXES = {"iOS": "APPLE_", "tvOS": "APPLE_TVOS_", "macOS": "APPLE_MACO
 # What a profile calls each platform.
 PROFILE_PLATFORMS = {"iOS": "iOS", "tvOS": "tvOS", "macOS": "OSX"}
 
-# The build takes any name of a kind as "a certificate of this kind".
+# For iOS and tvOS, the build takes any name of a kind as "a certificate of this kind".
 CERTIFICATE_KINDS = (
     ("Apple Distribution", "iPhone Distribution", "iOS Distribution"),
     ("Apple Development", "iPhone Developer", "iOS Development"),
@@ -136,11 +137,14 @@ def read_certificate(pem: bytes) -> Certificate:
     )
 
 
-def signs_with(certificate: Certificate, key: str) -> bool:
-    """Whether CODESIGN_KEY, a name, a kind of certificate or a SHA-1 hash, means this certificate."""
-    if key in certificate.name or key.lower() == hashlib.sha1(certificate.der).hexdigest():
+def signs_with(certificate: Certificate, key: str, platform: str) -> bool:
+    """Whether the build would sign with this certificate when CODESIGN_KEY is the key."""
+    key = unquote(key)  # a comma in it has to be %2C, or MSBuild splits it there
+    if key.lower() == hashlib.sha1(certificate.der).hexdigest():
         return True
-    return any(key in kind and certificate.name.startswith(kind) for kind in CERTIFICATE_KINDS)
+    if platform == "macOS":
+        return key.lower() in certificate.name.lower()  # codesign takes any part of the name, the .NET SDK only all of it
+    return key == certificate.name or any(key in kind and certificate.name.startswith(kind) for kind in CERTIFICATE_KINDS)
 
 
 # ---------------------------------------------------------------- profile
@@ -211,6 +215,13 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
     except Unreadable as problem:
         report.errors.append(str(problem))
 
+    key = environment.get("CODESIGN_KEY")
+    if certificates and key:
+        meant = [certificate for certificate in certificates if signs_with(certificate, key, platform)]
+        if not meant:
+            example = "Set it to the kind of the certificate, such as Apple Distribution, or to its whole name."
+            report.errors.append(f"APPLE_CODESIGN_KEY doesn't fit the certificate in {P12}. {example}")
+        certificates = meant or certificates
     if certificates:
         allowed = profile.get("DeveloperCertificates", [])
         certificate = next((candidate for candidate in certificates if candidate.der in allowed), certificates[0])
@@ -219,10 +230,6 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
         if profile and certificate.der not in allowed:
             select = "Select the certificate in the profile and download it again."
             report.errors.append(f"The profile in {in_profile} doesn't contain the certificate in {P12}. {select}")
-        key = environment.get("CODESIGN_KEY")
-        if key and not signs_with(certificate, key):
-            example = "It looks like this: Apple Distribution: Your Name (TEAMID)"
-            report.errors.append(f"APPLE_CODESIGN_KEY isn't the name of the certificate in {P12}. {example}")
     if profile:
         check_profile(report, profile, platform, channel, bundle_id, environment.get("PROFILE_NAME", ""))
     if installers:
