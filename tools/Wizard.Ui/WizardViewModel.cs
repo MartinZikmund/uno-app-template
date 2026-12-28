@@ -153,6 +153,7 @@ public sealed partial class WizardViewModel : ObservableObject
 
     public string StepPosition => $"Step {StepNumber} of {Steps.Count}";
 
+    [RelayCommand]
     public async Task LoadAsync()
     {
         IsLoading = true;

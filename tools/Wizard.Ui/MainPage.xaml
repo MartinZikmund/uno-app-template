@@ -86,7 +86,7 @@
             Message="{x:Bind ViewModel.LoadError, Mode=OneWay}"
             Severity="Error">
             <InfoBar.ActionButton>
-                <Button Click="OnRetryClick" Content="Try again" />
+                <Button Command="{x:Bind ViewModel.LoadCommand}" Content="Try again" />
             </InfoBar.ActionButton>
         </InfoBar>
 

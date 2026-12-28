@@ -16,7 +16,7 @@ public sealed partial class MainPage : Page
         ViewModel = viewModel;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         InitializeComponent();
-        Loaded += async (_, _) => await ViewModel.LoadAsync();
+        Loaded += (_, _) => ViewModel.LoadCommand.Execute(null);
     }
 
     public WizardViewModel ViewModel { get; }
@@ -38,8 +38,6 @@ public sealed partial class MainPage : Page
     public static string ShellId(ShellItem? shell) => shell?.Id ?? "";
 
     public static string ShellName(ShellItem? shell) => shell?.Name ?? "";
-
-    private async void OnRetryClick(object sender, RoutedEventArgs e) => await ViewModel.LoadAsync();
 
     private void OnStepSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
