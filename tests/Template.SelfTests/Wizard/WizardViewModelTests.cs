@@ -169,10 +169,17 @@ public class WizardViewModelTests
         wizard.Problems.Should().ContainSingle().Which.OpenCommand.Execute(null);
 
         wizard.SelectedStep.Kind.Should().Be(StepKind.Details);
-        wizard.RequestedDetail!.Id.Should().Be("appId", "that's the field to focus");
+        wizard.RequestedField.Should().Be(wizard.Details.Single(item => item.Id == "appId").AutomationId, "that's the field to focus");
 
         wizard.BackCommand.Execute(null);
-        wizard.RequestedDetail.Should().BeNull();
+        wizard.RequestedField.Should().BeNull();
+
+        wizard.Name = "";
+        wizard.SelectedStep = wizard.Steps[^1];
+        wizard.Problems[0].OpenCommand.Execute(null);
+
+        wizard.SelectedStep.Kind.Should().Be(StepKind.App);
+        wizard.RequestedField.Should().Be("NameTextBox");
     }
 
     [TestMethod]
