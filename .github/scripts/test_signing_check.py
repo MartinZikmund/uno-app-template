@@ -203,6 +203,11 @@ class SigningCheckTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assert_one_error(self.check(PROFILE_BASE64=self.profile(**kind)), "isn't an App Store profile")
 
+    def test_a_tvos_release_with_an_ad_hoc_profile_only_warns(self):
+        report = self.check("tvOS", PROFILE_BASE64=self.profile(Platform=["tvOS"], ProvisionedDevices=["device"]))
+        self.assertEqual(report.errors, [])
+        self.assertEqual(len(report.warnings), 1)
+
     def test_a_dev_build_with_an_app_store_profile_only_warns(self):
         self.assertEqual(len(self.check(channel="Dev").warnings), 1)
         self.assertEqual(self.check(channel="Dev").errors, [])
