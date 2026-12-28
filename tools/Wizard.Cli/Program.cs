@@ -322,6 +322,11 @@ static Command BuildAdopt()
             var full = Path.Combine(root, relative);
             return File.Exists(full) ? File.ReadAllText(full) : null;
         });
+        if (FeatureDetector.DetectShell(files, Bundled.Manifest()) is { } shell)
+        {
+            options["shell"] = shell;
+        }
+
         foreach (var (key, option) in new[] { ("title", title), ("appId", appId), ("publisher", publisher) })
         {
             if (parse.GetValue(option) is { Length: > 0 } value)
