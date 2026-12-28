@@ -16,7 +16,7 @@ In a private repository it's the only check, because the workflows skip those: A
 - **XAML formatting**, with the rules from [xaml-styler.md](./xaml-styler.md).
 <!--#endif-->
 <!--#if (tests)-->
-- **Tests:** every project under `tests/`.
+- **Tests:** every test project under `tests/`, also those that aren't in the solution.
 <!--#endif-->
 - **Builds:** the Windows and desktop versions. An app without those two builds its first platform instead.
 - **With `-Full`:** every platform in `TargetFrameworks`.

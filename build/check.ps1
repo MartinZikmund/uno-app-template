@@ -66,7 +66,8 @@ function Get-Frameworks([string] $project) {
 }
 
 function Get-Options([string] $framework) {
-    '-f', $framework, ($restored ? '--no-restore' : "-p:TargetFrameworks=$framework")
+    '-f', $framework
+    if (-not $restored) { "-p:TargetFrameworks=$framework" }
 }
 
 $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -83,7 +84,7 @@ try {
     }
 
     # Restoring everything at once is the fastest, but needs the workload of every platform. Without one, each check
-    # restores what it needs, so only that platform is skipped.
+    # restores its own platform, so only that platform is skipped.
     dotnet restore src/AppTemplate.slnx *> "$logs/Restore.log"
     $restored = $LASTEXITCODE -eq 0
 
