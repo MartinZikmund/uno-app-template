@@ -3,6 +3,7 @@ name: Build iOS
 # Reusable: builds a signed device .ipa when Apple signing material is configured,
 # and an unsigned simulator .app otherwise (a device .ipa is by definition a signed,
 # provisioned archive - there is no supported "unsigned device ipa").
+# Starts the app in an iPhone simulator, except for a signed Dev build.
 # Publishing lives in release.yml - this workflow never talks to a store.
 
 on:
@@ -98,10 +99,12 @@ jobs:
             -p:CodesignTeamId="${{ secrets.APPLE_TEAM_ID }}" \
             -p:CodesignProvision="${{ vars.APPLE_PROVISIONING_PROFILE_NAME }}"
 
-      - name: Build simulator .app (signing not fully configured)
-        if: env.HAS_SIGNING != 'true'
+      # A signed .ipa only starts on a device. TestFlight gets a release right after this job, so a release is built a
+      # second time, for the simulator. A signed Dev build isn't: main has one on every push, and publishes nothing.
+      - name: Build simulator .app
+        if: env.HAS_SIGNING != 'true' || inputs.channel == 'Prod'
         run: |
-          echo "::notice::APPLE_DISTRIBUTION_P12_BASE64, APPLE_P12_PASSWORD, the provisioning profile, APPLE_CODESIGN_KEY, APPLE_TEAM_ID and vars.APPLE_PROVISIONING_PROFILE_NAME are not all set - building an iOS SIMULATOR app. This is expected in a fork; TestFlight and App Store jobs will skip."
+          [ "$HAS_SIGNING" = "true" ] || echo "::notice::APPLE_DISTRIBUTION_P12_BASE64, APPLE_P12_PASSWORD, the provisioning profile, APPLE_CODESIGN_KEY, APPLE_TEAM_ID and vars.APPLE_PROVISIONING_PROFILE_NAME are not all set - building an iOS SIMULATOR app. This is expected in a fork; TestFlight and App Store jobs will skip."
           dotnet build "$PROJECT_FILE" -c Release -f "$TFM" \
             -p:RuntimeIdentifier=iossimulator-arm64 \
             -p:TargetFrameworks="$TFM" \
@@ -111,6 +114,7 @@ jobs:
             -p:ApplicationVersion=${{ inputs.version_simple }}
 
       - name: Verify the produced bundle
+        id: bundle
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/stage"
@@ -140,7 +144,18 @@ jobs:
             [ "$found" = "${{ inputs.channel }}" ] || { echo "::error::'$name' is not a ${{ inputs.channel }} name. See src/MobileLabels.targets."; exit 1; }
           done
 
+      - name: Start the app in an iPhone simulator
+        if: env.HAS_SIGNING != 'true' || inputs.channel == 'Prod'
+        timeout-minutes: 20
+        uses: ./.github/actions/start-in-simulator
+        with:
+          platform: iOS
+          app-folder: src/AppTemplate/bin/Release/${{ env.TFM }}/iossimulator-arm64
+          output-folder: ${{ runner.temp }}/stage/launch
+
+      # Even when the app crashed: the screenshot, the logs and the app are what you'd debug it with.
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.bundle.outcome != 'skipped' }}
         with:
           name: ${{ inputs.artifact_name }}
           path: ${{ runner.temp }}/stage

@@ -507,6 +507,7 @@
           "condition": "(!hasIos && !hasTvos)",
           "exclude": [
             ".github/actions/select-xcode/**",
+            ".github/actions/start-in-simulator/**",
             "tests/AppTemplate.Core.Tests/Packaging/PrivacyManifestTests.cs"
           ]
         },
@@ -699,6 +700,7 @@
             ".github/scripts/**",
             ".github/actions/publish-once/**",
             ".github/actions/prepare-wasm-assets/**",
+            ".github/actions/start-in-simulator/**",
             "wrangler.jsonc",
             "src/AppTemplate/Platforms/WebAssembly/wwwroot/_headers",
             "docs/app-store-publishing.md",
