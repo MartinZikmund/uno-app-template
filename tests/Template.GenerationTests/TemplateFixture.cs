@@ -16,14 +16,21 @@ public static class TemplateFixture
     public static string Hive => Path.Combine(WorkRoot, "hive");
 
     [AssemblyInitialize]
-    public static void PackAndInstall(TestContext _)
+    public static void PackAndInstall(TestContext context)
     {
         // A short path: generated apps get long once Uno's obj folders are involved.
         WorkRoot = Path.Combine(Path.GetTempPath(), "mzu" + Guid.NewGuid().ToString("N")[..6]);
         Directory.CreateDirectory(WorkRoot);
 
         var packageDir = Path.Combine(WorkRoot, "pkg");
-        Run("dotnet", ["pack", Path.Combine(RepoRoot, "tools", "TemplatePack", "MZikmund.UnoApp.Templates.csproj"), "-o", packageDir, "-c", "Release"], RepoRoot);
+        var log = Run("dotnet", ["pack", Path.Combine(RepoRoot, "tools", "TemplatePack", "MZikmund.UnoApp.Templates.csproj"), "-o", packageDir, "-c", "Release"], RepoRoot);
+
+        // Such as a new file that git doesn't track yet, which every generated app is then missing.
+        foreach (var warning in log.Split('\n').Where(line => line.Contains(": warning ")))
+        {
+            context.DisplayMessage(MessageLevel.Warning, warning.Trim());
+        }
+
         PackagePath = Directory.GetFiles(packageDir, "*.nupkg").Single();
         Run("dotnet", ["new", "install", PackagePath, "--debug:custom-hive", Hive], WorkRoot);
     }
