@@ -49,9 +49,27 @@ An app without signing secrets keeps building as before, and only gains the simu
              python3 .github/scripts/signing_check.py --platform iOS --channel ${{ inputs.channel }} --bundle-id "$bundle_id"
    ```
 
-   If your app passes the profile's UUID to the build instead of its name, put that into `PROFILE_NAME`. If
-   `Platforms/iOS/Info.plist` has a `CFBundleIdentifier`, delete it: the build prefers it to `ApplicationId`, which is what the
-   check compares the profile with.
+   If your app passes the profile's UUID to the build instead of its name, put that into `PROFILE_NAME`.
+
+   **Does `Platforms/iOS/Info.plist` have a `CFBundleIdentifier`?** The build prefers it to `ApplicationId`, which is what the
+   check compares the profile with. Before you delete the key, compare its value with what this prints:
+
+   ```bash
+   dotnet msbuild src/AppTemplate/AppTemplate.csproj -getProperty:ApplicationId -p:TargetFramework=net11.0-ios -p:AppChannel=Prod
+   ```
+
+   If they differ, for example because `ApplicationId` is the Android id, deleting the key alone gives the iOS app a new bundle
+   id. To the App Store, that's another app, so your users would never get the update. First add this to the `.csproj`, below the
+   groups that set `ApplicationId`, with the value from `Info.plist`:
+
+   ```xml
+   <PropertyGroup Condition="'$(AppChannel)' == 'Prod' and $(TargetFramework.Contains('-ios'))">
+       <ApplicationId>com.example.myapp</ApplicationId>
+   </PropertyGroup>
+   ```
+
+   Delete the key once the command prints the same value. Dev builds then get the Dev `ApplicationId`, so their ad hoc profile has
+   to be for that one.
 
 3. In the same file, build the simulator app for a signed release too, and start it:
 

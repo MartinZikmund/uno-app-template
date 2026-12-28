@@ -138,6 +138,7 @@ every problem it found, when:
 - the profile of a release isn't an App Store profile
 - `APPLE_CODESIGN_KEY` or the variable with the profile's name says something else than the files. For the key,
   `Apple Distribution` is enough
+- one of those two has a comma or a semicolon, because MSBuild cuts the value there. Write `%2C` or `%3B` instead
 <!--#if (useMacAppStore)-->
 - `APPLE_MAC_INSTALLER_P12_BASE64` has another kind of certificate than Mac Installer Distribution
 <!--#endif-->
@@ -145,6 +146,8 @@ every problem it found, when:
 It only warns when the certificate or the profile expires within 30 days, and when a Dev build has an expired profile or an
 App Store one, because it still builds, but nobody can install it. The log shows dates and what to fix, never a name, a team
 id or a password.
+
+With `Automatic` instead of a profile's name, an expired profile always stops the build, because the SDK then skips it.
 
 <!--#if (hasTvos)-->
 A tvOS release with an expired profile, or without an App Store one, only gets a warning too, because nothing uploads that
