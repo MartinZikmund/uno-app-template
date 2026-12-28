@@ -33,7 +33,10 @@
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE793;" />
                     </toolkit:SettingsCard.HeaderIcon>
-                    <ComboBox ItemsSource="{x:Bind ViewModel.ThemeOptions}" SelectedItem="{x:Bind ViewModel.Theme, Mode=TwoWay}">
+                    <ComboBox
+                        AutomationProperties.AutomationId="ThemeComboBox"
+                        ItemsSource="{x:Bind ViewModel.ThemeOptions}"
+                        SelectedItem="{x:Bind ViewModel.Theme, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="ElementTheme">
                                 <TextBlock Text="{x:Bind Converter={StaticResource EnumLocalizationConverter}}" />

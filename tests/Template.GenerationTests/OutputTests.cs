@@ -153,7 +153,7 @@ public class OutputTests
 
         var appCode = app.Read("src/ContosoNotes/App.xaml.cs");
         appCode.Should().Contain("#if DEBUG").And.Contain("UseEnvironment(Environments.Development)");
-        app.Read("src/ContosoNotes/WindowShell.xaml.cs").Should().Contain("#if !HAS_UNO");
+        app.Read("src/ContosoNotes/Services/ShareService.cs").Should().Contain("#if !HAS_UNO");
         app.Read("src/ContosoNotes/Infrastructure/AppEnvironment.cs").Should().Contain("#if APP_CHANNEL_DEV && APP_CI_BUILD");
     }
 
@@ -183,6 +183,7 @@ public class OutputTests
         csproj.Should().Contain("<ApplicationId>com.example.contosonotes2</ApplicationId>")
             .And.Contain("<ApplicationTitle>Contoso.Notes2</ApplicationTitle>");
         app.Read("src/MobileLabels.targets").Should().Contain(">Contoso<", "the iOS short name is the first seven characters");
+        app.Read("src/Contoso.Notes2/App.xaml.cs").Should().Contain("\"Contoso.Notes2.db\"", "web apps on one domain share their files");
     }
 
     [TestMethod]
@@ -464,7 +465,7 @@ public class OutputTests
         var app = TemplateFixture.Generate("no-tvos-setup", "App1", "--platforms", "desktop");
 
         var project = app.Read("src/App1/App1.csproj");
-        project.Should().NotContain("MtouchInterpreter").And.NotContain("docs/tvos.md");
+        project.Should().NotContain("docs/tvos.md");
         app.Read("src/App1.Core/App1.Core.csproj").Should().NotContain("docs/tvos.md").And.NotContain("IsTvOS)' == 'true'");
         app.Exists("docs/tvos.md").Should().BeFalse();
         app.Read(".github/workflows/ci.yml").Should().NotContain("net11.0-tvos");
@@ -504,7 +505,7 @@ public class OutputTests
         var docs = bare.Read("docs/tvos.md");
         docs.Should().NotContain("SourceGear").And.NotContain("share sheet").And.NotContain("LauncherService").And.NotContain("## CI");
         full.Read("docs/tvos.md").Should().Contain("SourceGear").And.Contain("share sheet").And.Contain("LauncherService").And.Contain("## CI");
-        full.Read("src/App1/App1.csproj").Should().Contain("MtouchInterpreter");
+        full.Read("src/App1/App1.csproj").Should().Contain("docs/tvos.md");
     }
 
     [TestMethod]

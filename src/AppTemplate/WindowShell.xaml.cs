@@ -14,6 +14,7 @@ public sealed partial class WindowShell : Page, IWindowShell
 {
     private readonly IServiceScope _windowScope;
     private readonly Window _associatedWindow;
+    private readonly bool _hasTitleBar = AppWindowTitleBar.IsCustomizationSupported();
     private bool _isWindowClosed;
 
     public WindowShell(IServiceProvider serviceProvider, Window associatedWindow)
@@ -112,23 +113,21 @@ public sealed partial class WindowShell : Page, IWindowShell
             return;
         }
 
-#if !HAS_UNO
-        _associatedWindow.SetTitleBar(titleBar ?? AppTitleBar);
-#else
-        _associatedWindow.SetTitleBar(titleBar);
-#endif
+        _associatedWindow.SetTitleBar(titleBar ?? (_hasTitleBar ? AppTitleBar : null));
     }
 
     private void CustomizeWindow()
     {
-#if !HAS_UNO
-        if (AppWindowTitleBar.IsCustomizationSupported())
+        if (_hasTitleBar)
         {
             _associatedWindow.ExtendsContentIntoTitleBar = true;
             _associatedWindow.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
             _associatedWindow.SetTitleBar(AppTitleBar);
         }
-#endif
+        else
+        {
+            ShowButtonsInPage();
+        }
 
         // With a backdrop set, the macOS desktop head leaves stale frames on screen while scrolling and navigating
         // (https://github.com/unoplatform/uno/issues/24495), so the page keeps its own background there.
@@ -143,6 +142,28 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void NavView_Loaded(object sender, RoutedEventArgs e)
         => NavigateToSection(NavigationSection.Main);
+
+    // The back and menu buttons float over the page in minimal mode, and the Dev badge always does.
+    private const double ButtonsRowHeight = 48;
+
+    // Linux, WebAssembly and mobile have no title bar to extend into.
+    private void ShowButtonsInPage()
+    {
+        AppTitleBar.Visibility = Visibility.Collapsed;
+        PageRowBadge.Visibility = Visibility.Visible;
+        NavView.IsBackButtonVisible = NavigationViewBackButtonVisible.Auto;
+        NavView.IsPaneToggleButtonVisible = true;
+        NavView.DisplayModeChanged += (_, _) => UpdateContentInset();
+
+        // A window that starts out narrow never raises DisplayModeChanged, because Minimal is the default.
+        UpdateContentInset();
+    }
+
+    private void UpdateContentInset()
+    {
+        var isRowInUse = NavView.DisplayMode == NavigationViewDisplayMode.Minimal || AppEnvironment.IsDevChannel;
+        InnerFrame.Margin = new(0, isRowInUse ? ButtonsRowHeight : 0, 0, 0);
+    }
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
@@ -188,7 +209,6 @@ public sealed partial class WindowShell : Page, IWindowShell
         }
     }
 
-#if !HAS_UNO
     private void AppTitleBar_BackRequested(TitleBar sender, object args)
     {
         var nav = ServiceProvider.GetRequiredService<INavigationService>();
@@ -200,7 +220,6 @@ public sealed partial class WindowShell : Page, IWindowShell
 
     private void AppTitleBar_PaneToggleRequested(TitleBar sender, object args)
         => NavView.IsPaneOpen = !NavView.IsPaneOpen;
-#endif
 
     private void UpdateNavigationViewSelection()
     {

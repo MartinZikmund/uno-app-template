@@ -15,10 +15,14 @@ migrations, transactions, and JSON backup and restore.
 Apps created with SQLite that want this code. Skip this if your app already has its own data layer, or
 doesn't store structured data.
 
+If your app already has this storage, there's nothing to do. This note first called the database `app.db`.
+Keep that name if your app uses it: with a new name, the app starts with an empty database and no longer
+reads the old one.
+
 ## Steps
 
-1. If your app already has a database file at `ApplicationData.Current.LocalFolder` named `app.db`, pick
-   another name in step 5. The service decides which migrations to run from `PRAGMA user_version`.
+1. If your app already has a database file at `ApplicationData.Current.LocalFolder` named `AppTemplate.db`,
+   pick another name in step 5. The service decides which migrations to run from `PRAGMA user_version`.
 
 2. Copy the whole
    [`Services/Data` folder](https://github.com/MartinZikmund/uno-app-template/tree/main/src/AppTemplate.Core/Services/Data)
@@ -64,12 +68,13 @@ doesn't store structured data.
    ```csharp
    #if !__TVOS__
    services.AddSingleton<IDataService>(_ => new SqliteDataService(
-       Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "app.db")));
+       Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "AppTemplate.db")));
    services.AddSingleton<IBackupService, BackupService>();
    #endif
    ```
 
-   Without tvOS, leave out the `#if` lines.
+   Without tvOS, leave out the `#if` lines. Name the file after your app. Web apps in different folders of
+   one domain share their files, so with a common name one app would open another app's database.
 
 6. If you have `tests/AppTemplate.Core.Tests`, copy its
    [`Services/Data` folder](https://github.com/MartinZikmund/uno-app-template/tree/main/tests/AppTemplate.Core.Tests/Services/Data).

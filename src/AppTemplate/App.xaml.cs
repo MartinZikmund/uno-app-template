@@ -143,9 +143,10 @@ public partial class App : Application, IApplication
         //#endif
         services.AddSingleton<IAppUpdater, Infrastructure.AppUpdater>();
         //#if (sqlite)
+        // Web apps on one domain share this folder, so the file is named after the app. Keep the name after release.
 #if !__TVOS__
         services.AddSingleton<IDataService>(_ => new SqliteDataService(
-            Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "app.db")));
+            Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "AppTemplate.db")));
         services.AddSingleton<IBackupService, BackupService>();
 #endif
         //#endif

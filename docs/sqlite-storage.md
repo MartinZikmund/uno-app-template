@@ -18,16 +18,21 @@ database file without a UI head.
 Replace `ExampleEntry`, its `ExampleEntries` table and the `*EntriesAsync` methods with your own
 model.
 
+To show entries in a list, keep the collection in a view model, not in the page. On Windows, a public
+`ObservableCollection` of records in a page doesn't compile. See [gotchas.md](./gotchas.md).
+
 ## Wiring
 
-Both services are singletons registered in `App.RegisterServices`. The database is `app.db` in
+Both services are singletons registered in `App.RegisterServices`. The database is `AppTemplate.db` in
 `ApplicationData.Current.LocalFolder`:
 
 ```csharp
 services.AddSingleton<IDataService>(_ => new SqliteDataService(
-    Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "app.db")));
+    Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "AppTemplate.db")));
 services.AddSingleton<IBackupService, BackupService>();
 ```
+
+Keep the file name once you've released the app. With another name it starts with an empty database.
 
 Nothing opens the database at startup. The first call into `IDataService` runs `InitializeAsync()`,
 which applies pending migrations. Call it yourself during launch if you want a migration failure to
@@ -52,9 +57,15 @@ memory, and Uno copies `LocalFolder` to IndexedDB:
   database.
 - Uno saves changes every 10 seconds. It also tries when the page closes or reloads, but the browser
   doesn't wait for that, so the last 10 seconds of changes can be lost.
+- **An app open in two tabs can lose data.** Each tab loads the files once, at startup, and every save
+  writes its whole copy back. So an idle tab replaces what another tab saved, within about 10 seconds.
+  Uno tracks this in [uno#27877](https://github.com/unoplatform/uno/issues/27877).
 - Nothing is saved if IndexedDB is unavailable, as in some private browsing modes.
 - The data belongs to one browser and one site address. Clearing site data deletes it, so offer a
   backup if it matters.
+- Apps in different folders of one domain share `LocalFolder`. The app's own file name keeps it from
+  opening another app's database, but apps open at the same time can still overwrite each other's
+  files. A domain or subdomain for each app avoids that.
 <!--#endif-->
 
 ## Changing the schema

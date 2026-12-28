@@ -1,5 +1,6 @@
 using AppTemplate.Services.Navigation;
 using Microsoft.UI;
+using Microsoft.UI.Windowing;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
@@ -43,7 +44,11 @@ public sealed class ThemeManager : IThemeManager
 
     private void UpdateTitleBarTheming()
     {
-#if !HAS_UNO
+        if (!AppWindowTitleBar.IsCustomizationSupported())
+        {
+            return;
+        }
+
         try
         {
             var titleBar = _windowShellProvider.Window.AppWindow.TitleBar;
@@ -74,7 +79,6 @@ public sealed class ThemeManager : IThemeManager
         {
             // Title bar customization not supported on this platform
         }
-#endif
     }
 
     private void OnColorValuesChanged(UISettings sender, object args)

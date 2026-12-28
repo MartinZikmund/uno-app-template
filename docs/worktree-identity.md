@@ -27,7 +27,7 @@ Both install. Both run. Neither can see the other's settings.
 | iOS home screen | `App Template Dev` | `App Template Dev [Iden]` |
 
 The worktree rides along with the existing `DEV` badge in the title bar rather than being spliced
-into the app name, so the chrome stays readable. On the Windows head the badge lives in
+into the app name, so the chrome stays readable. On Windows and macOS the badge lives in
 `TitleBar.RightHeader`, which the control positions *before* the system caption buttons — a corner
 overlay sits on top of the close button.
 

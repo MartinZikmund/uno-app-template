@@ -44,6 +44,14 @@ public class BuildTests
     [DataRow("nopkg", new[] { "--platforms", "desktop", "--packaging", "false" })]
     [DataRow("desktop", new[] { "--platforms", "desktop" })]
     [DataRow("noci", new[] { "--platforms", "desktop", "--ci", "false", "--packaging", "false" })]
+    [DataRow("minimal", new[]
+    {
+        "--platforms", "desktop",
+        "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
+        "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--dev-assets", "false",
+        "--worktree-identity", "false", "--xaml-styler", "false", "--ci", "false", "--packaging", "false", "--mac-app-store", "false",
+        "--agents", "false", "--spec-kit", "false", "--community", "false",
+    })]
     public void WithoutThePipeline_TheAppsOwnTestsStillPass(string scenario, string[] options)
     {
         // Several tests read workflow files, which an app may not have.
