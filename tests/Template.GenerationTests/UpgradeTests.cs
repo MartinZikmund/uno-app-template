@@ -325,10 +325,11 @@ public class UpgradeTests
 
     /// <summary>Neither the attributes nor the settings say what git has, because files committed earlier stay as they were.</summary>
     [TestMethod]
-    [DataRow("crlf-own", "\r\n", "*.md diff=markdown\n")]
-    [DataRow("crlf-auto", "\r\n", "* text=auto\n")]
-    [DataRow("lf-own", "\n", "*.md diff=markdown\n")]
-    public void Patch_AnyLineEndingInGit_KeepsItWithoutConflicts(string scenario, string lineEnding, string attributes)
+    [DataRow("crlf-own", "crlf", "*.md diff=markdown\n")]
+    [DataRow("crlf-auto", "crlf", "* text=auto\n")]
+    [DataRow("lf-own", "lf", "*.md diff=markdown\n")]
+    [DataRow("mixed-own", "mixed", "*.md diff=markdown\n")]
+    public void Patch_AnyLineEndingInGit_KeepsItWithoutConflicts(string scenario, string inGit, string attributes)
     {
         var app = CreateApp($"tool-{scenario}", "--platforms", "desktop");
         TemplateFixture.Run("git", ["config", "core.autocrlf", "false"], app.Root);
@@ -336,7 +337,13 @@ public class UpgradeTests
         foreach (var file in app.TextFiles())
         {
             // Latin-1 keeps every byte as it is, byte order marks included.
-            var text = File.ReadAllText(app.Path(file), Encoding.Latin1).Replace("\r\n", "\n").Replace("\n", lineEnding);
+            var text = File.ReadAllText(app.Path(file), Encoding.Latin1).Replace("\r\n", "\n");
+            text = inGit switch
+            {
+                "crlf" => text.Replace("\n", "\r\n"),
+                "mixed" when text.IndexOf('\n') is >= 0 and var first => text.Insert(first, "\r"),
+                _ => text,
+            };
             File.WriteAllText(app.Path(file), text, Encoding.Latin1);
         }
 
@@ -344,12 +351,16 @@ public class UpgradeTests
         File.WriteAllText(app.Path(".gitattributes"), attributes);
         Commit(app, "attributes");
 
-        var output = Patch(app, NextVersion(scenario, _appCodeEdit));
+        // The new package was packed on another system, which changes nothing but the line endings of this file.
+        Dictionary<string, Func<string, string?>> edits = new(_appCodeEdit)
+        {
+            ["docs/building.md"] = text => text.Contains('\r') ? text.Replace("\r\n", "\n") : text.Replace("\n", "\r\n"),
+        };
+        var output = Patch(app, NextVersion(scenario, edits));
 
-        output.Should().Contain("cleanly");
+        output.Should().Contain("cleanly (1 files)");
         app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
-        TemplateFixture.Run("git", ["ls-files", "--eol", "src/ContosoNotes/App.xaml.cs"], app.Root)
-            .Should().StartWith(lineEnding == "\n" ? "i/lf " : "i/crlf ");
+        TemplateFixture.Run("git", ["ls-files", "--eol", "src/ContosoNotes/App.xaml.cs"], app.Root).Should().StartWith($"i/{inGit} ");
     }
 
     [TestMethod]
