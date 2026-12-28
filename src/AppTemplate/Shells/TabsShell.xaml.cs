@@ -303,6 +303,9 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
             {
                 TabView.TabWidthMode = TabViewWidthMode.SizeToContent;
                 TabView.TabWidthMode = TabViewWidthMode.Equal;
+
+                // The other mode also limits the row to its width right now, and that would stay.
+                FindList(TabView)?.ClearValue(MaxWidthProperty);
             });
         }
 #endif
