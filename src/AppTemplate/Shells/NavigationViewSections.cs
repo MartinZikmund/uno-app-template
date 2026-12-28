@@ -44,6 +44,15 @@ public static class NavigationViewSections
         {
             item.Icon = icon;
             item.Content = section.Title;
+#if WINDOWS
+            // When a hidden pane comes back, WinUI can leave its items laid out for an open one, which cuts the icons off.
+            // Setting the icon again corrects that.
+            item.Loaded += (_, _) =>
+            {
+                item.Icon = null;
+                item.Icon = icon;
+            };
+#endif
         }
         else
         {
