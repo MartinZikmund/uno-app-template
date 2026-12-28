@@ -1,0 +1,352 @@
+using AppTemplate.Core.Navigation;
+using AppTemplate.Core.Tests.Fakes;
+//#if (rating)
+using AppTemplate.Core.Tests.Services.Rating;
+//#endif
+using AppTemplate.Core.ViewModels;
+using AwesomeAssertions;
+
+namespace AppTemplate.Core.Tests.ViewModels;
+
+[TestClass]
+public class TabsViewModelTests
+{
+    private const NavigationSection Home = (NavigationSection)0;
+    private const NavigationSection Other = (NavigationSection)1000;
+
+    private readonly FakeNavigationService _navigation = new();
+    private readonly FakeStringLocalizer _localizer = new();
+    //#if (rating)
+    private readonly FakeAppRatingService _rating = new();
+    //#endif
+    private readonly FakeTabsView _view = new();
+    private readonly Dictionary<DocumentTab, NavigationSection> _openSections = [];
+    private readonly SectionsViewModel _sections;
+    private readonly WindowShellViewModel _window;
+    private readonly TabsViewModel _tabs;
+
+    public TabsViewModelTests()
+    {
+        _sections = new(
+            [
+                new(Home, "Home", "home", _ => Show(Home)),
+                new(Other, "Other", "other", _ => Show(Other), IsFooter: true),
+            ],
+            _navigation,
+            _localizer);
+        _window = new(
+            _navigation,
+            //#if (rating)
+            _rating,
+            //#endif
+            _localizer)
+        {
+            //#if (rating)
+            PauseBeforeRating = TimeSpan.Zero,
+            //#endif
+        };
+        _tabs = new(_sections, _navigation, _window) { View = _view };
+        _tabs.PropertyChanged += (_, _) => UpdateSection();
+        _sections.OpenFirst();
+    }
+
+    [TestMethod]
+    public void Active_AtStartup_IsTheOnlyTabAndHasTheFirstSection()
+    {
+        _tabs.Tabs.Should().Equal(_tabs.Active);
+        _tabs.Active.Title.Should().Be("Home");
+        _tabs.Active.Glyph.Should().Be("home");
+    }
+
+    [TestMethod]
+    public void NewTab_Always_OpensTheFirstSectionInATabAtTheEnd()
+    {
+        var first = _tabs.Active;
+
+        _tabs.NewTab();
+
+        _tabs.Tabs.Should().Equal(first, _tabs.Active);
+        _tabs.Active.Should().NotBe(first);
+        _tabs.Active.Title.Should().Be("Home");
+    }
+
+    [TestMethod]
+    public void Open_SameKeyTwice_GoesBackToTheFirstTab()
+    {
+        var opened = 0;
+        _tabs.Open(_ => opened++, key: "a.txt");
+        var tab = _tabs.Active;
+        _tabs.NewTab();
+
+        // Equal, but not the same object
+        _tabs.Open(_ => opened++, key: string.Concat("a", ".txt"));
+
+        _tabs.Active.Should().Be(tab);
+        _tabs.Tabs.Should().HaveCount(3);
+        opened.Should().Be(1);
+    }
+
+    [TestMethod]
+    public void Open_WithoutKey_AlwaysOpensATab()
+    {
+        _tabs.Open(_ => { });
+        _tabs.Open(_ => { });
+
+        _tabs.Tabs.Should().HaveCount(3);
+    }
+
+    [TestMethod]
+    public void OpenSection_First_AlwaysOpensATab()
+    {
+        _tabs.OpenSection(_sections.MenuItems[0]);
+
+        _tabs.Tabs.Should().HaveCount(2);
+    }
+
+    [TestMethod]
+    public void OpenSection_Other_OpensOneTab()
+    {
+        var other = _sections.FooterItems[0];
+        _tabs.OpenSection(other);
+        var tab = _tabs.Active;
+        _tabs.ActivateAt(0);
+
+        _tabs.OpenSection(other);
+
+        _tabs.Active.Should().Be(tab);
+        _tabs.Tabs.Should().HaveCount(2);
+        tab.Title.Should().Be("Other");
+    }
+
+    [TestMethod]
+    public void OpenSection_ItsTabShowsAnotherSection_OpensTheSectionThere()
+    {
+        var other = _sections.FooterItems[0];
+        _tabs.OpenSection(other);
+        Show(Home);
+
+        _tabs.OpenSection(other);
+
+        _navigation.CurrentSection.Should().Be(Other);
+        _tabs.Tabs.Should().HaveCount(2);
+    }
+
+    [TestMethod]
+    public void Close_ActiveTab_ActivatesTheNextOne()
+    {
+        var tabs = OpenThree();
+        _tabs.Activate(tabs[1]);
+
+        _tabs.Close(tabs[1]);
+
+        _tabs.Tabs.Should().Equal(tabs[0], tabs[2]);
+        _tabs.Active.Should().Be(tabs[2]);
+        _view.Removed.Should().Equal(tabs[1]);
+    }
+
+    [TestMethod]
+    public void Close_ActiveTabAtTheEnd_ActivatesTheOneBefore()
+    {
+        var tabs = OpenThree();
+
+        _tabs.Close(tabs[2]);
+
+        _tabs.Active.Should().Be(tabs[1]);
+    }
+
+    [TestMethod]
+    public void Close_AnotherTab_KeepsTheActiveOne()
+    {
+        var tabs = OpenThree();
+
+        tabs[0].CloseCommand.Execute(null);
+
+        _tabs.Tabs.Should().Equal(tabs[1], tabs[2]);
+        _tabs.Active.Should().Be(tabs[2]);
+    }
+
+    [TestMethod]
+    public void Close_SameTabTwice_DoesNothing()
+    {
+        var tabs = OpenThree();
+
+        _tabs.Close(tabs[0]);
+        _tabs.Close(tabs[0]);
+
+        _tabs.Tabs.Should().HaveCount(2);
+    }
+
+    [TestMethod]
+    public void Close_LastTab_ClosesTheWindow()
+    {
+        var tab = _tabs.Active;
+        _view.CanCloseWindow = true;
+
+        _tabs.Close(tab);
+
+        _view.WindowsClosed.Should().Be(1);
+
+        // The page can still ask the user to stay.
+        _tabs.Tabs.Should().Equal(tab);
+    }
+
+    [TestMethod]
+    public void Close_LastTabWhereTheWindowStays_MakesWayForANewOne()
+    {
+        var tab = _tabs.Active;
+
+        _tabs.Close(tab);
+
+        _tabs.Tabs.Should().Equal(_tabs.Active);
+        _tabs.Active.Should().NotBe(tab);
+        _tabs.Active.Title.Should().Be("Home");
+    }
+
+    [TestMethod]
+    [DataRow(1, 0)]
+    [DataRow(-1, 1)]
+    public void ActivateNext_AtTheEnd_StartsOver(int step, int expected)
+    {
+        var tabs = OpenThree();
+
+        _tabs.ActivateNext(step);
+
+        _tabs.Active.Should().Be(tabs[expected]);
+    }
+
+    [TestMethod]
+    public void ActivateNext_AfterMovingTabs_FollowsTheirNewOrder()
+    {
+        var tabs = OpenThree();
+        _tabs.Tabs.Move(2, 0);
+
+        _tabs.ActivateNext();
+
+        _tabs.Active.Should().Be(tabs[0]);
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(3)]
+    public void ActivateAt_NoSuchTab_KeepsTheActiveOne(int index)
+    {
+        var tabs = OpenThree();
+
+        _tabs.ActivateAt(index);
+
+        _tabs.Active.Should().Be(tabs[2]);
+    }
+
+    [TestMethod]
+    public void Title_OfAPageInTheBackground_KeepsFollowingIt()
+    {
+        PageViewModel page = new() { PageTitle = "a.txt" };
+        _window.ShowPage(page);
+        var tab = _tabs.Active;
+        tab.Title.Should().Be("a.txt");
+        _tabs.NewTab();
+
+        page.PageTitle = "b.txt";
+
+        tab.Title.Should().Be("b.txt");
+        _tabs.Active.Title.Should().Be("Home");
+    }
+
+    [TestMethod]
+    public void Active_Changed_ShowsItsPageInTheWindow()
+    {
+        _window.ShowPage(new PageViewModel { PageTitle = "a.txt" });
+        _tabs.NewTab();
+        _window.Title.Should().BeEmpty();
+
+        _tabs.ActivateAt(0);
+
+        _window.Title.Should().Be("a.txt");
+    }
+
+    //#if (rating)
+    [TestMethod]
+    public void Activate_BackToTheMainPage_AsksForARating()
+    {
+        OpenMainAndAnotherPage();
+
+        _tabs.ActivateAt(0);
+
+        _rating.Prompts.Should().Be(1);
+    }
+
+    [TestMethod]
+    public void Close_BackToTheMainPage_DoesNotAskForARating()
+    {
+        OpenMainAndAnotherPage();
+
+        _tabs.Close(_tabs.Active);
+
+        _tabs.Active.Should().Be(_tabs.Tabs[0]);
+        _rating.Prompts.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void NewTab_WithTheMainPage_DoesNotAskForARating()
+    {
+        OpenMainAndAnotherPage();
+
+        _tabs.NewTab();
+        _window.ShowPage(new MainViewModel(_localizer));
+
+        _rating.Prompts.Should().Be(0);
+    }
+
+    private void OpenMainAndAnotherPage()
+    {
+        _window.ShowPage(new MainViewModel(_localizer));
+        _tabs.NewTab();
+        _window.ShowPage(new PageViewModel());
+    }
+
+    //#endif
+    private DocumentTab[] OpenThree()
+    {
+        _tabs.NewTab();
+        _tabs.NewTab();
+        return [.. _tabs.Tabs];
+    }
+
+    private void Show(NavigationSection section)
+    {
+        _openSections[_tabs.Active] = section;
+        UpdateSection();
+    }
+
+    // What the window does after a navigation and after another tab became active
+    private void UpdateSection()
+    {
+        _navigation.CurrentSection = _openSections.TryGetValue(_tabs.Active, out var section) ? section : null;
+        _sections.UpdateSelection();
+    }
+
+    private sealed class FakeTabsView : ITabsView
+    {
+        public bool CanCloseWindow { get; set; }
+
+        public int WindowsClosed { get; private set; }
+
+        public List<DocumentTab> Removed { get; } = [];
+
+        public bool TryCloseWindow()
+        {
+            if (CanCloseWindow)
+            {
+                WindowsClosed++;
+            }
+
+            return CanCloseWindow;
+        }
+
+        public void RemovePages(DocumentTab tab) => Removed.Add(tab);
+    }
+
+    private sealed class PageViewModel : ViewModelBase
+    {
+    }
+}
