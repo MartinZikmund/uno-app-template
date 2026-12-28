@@ -104,7 +104,31 @@ public sealed partial class WindowShell : Page, IWindowShell
     {
         var windowShellProvider = (WindowShellProvider)ServiceProvider.GetRequiredService<IWindowShellProvider>();
         windowShellProvider.SetXamlRoot(XamlRoot ?? throw new InvalidOperationException("XamlRoot must be set."));
+
+#if WINDOWS
+        // WinUI's TitleBar throws when its first layout happens in a minimised window, so it waits until the window
+        // opens.
+        if (IsMinimized(_associatedWindow.AppWindow))
+        {
+            AppTitleBar.Visibility = Visibility.Collapsed;
+            _associatedWindow.AppWindow.Changed += ShowTitleBarOnceOpen;
+        }
+#endif
     }
+
+#if WINDOWS
+    private void ShowTitleBarOnceOpen(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (!IsMinimized(sender))
+        {
+            sender.Changed -= ShowTitleBarOnceOpen;
+            AppTitleBar.Visibility = Visibility.Visible;
+        }
+    }
+
+    private static bool IsMinimized(AppWindow window)
+        => window.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+#endif
 
     public void SetTitleBar(UIElement? titleBar)
     {
