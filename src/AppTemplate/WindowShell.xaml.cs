@@ -44,6 +44,7 @@ public sealed partial class WindowShell : Page, IWindowShell
         Loading += WindowShell_Loading;
         Loaded += (_, _) => UpdateStatusBarForeground();
         ActualThemeChanged += (_, _) => UpdateStatusBarForeground();
+        AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarInput();
 
         UpdateWindowTitle();
     }
@@ -60,6 +61,30 @@ public sealed partial class WindowShell : Page, IWindowShell
         {
             UpdateWindowTitle();
         }
+
+        // Both can move what's in the title bar.
+        if (e.PropertyName is nameof(WindowShellViewModel.CanGoBack) or nameof(WindowShellViewModel.Title))
+        {
+            UpdateTitleBarInput();
+        }
+    }
+
+    // TitleBar works out where its buttons and search box are before it lays them out again. In their new places, the
+    // mouse then drags the window instead of using them. Queued, because this runs a layout pass.
+    private void UpdateTitleBarInput()
+    {
+        if (!_hasTitleBar)
+        {
+            return;
+        }
+
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_isWindowClosed)
+            {
+                AppTitleBar.RecomputeDragRegions();
+            }
+        });
     }
 
     private void UpdateWindowTitle()
