@@ -101,6 +101,8 @@ jobs:
 
       # A signed .ipa only starts on a device. TestFlight gets a release right after this job, so a release is built a
       # second time, for the simulator. A signed Dev build isn't: main has one on every push, and publishes nothing.
+      # Without the last option, an app with an entitlement, such as push, needs a development certificate and a profile
+      # even for the simulator.
       - name: Build simulator .app
         if: env.HAS_SIGNING != 'true' || inputs.channel == 'Prod'
         run: |
@@ -111,7 +113,8 @@ jobs:
             -p:AppChannel=${{ inputs.channel }} \
             -p:CiVersionInjected=true \
             -p:ApplicationDisplayVersion=${{ inputs.version_simple }} \
-            -p:ApplicationVersion=${{ inputs.version_simple }}
+            -p:ApplicationVersion=${{ inputs.version_simple }} \
+            -p:CodesignRequireProvisioningProfile=false
 
       - name: Verify the produced bundle
         id: bundle
