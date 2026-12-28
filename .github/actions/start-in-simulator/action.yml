@@ -23,7 +23,8 @@ runs:
         PLATFORM: ${{ inputs.platform }}
       run: |
         xcrun simctl list runtimes "$PLATFORM"
-        xcrun simctl list runtimes "$PLATFORM" -j | jq -e 'any(.runtimes[]; .isAvailable)' > /dev/null \
+        xcrun simctl list runtimes "$PLATFORM" -j \
+          | jq -e 'any(.runtimes[]; .isAvailable and (.supportedDeviceTypes | length) > 1)' > /dev/null \
           || xcodebuild -downloadPlatform "$PLATFORM"
 
     - name: Start the app
@@ -42,8 +43,9 @@ runs:
 
         # Ask the runtime which models it runs. Apple also ships runtimes for one new model only, so skip those, and iPads.
         choice="$(xcrun simctl list runtimes "$PLATFORM" -j | jq -r '
-          [.runtimes[] | select(.isAvailable and (.supportedDeviceTypes | length) > 1)] | last
+          [.runtimes[] | select(.isAvailable and (.supportedDeviceTypes | length) > 1)] | last // empty
           | "\([.supportedDeviceTypes[] | select(.productFamily != "iPad")] | first | .identifier) \(.identifier)"')"
+        [ -n "$choice" ] || { echo "::error::no $PLATFORM simulator runtime for more than one device model"; exit 1; }
         read -r device_type runtime <<< "$choice"
         echo "$device_type with $runtime"
         device="$(xcrun simctl create smoke "$device_type" "$runtime")"
@@ -68,7 +70,7 @@ runs:
         while read -r report; do
           cp "$report" "$OUTPUT/"
           problem="${problem:-left a crash report}"
-        done < <(find ~/Library/Logs/DiagnosticReports -name "$executable*.ips" -newer "$launching" 2>/dev/null)
+        done < <(find ~/Library/Logs/DiagnosticReports -name "$executable-[0-9]*.ips" -newer "$launching" 2>/dev/null)
 
         [ -n "$problem" ] || { echo "$bundle_id is still running after 30 s"; exit 0; }
         echo "::error::$bundle_id $problem in the $PLATFORM simulator. See the log below, and the files in this run's artifact."
