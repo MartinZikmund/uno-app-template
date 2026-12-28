@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import dataclasses
 import hashlib
 import io
 import os
@@ -77,6 +78,9 @@ class SigningCheckTests(unittest.TestCase):
             data=plistlib.dumps(content),
         )
         return base64.b64encode(signed).decode()
+
+    def mac_profile(self) -> str:
+        return self.profile(Platform=["OSX"], Entitlements={"com.apple.application-identifier": f"{TEAM}.{APP}"})
 
     def check(self, platform: str = "iOS", channel: str = "Prod", bundle_id: str = APP, now=None, **files: str) -> signing_check.Report:
         environment = {
@@ -152,15 +156,34 @@ class SigningCheckTests(unittest.TestCase):
             self.assertEqual(self.check().errors, [])
 
     def test_the_key_to_sign_with_has_to_be_in_the_p12(self):
-        for key in (NAME, "Apple Distribution", "iPhone Distribution", hashlib.sha1(self.certificate.der).hexdigest()):
+        sha1 = hashlib.sha1(self.certificate.der).hexdigest()
+        for key in (NAME, "Apple Distribution", "iPhone Distribution", sha1, sha1.upper()):
             with self.subTest(key=key):
                 self.assertEqual(self.check(CODESIGN_KEY=key).errors, [])
-        for key in ("Apple Development", f"Apple Distribution: Someone Else ({TEAM})"):
+        for key in ("Apple Development", f"Apple Distribution: Someone Else ({TEAM})", PERSON, "Apple Dist"):
             with self.subTest(key=key):
                 self.assert_one_error(self.check(CODESIGN_KEY=key), "APPLE_CODESIGN_KEY")
 
+    def test_macos_signs_with_any_part_of_the_name(self):
+        for key, errors in ((NAME, 0), ("apple distribution", 0), (PERSON, 0), ("iPhone Distribution", 1), ("Someone Else", 1)):
+            with self.subTest(key=key):
+                self.assertEqual(len(self.check("macOS", PROFILE_BASE64=self.mac_profile(), CODESIGN_KEY=key).errors), errors)
+
+    def test_a_comma_in_the_key_may_be_escaped(self):
+        # MSBuild splits a property at a comma, so this is how a name with one gets through.
+        certificate = dataclasses.replace(self.certificate, name="Apple Distribution: Example, Inc.")
+        self.assertTrue(signing_check.signs_with(certificate, "Apple Distribution: Example%2C Inc.", "iOS"))
+
+    def test_the_key_decides_between_two_certificates_in_the_profile(self):
+        both = signing_check.find_identities(self.pem("other.crt") + self.pem("other.key") + self.pem("current.crt") + self.pem("current.key"), "P12")
+        profile = self.profile(DeveloperCertificates=[certificate.der for certificate in both])
+
+        with mock.patch.object(signing_check, "read_certificates", return_value=both):
+            for certificate in both:
+                self.assertEqual(self.check(PROFILE_BASE64=profile, CODESIGN_KEY=hashlib.sha1(certificate.der).hexdigest()).errors, [])
+
     def test_the_mac_installer_certificate_is_checked_too(self):
-        profile = self.profile(Platform=["OSX"], Entitlements={"com.apple.application-identifier": f"{TEAM}.{APP}"})
+        profile = self.mac_profile()
         good = base64.b64encode(self.export("installer")).decode()
 
         self.assertEqual(self.check(platform="macOS", PROFILE_BASE64=profile, INSTALLER_P12_BASE64=good).errors, [])
