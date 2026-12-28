@@ -9,6 +9,9 @@ namespace MZikmund.UnoApp.Cli;
 /// </summary>
 internal sealed class TemplateRunner
 {
+    /// <summary>Moves the hives out of the user's profile. The template's tests set it, because every run makes new packages.</summary>
+    public const string HiveRootVariable = "MZUNO_APP_HIVES";
+
     private readonly string _source;
     private readonly string _hive;
 
@@ -24,7 +27,7 @@ internal sealed class TemplateRunner
         _source = source;
         var key = File.Exists(source) ? $"{Path.GetFullPath(source)}|{File.GetLastWriteTimeUtc(source):O}" : source;
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
-        _hive = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "mzuno-app", "hives", hash);
+        _hive = Path.Combine(HiveRoot(), hash);
     }
 
     public static TemplateRunner ForCurrentVersion(string? explicitSource)
@@ -47,6 +50,11 @@ internal sealed class TemplateRunner
         await EnsureInstalledAsync();
         await ProcessRunner.RunOrThrowAsync("dotnet", [.. newArguments, "--debug:custom-hive", _hive]);
     }
+
+    private static string HiveRoot() =>
+        Environment.GetEnvironmentVariable(HiveRootVariable) is { Length: > 0 } root
+            ? root
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "mzuno-app", "hives");
 
     private async Task EnsureInstalledAsync()
     {

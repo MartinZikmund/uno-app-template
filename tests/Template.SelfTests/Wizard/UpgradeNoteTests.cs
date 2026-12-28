@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AwesomeAssertions;
 using MZikmund.UnoApp.Wizard;
 
@@ -120,6 +121,40 @@ public class UpgradeNoteTests
     }
 
     [TestMethod]
+    public void State_ToJson_HasTheSameFieldsAsANewAppsFile()
+    {
+        using var newApps = JsonDocument.Parse(File.ReadAllText(Path.Combine(WizardTestData.RepoRoot, "template", "overlay", TemplateState.FileName)));
+
+        using var written = JsonDocument.Parse(WizardTestData.State().ToJson());
+
+        FieldNames(written).Should().Equal(FieldNames(newApps));
+    }
+
+    [TestMethod]
+    public void State_FileWithTheOldExtraPlatformsList_IsReadFromItsOptionsAndCleanedUp()
+    {
+        // Earlier tool versions added the last list. This one was edited by hand since, so the two disagree.
+        var state = TemplateState.Parse(
+            """
+            {
+              "template": "MZikmund.UnoApp.Templates",
+              "templateVersion": "0.1.5",
+              "upgradesUrl": null,
+              "name": "Contoso",
+              "options": { "platforms": "android|windows", "share": "True" },
+              "appliedUpgrades": [ "2026-01-01-a" ],
+              "platforms": [ "wasm" ]
+            }
+            """);
+
+        state.Platforms.Should().BeEquivalentTo("android", "windows");
+        state.AppliedUpgrades.Should().Equal("2026-01-01-a");
+        using var written = JsonDocument.Parse(state.MarkApplied(["2026-01-02-b"]).ToJson());
+        FieldNames(written).Should().NotContain("platforms");
+        written.RootElement.GetProperty("options").GetProperty("platforms").GetString().Should().Be("android|windows");
+    }
+
+    [TestMethod]
     public void State_MarkApplied_AddsWithoutDuplicates()
     {
         var state = WizardTestData.State(applied: ["2026-01-02-b"]);
@@ -165,4 +200,6 @@ public class UpgradeNoteTests
             note.Platforms.Should().OnlyContain(platform => manifest.Platforms.Any(p => p.Id == platform), $"{note.Id} must use platform ids");
         }
     }
+
+    private static IEnumerable<string> FieldNames(JsonDocument document) => document.RootElement.EnumerateObject().Select(property => property.Name);
 }
