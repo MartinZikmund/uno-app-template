@@ -3,7 +3,10 @@ namespace AppTemplate.Services.Rating;
 /// <summary>What the store this copy of the app came from offers for ratings.</summary>
 public interface IStoreReview
 {
-    /// <summary>Whether the store's own rating prompt can appear here.</summary>
+    /// <summary>
+    /// Whether the store's own rating prompt can appear right now. <see langword="false"/> in copies that didn't come
+    /// from the store, and while the window isn't visible.
+    /// </summary>
     bool CanPrompt { get; }
 
     /// <summary>The page where people review the app, or <see langword="null"/> without a store or a store id.</summary>

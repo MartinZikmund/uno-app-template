@@ -8,7 +8,7 @@ internal sealed partial class StoreReview
     // Google Play can only rate what it installed.
     private readonly bool _isFromGooglePlay = GetInstaller() == "com.android.vending";
 
-    public bool CanPrompt => _isFromGooglePlay;
+    private bool HasPrompt => _isFromGooglePlay;
 
     public Uri? ReviewPage =>
         _isFromGooglePlay ? StoreReviewPage.ForGooglePlay(Android.App.Application.Context.PackageName!) : null;

@@ -19,11 +19,14 @@ internal sealed partial class StoreReview : IStoreReview
         _windowShellProvider = windowShellProvider;
     }
 
+    // Nobody would see the prompt while the app is minimized or in the background.
+    public bool CanPrompt => HasPrompt && _windowShellProvider.Window.Visible;
+
     public async Task<bool> OpenAsync(Uri page) => await Windows.System.Launcher.LaunchUriAsync(page);
 
 #if !HAS_UNO
     // The Store can only rate what it installed.
-    public bool CanPrompt =>
+    private static bool HasPrompt =>
         Windows.ApplicationModel.Package.Current.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.Store;
 
     public Uri? ReviewPage => StoreReviewPage.ForMicrosoftStore(_config.MicrosoftStoreId);
@@ -39,10 +42,11 @@ internal sealed partial class StoreReview : IStoreReview
 #elif __IOS__
 #if DEBUG
     // Development builds always show the prompt.
-    public bool CanPrompt => true;
+    private static bool HasPrompt => true;
 #else
     // TestFlight never shows the prompt, so asking there would use up the tester's only one.
-    public bool CanPrompt => Foundation.NSBundle.MainBundle.AppStoreReceiptUrl?.LastPathComponent != "sandboxReceipt";
+    private static bool HasPrompt =>
+        Foundation.NSBundle.MainBundle.AppStoreReceiptUrl?.LastPathComponent != "sandboxReceipt";
 #endif
 
     public Uri? ReviewPage => StoreReviewPage.ForAppStore(_config.AppStoreId);
@@ -53,7 +57,7 @@ internal sealed partial class StoreReview : IStoreReview
         return result.Status == StoreRateAndReviewStatus.Succeeded;
     }
 #elif !__ANDROID__
-    public bool CanPrompt => false;
+    private static bool HasPrompt => false;
 
     public Task<bool> PromptAsync() => Task.FromResult(false);
 
