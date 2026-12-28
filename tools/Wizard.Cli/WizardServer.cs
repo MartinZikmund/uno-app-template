@@ -62,7 +62,6 @@ internal sealed class WizardServer
             DefaultContentType = "application/octet-stream",
         });
 
-        app.MapGet("/favicon.ico", () => Results.NoContent());
         app.MapGet($"/{PreviewSite.ManifestPath}", () => Results.Json(_manifest, WizardJsonContext.Default.TemplateManifest));
         app.MapGet($"/{PreviewSite.InfoPath}", () => Results.Json(new WizardInfo(Bundled.Version, _outputRoot), WizardJsonContext.Default.WizardInfo));
         app.MapPost("/api/create", (HttpRequest request, CancellationToken aborted) => CreateAsync(request, aborted));
