@@ -39,8 +39,8 @@ function Invoke-Check([string] $name, [scriptblock] $command) {
         return
     }
 
-    # XAML Styler writes a file's result on the line after its name.
-    $text = (Get-Content $log -Raw) -replace '(?m)^Checking: (.+?)\r?\n\s*(FAIL|Unhandled exception[^\r\n]*)', '$2: $1'
+    # On CI, the test runner writes colors into the log. XAML Styler writes a file's result on the line after its name.
+    $text = (Get-Content $log -Raw) -replace '\e\[[\d;]*m' -replace '(?m)^Checking: (.+?)\r?\n\s*(FAIL|Unhandled exception[^\r\n]*)', '$2: $1'
     $codes = [regex]::Matches($text, 'error ([A-Z]+\d+):') | ForEach-Object { $_.Groups[1].Value }
     if ($codes -and -not ($codes | Where-Object { $_ -notin $notInstalled })) {
         Write-Host "skipped, something isn't installed" -ForegroundColor Yellow
