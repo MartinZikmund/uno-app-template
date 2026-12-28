@@ -13,7 +13,7 @@ namespace Template.GenerationTests;
 public class WorkflowTests
 {
     private static readonly Regex _needsExpression = new(@"needs\.([A-Za-z0-9_-]+)\.");
-    private static readonly Regex _script = new(@"python3? (\.github/scripts/[A-Za-z0-9_.-]+)");
+    private static readonly Regex _script = new(@"python (\.github/scripts/[A-Za-z0-9_.-]+)");
 
     private static readonly string[] _cloudflareFiles =
     [
