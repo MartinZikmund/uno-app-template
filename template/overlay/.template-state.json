@@ -16,6 +16,7 @@
     "launcher": "__opt_launcher__",
     "rating": "__opt_rating__",
     "share": "__opt_share__",
+    "filePicker": "__opt_filePicker__",
     "displayRequest": "__opt_displayRequest__",
     "fileLogging": "__opt_fileLogging__",
     "czech": "__opt_czech__",

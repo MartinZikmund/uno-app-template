@@ -13,6 +13,7 @@
     "launcher": { "longName": "launcher", "shortName": "" },
     "rating": { "longName": "rating", "shortName": "" },
     "share": { "longName": "share", "shortName": "" },
+    "filePicker": { "longName": "file-picker", "shortName": "" },
     "displayRequest": { "longName": "display-request", "shortName": "" },
     "fileLogging": { "longName": "file-logging", "shortName": "" },
     "czech": { "longName": "czech", "shortName": "" },

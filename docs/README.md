@@ -47,6 +47,9 @@ One page per topic. Keep it that way.
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
 - [startup-failure.md](./startup-failure.md) — what the user sees when the app can't start, how it ends, and where the reason is.
+<!--#if (filePicker)-->
+- [user-files.md](./user-files.md) — opening and saving the user's own files with `IFilePickerService`, and where that isn't possible.
+<!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
 <!--#if (hasWasm)-->
 - [web-first-load.md](./web-first-load.md) — keeping the first download of the web app small: which fonts it waits for, and compressed culture data.
