@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using MZikmund.UnoApp.Cli;
+using MZikmund.UnoApp.Wizard;
 using YamlDotNet.RepresentationModel;
 
 namespace Template.GenerationTests;
@@ -13,6 +15,8 @@ namespace Template.GenerationTests;
 public class WorkflowTests
 {
     private static readonly Regex _needsExpression = new(@"needs\.([A-Za-z0-9_-]+)\.");
+    private static readonly Regex _fileName = new(@"\w[\w.-]*\.(?:yml|ps1|py|sh|csproj|slnx)\b");
+    private static readonly Regex _toolName = new(@"\b(?:nbgv|xstyler)\b");
     private static readonly Regex _script = new(@"(?:python |\./)(\.github/scripts/[A-Za-z0-9_.-]+)");
 
     private static readonly string[] _cloudflareFiles =
@@ -55,6 +59,32 @@ public class WorkflowTests
         problems.AddRange(CheckDependabot(app));
 
         problems.Should().BeEmpty();
+    }
+
+    // The starting points of the wizard leave out many features at once, and the rows above only one or two.
+    [TestMethod]
+    public void StartingPoints_WorkflowsNeedNothingTheAppLeftOut()
+    {
+        var manifest = Bundled.Manifest();
+        List<string> problems = [];
+
+        foreach (var point in manifest.StartingPoints)
+        {
+            WizardSelection selection = new(manifest);
+            selection.Apply(point);
+            var app = TemplateFixture.Generate($"wf-start-{point.Id}", "App1", [.. selection.ToDotnetNewArguments("App1").Skip(4)]);
+
+            app.Exists(".github/workflows/ci.yml").Should().Be(point.Features.Contains("ci"), point.Id);
+            foreach (var file in app.AllFiles().Where(file => file.StartsWith(".github/", StringComparison.Ordinal) && file.EndsWith(".yml", StringComparison.Ordinal)))
+            {
+                var found = file.StartsWith(".github/workflows/", StringComparison.Ordinal) ? CheckWorkflow(app, file).Concat(CheckNames(app, file)) : CheckNames(app, file);
+                problems.AddRange(found.Select(problem => $"{point.Id}: {file}: {problem}"));
+            }
+
+            problems.AddRange(CheckDependabot(app).Select(problem => $"{point.Id}: {problem}"));
+        }
+
+        string.Join('\n', problems).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -421,6 +451,30 @@ public class WorkflowTests
         }
 
         return problems;
+    }
+
+    /// <summary>Files, tools and secrets a workflow names and the app doesn't have. Comments count, because people read them.</summary>
+    private static IEnumerable<string> CheckNames(GeneratedApp app, string file)
+    {
+        var text = app.Read(file);
+        var files = app.AllFiles().Select(path => Path.GetFileName(path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in _fileName.Matches(text).Select(match => match.Value).Distinct().Where(name => !files.Contains(name)))
+        {
+            yield return $"names {name}, which isn't here";
+        }
+
+        var tools = app.Exists(".config/dotnet-tools.json") ? app.Read(".config/dotnet-tools.json") : "";
+        foreach (var tool in _toolName.Matches(text).Select(match => match.Value).Distinct().Where(tool => !tools.Contains($"\"{tool}\"")))
+        {
+            yield return $"names the tool {tool}, which isn't here";
+        }
+
+        // Only the release workflows can need one. GitHub itself provides GITHUB_TOKEN.
+        if (!app.Exists(".github/workflows/release.yml") && Regex.Match(text, @"secrets\.(?!GITHUB_TOKEN)\w+") is { Success: true } secret)
+        {
+            yield return $"needs {secret.Value}";
+        }
     }
 
     private static IEnumerable<string> CheckDependabot(GeneratedApp app)
