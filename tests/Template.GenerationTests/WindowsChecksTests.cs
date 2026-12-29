@@ -16,7 +16,7 @@ public class WindowsChecksTests
     [TestMethod]
     [DataRow("windows", new[] { "--platforms", "windows" }, true)]
     [DataRow("nowindows", new[] { "--platforms", "desktop" }, false)]
-    [DataRow("nopackaging", new[] { "--platforms", "windows", "--packaging", "false" }, false)]
+    [DataRow("noautomation", new[] { "--platforms", "windows", "--packaging", "false", "--ci", "false" }, false)]
     public void Scripts_ComeWithTheWindowsPipeline(string scenario, string[] options, bool expected)
     {
         var app = TemplateFixture.Generate($"wincheck-{scenario}", "App1", options);
