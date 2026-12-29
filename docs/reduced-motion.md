@@ -5,17 +5,19 @@ Ask for that setting before your app slides, zooms or bounces something on its o
 
 ## What happens without your help
 
-- **Windows (WinUI)** skips page transitions, theme transitions and the `VisualTransition`s of your visual states. A
-  `Storyboard` you begin yourself and composition animations still play.
+- **Windows (WinUI)** skips page transitions, theme transitions and the `VisualTransition`s of your visual states, so put a
+  state's movement there. A `Storyboard` inside a `VisualState`, one you begin yourself and composition animations still play.
 - **Everywhere else**, Uno doesn't animate page transitions at all, but its controls still move, such as the pane that opens over
   the page. An app can't change that: [uno#27985](https://github.com/unoplatform/uno/issues/27985).
 
 ## Ask for the setting
 
 `UISettings.AnimationsEnabled` looks like the answer, but outside Windows (WinUI) and Android it's always `true`:
-[uno#6851](https://github.com/unoplatform/uno/issues/6851). Until that's fixed, ask each platform. The template has no code for
-this, because it animates nothing on its own. Put the check in one place, such as a `ReducedMotion.IsRequested` property, with
-an `#if` for each of your app's platforms:
+[uno#6851](https://github.com/unoplatform/uno/issues/6851). Until that's fixed, ask each platform.
+
+The template has no code for this. Apart from page transitions, the only movement it brings is `CardButtonStyle`, which grows by
+3% under the pointer. When your app adds more, put the check in one place, such as a `ReducedMotion.IsRequested` property, with an
+`#if` for each of its platforms:
 
 | Platform | Symbol | Whether the user wants less movement |
 |---|---|---|
