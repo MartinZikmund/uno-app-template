@@ -66,5 +66,16 @@ public class LanguageChoiceTests
         choice.NeedsRestart.Should().BeFalse();
     }
 
+    [TestMethod]
+    public void SavedLanguage_ThatTheAppNoLongerHas_IsForgottenForTheNextStart()
+    {
+        _preferences.Language = "de";
+
+        Create("en", "cs").NeedsRestart.Should().BeTrue("this start still used it");
+
+        _preferences.Language.Should().BeEmpty();
+        Create("en", "cs").NeedsRestart.Should().BeFalse("the next start uses the system's language");
+    }
+
     private LanguageChoice Create(params string[] languages) => FakeLanguages.Choice(_preferences, languages);
 }
