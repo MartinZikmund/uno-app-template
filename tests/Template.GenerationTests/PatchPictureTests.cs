@@ -73,17 +73,15 @@ public class PatchPictureTests
         ReadSvg(app, _icon).Should().Be(Encoding.UTF8.GetString(_templatesNewSvg), "the other pictures still arrive");
     }
 
-    /// <summary>Git LFS keeps a pointer in git and the picture on disk. Any filter that changes the content does the same.</summary>
     [TestMethod]
     public void Patch_PicturesAreInGitLfs_ReplacesOnlyTheUntouchedOnes()
     {
         var app = CreateApp("pictures-lfs");
-        TemplateFixture.Run("git", ["config", "filter.fakelfs.clean", "base64"], app.Root);
-        TemplateFixture.Run("git", ["config", "filter.fakelfs.smudge", "base64 -d"], app.Root);
-        File.WriteAllText(app.Path(".gitattributes"), "*.svg filter=fakelfs -text\n*.png filter=fakelfs -text\n");
-        TemplateFixture.Run("git", ["add", "--renormalize", "."], app.Root);
+        UseFakeLfs(app);
         const string ownSvg = "<svg viewBox=\"0 0 4 4\">\n  <circle r=\"2\"/>\n</svg>\n";
         File.WriteAllText(PathOf(app, _splash), ownSvg);
+        // Git still tracks what's already in there, but "git add" can refuse it.
+        File.AppendAllText(app.Path(".gitignore"), "\nAppIcon/\n");
         Commit(app);
 
         var output = Patch(app, CreatePackage("pictures-lfs-next.nupkg", removed: _smallMacIcon));
@@ -96,6 +94,81 @@ public class PatchPictureTests
         output[output.IndexOf("Skipped", StringComparison.Ordinal)..].Should().Contain("splash_screen.svg").And.NotContain("icon");
         TemplateFixture.Run("git", ["show", $":src/ContosoNotes/{_macIcon}"], app.Root).Trim()
             .Should().Be(Convert.ToBase64String(_templatesNewPng), "the new picture goes through the filter too");
+    }
+
+    /// <summary>An app may render the Mac icons itself. Git has no copy of an ignored file, so a changed one would be lost.</summary>
+    [TestMethod]
+    public void Patch_GitIgnoresThePictures_LeavesThemAndFinishes()
+    {
+        var app = CreateApp("pictures-ignored");
+        File.AppendAllText(app.Path(".gitignore"), "\nAppIcon/\n");
+        TemplateFixture.Run("git", ["rm", "-r", "-q", "--cached", $"src/ContosoNotes/{Path.GetDirectoryName(_macIcon)!.Replace('\\', '/')}"], app.Root);
+        Commit(app);
+        var before = ReadMacIcons(app);
+
+        var output = Patch(app, CreatePackage("pictures-ignored-next.nupkg", removed: _smallMacIcon));
+
+        ReadMacIcons(app).Should().BeEquivalentTo(before);
+        output.Should().Contain("icon512x512@2x.png: the template changed it, but git doesn't track your copy");
+        output.Should().Contain("icon16x16@1x.png: the template removed it, but git doesn't track your copy");
+        ReadSvg(app, _icon).Should().Be(Encoding.UTF8.GetString(_templatesNewSvg));
+        ChangedFiles(app).Should().Contain(".template-state.json");
+    }
+
+    /// <summary>Git LFS makes a lockable file read-only until somebody locks it, so someone else may be working on it.</summary>
+    [TestMethod]
+    public void Patch_PicturesAreReadOnly_LeavesThemAndFinishes()
+    {
+        var app = CreateApp("pictures-readonly");
+        UseFakeLfs(app);
+        Commit(app);
+        string[] locked = [PathOf(app, _icon), PathOf(app, _macIcon), PathOf(app, _smallMacIcon)];
+        var before = locked.Select(File.ReadAllBytes).ToList();
+        SetReadOnly(true);
+        try
+        {
+            var output = Patch(app, CreatePackage("pictures-readonly-next.nupkg", removed: _smallMacIcon));
+
+            locked.Select(File.ReadAllBytes).Should().BeEquivalentTo(before, options => options.WithStrictOrdering());
+            locked.Should().OnlyContain(file => File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly));
+            output.Should().Contain("icon_foreground.svg: the template changed it, but yours is read-only");
+            output.Should().Contain("icon512x512@2x.png: the template changed it, but yours is read-only");
+            output.Should().Contain("icon16x16@1x.png: the template removed it, but yours is read-only");
+            ReadSvg(app, _splash).Should().Be(Encoding.UTF8.GetString(_templatesNewSvg), "the files after the first one still arrive");
+            ChangedFiles(app).Should().Contain(".template-state.json");
+        }
+        finally
+        {
+            // Or Windows can't delete the test's folder.
+            SetReadOnly(false);
+        }
+
+        void SetReadOnly(bool value)
+        {
+            foreach (var file in locked.Where(File.Exists))
+            {
+                new FileInfo(file).IsReadOnly = value;
+            }
+        }
+    }
+
+    /// <summary>Only Windows stops other programs from writing to an open file.</summary>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Patch_AnotherProgramHasThePictureOpen_LeavesItAndFinishes()
+    {
+        var app = CreateApp("pictures-open");
+        var before = File.ReadAllBytes(PathOf(app, _icon));
+        string output;
+        using (File.Open(PathOf(app, _icon), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            output = Patch(app);
+        }
+
+        File.ReadAllBytes(PathOf(app, _icon)).Should().Equal(before);
+        output.Should().Contain("icon_foreground.svg: the template changed it, but yours can't be written");
+        ReadSvg(app, _splash).Should().Be(Encoding.UTF8.GetString(_templatesNewSvg));
+        ChangedFiles(app).Should().Contain(".template-state.json").And.NotContain(file => file.EndsWith("icon_foreground.svg"));
     }
 
     [TestMethod]
@@ -148,6 +221,19 @@ public class PatchPictureTests
             TemplateFixture.WorkRoot);
         return new GeneratedApp(path, "ContosoNotes");
     }
+
+    /// <summary>Git LFS keeps a pointer in git and the picture on disk. Any filter that changes the content does the same.</summary>
+    private static void UseFakeLfs(GeneratedApp app)
+    {
+        TemplateFixture.Run("git", ["config", "filter.fakelfs.clean", "base64"], app.Root);
+        TemplateFixture.Run("git", ["config", "filter.fakelfs.smudge", "base64 -d"], app.Root);
+        File.WriteAllText(app.Path(".gitattributes"), "*.svg filter=fakelfs -text\n*.png filter=fakelfs -text\n");
+        TemplateFixture.Run("git", ["add", "--renormalize", "."], app.Root);
+    }
+
+    private static Dictionary<string, string> ReadMacIcons(GeneratedApp app) =>
+        Directory.GetFiles(Path.GetDirectoryName(PathOf(app, _macIcon))!)
+            .ToDictionary(file => Path.GetFileName(file), file => Convert.ToHexString(File.ReadAllBytes(file)));
 
     private static string PathOf(GeneratedApp app, string file) => app.Path($"src/ContosoNotes/{file}");
 
