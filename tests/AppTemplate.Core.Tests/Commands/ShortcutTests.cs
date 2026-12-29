@@ -14,6 +14,7 @@ public class ShortcutTests
     [DataRow(VirtualKey.Left, VirtualKeyModifiers.Menu, "Alt+←", "⌥←")]
     [DataRow(VirtualKey.Number1, VirtualKeyModifiers.Control, "Ctrl+1", "⌃1")]
     [DataRow(Shortcut.Comma, VirtualKeyModifiers.Control, "Ctrl+,", "⌃,")]
+    [DataRow(Shortcut.OpenBracket, VirtualKeyModifiers.Windows, "Win+[", "⌘[")]
     [DataRow(VirtualKey.F5, VirtualKeyModifiers.None, "F5", "F5")]
     public void ToString_ReadsLikeOnTheKeyboard(VirtualKey key, VirtualKeyModifiers modifiers, string expected, string expectedOnApple)
     {
@@ -21,5 +22,12 @@ public class ShortcutTests
 
         shortcut.ToString(isApple: false).Should().Be(expected);
         shortcut.ToString(isApple: true).Should().Be(expectedOnApple);
+    }
+
+    [TestMethod]
+    public void Back_OnApple_LeavesTheKeysForMovingByAWordAlone()
+    {
+        Shortcut.Back(isApple: false).Should().Be(new Shortcut(VirtualKey.Left, VirtualKeyModifiers.Menu));
+        Shortcut.Back(isApple: true).Should().Be(new Shortcut(Shortcut.OpenBracket, VirtualKeyModifiers.Windows));
     }
 }

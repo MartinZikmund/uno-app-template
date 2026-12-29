@@ -87,6 +87,10 @@ public class AppCommandsTests
     }
 
     [TestMethod]
+    public void Back_HasTheShortcutOfTheSystem() =>
+        InMenus.Single(command => command.Id == "Back").Shortcut.Should().Be(Shortcut.Back());
+
+    [TestMethod]
     public void Settings_IsAlwaysInTheRow() =>
         _commands.BarEnd.Should().Contain(command => command.Id == "Settings", "UI tests start with its button, SettingsItem");
 
