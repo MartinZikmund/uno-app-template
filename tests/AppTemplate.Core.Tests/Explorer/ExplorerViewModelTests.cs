@@ -157,6 +157,24 @@ public class ExplorerViewModelTests
 
         _explorer.TimesAsked.Should().Be(1);
         _explorer.Pages.Should().Equal("", "a", "x", "unsaved");
+        _explorer.Shown.Should().Be("Library/a [x]");
+    }
+
+    [TestMethod]
+    public void Open_AfterThePageStayed_GoesBackToTheFolder()
+    {
+        _explorer.Open("a");
+        _explorer.Open("x");
+        _explorer.Navigate<FakePageViewModel>("unsaved");
+        var folder = _explorer.ViewModel.Place!.Folder;
+        _explorer.PageStays = true;
+        _explorer.ViewModel.Open(folder);
+
+        _explorer.PageStays = false;
+        _explorer.ViewModel.Open(folder);
+
+        _explorer.Pages.Should().Equal("", "a");
+        _explorer.Shown.Should().Be("Library/a");
     }
 
     [TestMethod]
