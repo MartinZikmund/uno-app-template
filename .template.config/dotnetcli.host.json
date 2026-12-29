@@ -18,6 +18,7 @@
     "displayRequest": { "longName": "display-request", "shortName": "" },
     "fileLogging": { "longName": "file-logging", "shortName": "" },
     "czech": { "longName": "czech", "shortName": "" },
+    "languagePicker": { "longName": "language-picker", "shortName": "" },
     "devAssets": { "longName": "dev-assets", "shortName": "" },
     "worktreeIdentity": { "longName": "worktree-identity", "shortName": "" },
     "xamlStyler": { "longName": "xaml-styler", "shortName": "" },

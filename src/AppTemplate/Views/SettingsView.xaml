@@ -45,6 +45,25 @@
                     </ComboBox>
                 </toolkit:SettingsCard>
 
+                <!--  #if (languagePicker)  -->
+                <toolkit:SettingsCard Header="{markup:Localize Key=Language}" Visibility="{x:Bind ViewModel.CanChooseLanguage}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xF2B7;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ComboBox
+                        AutomationProperties.AutomationId="LanguageComboBox"
+                        ItemsSource="{x:Bind ViewModel.LanguageOptions}"
+                        SelectedItem="{x:Bind ViewModel.Language, Mode=TwoWay}" />
+                </toolkit:SettingsCard>
+                <InfoBar
+                    AutomationProperties.AutomationId="LanguageRestartInfoBar"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.LanguageNeedsRestart, Mode=OneWay}"
+                    Message="{markup:Localize Key=LanguageNeedsRestart}"
+                    Severity="Informational"
+                    Visibility="{x:Bind ViewModel.LanguageNeedsRestart, Mode=OneWay}" />
+                <!--  #endif  -->
+
                 <!--  #if (false)  -->
                 <shells:RepositoryShellCard xmlns:shells="using:AppTemplate.Shells" />
                 <!--  #endif  -->

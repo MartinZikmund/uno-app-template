@@ -16,4 +16,8 @@ internal sealed class FakeAppPreferences : IAppPreferences
 
     //#endif
     public ElementTheme Theme { get; set; } = ElementTheme.Default;
+    //#if (languagePicker)
+
+    public string Language { get; set; } = "";
+    //#endif
 }

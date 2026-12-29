@@ -13,4 +13,9 @@ public interface IAppPreferences
     //#endif
 
     ElementTheme Theme { get; set; }
+    //#if (languagePicker)
+
+    /// <summary>Such as "cs", or empty for the system's language.</summary>
+    string Language { get; set; }
+    //#endif
 }

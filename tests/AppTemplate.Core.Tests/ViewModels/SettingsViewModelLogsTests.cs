@@ -1,5 +1,8 @@
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
+//#if (languagePicker)
+using AppTemplate.Core.Tests.Fakes;
+//#endif
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Services;
 using AppTemplate.Services.Dialogs;
@@ -69,6 +72,9 @@ public class SettingsViewModelLogsTests
             Mock.Of<IPreferences>(),
             Mock.Of<IApplication>(),
             NullLogger<SettingsViewModel>.Instance,
+            //#if (languagePicker)
+            FakeLanguages.Choice(),
+            //#endif
             _launcher.Object,
             new LogFolderProvider(LogFolder),
             _errorDialog.Object,

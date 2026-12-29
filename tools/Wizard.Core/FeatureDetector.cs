@@ -28,6 +28,7 @@ public static class FeatureDetector
         ("displayRequest", "/Services/DisplayRequestManager.cs"),
         ("fileLogging", "/App.Logging.cs"),
         ("czech", "/Strings/cs/"),
+        ("languagePicker", "/App.Language.cs"),
         ("devAssets", "/DevAssets.targets"),
         ("worktreeIdentity", "/WorktreeIdentity.props"),
         ("xamlStyler", "/Settings.XamlStyler"),

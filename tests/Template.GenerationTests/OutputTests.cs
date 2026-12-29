@@ -228,6 +228,7 @@ public class OutputTests
     [DataRow("display-request", "src/App1.Core/Services/DisplayRequestManager.cs", "IDisplayRequestManager", "src/App1/App.xaml.cs")]
     [DataRow("file-logging", "src/App1/Services/FolderLauncher.cs", "Serilog", "src/App1/App.xaml.cs")]
     [DataRow("czech", "src/App1/Strings/cs/Resources.resw", "\"cs\"", "src/App1/appsettings.json")]
+    [DataRow("language-picker", "src/App1/App.Language.cs", "ApplyChosenLanguage", "src/App1/App.xaml.cs")]
     [DataRow("dev-assets", "src/DevAssets.targets", "DevAssets.targets", "src/Directory.Build.targets")]
     [DataRow("worktree-identity", "src/WorktreeIdentity.targets", "WorktreeName", "src/App1/WindowShell.xaml.cs")]
     [DataRow("xaml-styler", "Settings.XamlStyler", null, null)]

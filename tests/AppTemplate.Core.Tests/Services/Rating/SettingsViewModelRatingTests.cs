@@ -48,6 +48,9 @@ public class SettingsViewModelRatingTests
             Mock.Of<IPreferences>(),
             Mock.Of<IApplication>(),
             NullLogger<SettingsViewModel>.Instance,
+            //#if (languagePicker)
+            FakeLanguages.Choice(),
+            //#endif
             //#if (fileLogging)
             Mock.Of<IFolderLauncher>(),
             new LogFolderProvider("Logs"),

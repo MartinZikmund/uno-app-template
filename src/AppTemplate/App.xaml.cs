@@ -13,6 +13,9 @@ using AppTemplate.Core.Services;
 using AppTemplate.Core.Services.Data;
 #endif
 //#endif
+//#if (languagePicker)
+using AppTemplate.Core.Services.Localization;
+//#endif
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Models;
@@ -75,6 +78,9 @@ public partial class App : Application, IApplication
         {
             //#if (fileLogging)
             StartFileLogging();
+            //#endif
+            //#if (languagePicker)
+            ApplyChosenLanguage();
             //#endif
             this.InitializeComponent();
         }
@@ -140,6 +146,11 @@ public partial class App : Application, IApplication
         Host = builder.Build();
         IoC.SetProvider(Host.Services);
 
+        //#if (languagePicker)
+        // Forgets a chosen language that the app no longer has, also if nobody opens Settings
+        Host.Services.GetRequiredService<LanguageChoice>();
+
+        //#endif
         // Run app lifecycle updates
         var appPreferences = Host.Services.GetRequiredService<IAppPreferences>();
         var appUpdater = Host.Services.GetRequiredService<IAppUpdater>();
@@ -163,6 +174,9 @@ public partial class App : Application, IApplication
         services.AddSingleton(sp => new RepositoryLinks(sp.GetRequiredService<IOptions<AppConfig>>().Value.RepositoryUrl));
         services.AddSingleton<MZikmund.Toolkit.WinUI.Services.IPreferences, Preferences>();
         services.AddSingleton<IAppPreferences, AppPreferences>();
+        //#if (languagePicker)
+        services.AddSingleton<LanguageChoice>();
+        //#endif
         //#if (displayRequest)
         services.AddSingleton<IDisplayWakeLock, DisplayWakeLock>();
         services.AddSingleton<IDisplayRequestManager, DisplayRequestManager>();

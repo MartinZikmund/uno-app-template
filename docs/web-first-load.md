@@ -25,6 +25,9 @@ version has it, the list isn't needed any more.
 
 .NET downloads culture data for the visitor's language: names, sorting, and date and number formats. It's one `icudt_*.dat` file
 of 0.6 to 1.2 MB, about a third of that when compressed, and not every host compresses it.
+<!--#if (languagePicker)-->
+With the [language picker](./language-picker.md#on-the-web), it's a single `icudt.dat` of 1.6 MB with all languages instead.
+<!--#endif-->
 
 <!--#if (packaging)-->
 - **Cloudflare** does it only because of the last rule in `_headers`, see [deployment.md](./deployment.md).

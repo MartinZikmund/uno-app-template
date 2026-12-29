@@ -21,6 +21,7 @@
     "displayRequest": "__opt_displayRequest__",
     "fileLogging": "__opt_fileLogging__",
     "czech": "__opt_czech__",
+    "languagePicker": "__opt_languagePicker__",
     "devAssets": "__opt_devAssets__",
     "worktreeIdentity": "__opt_worktreeIdentity__",
     "xamlStyler": "__opt_xamlStyler__",

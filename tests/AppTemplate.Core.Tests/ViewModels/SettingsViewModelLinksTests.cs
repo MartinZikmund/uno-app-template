@@ -143,6 +143,9 @@ public class SettingsViewModelLinksTests
             Mock.Of<IPreferences>(),
             _application.Object,
             _logger,
+            //#if (languagePicker)
+            FakeLanguages.Choice(),
+            //#endif
             //#if (fileLogging)
             Mock.Of<IFolderLauncher>(),
             new LogFolderProvider("Logs"),
