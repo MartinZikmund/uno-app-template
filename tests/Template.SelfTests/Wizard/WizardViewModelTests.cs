@@ -202,6 +202,26 @@ public class WizardViewModelTests
     }
 
     [TestMethod]
+    public void NamesThatDoNotCompile_ShowWhyNextToTheField()
+    {
+        var wizard = Load();
+        var appId = wizard.Details.Single(item => item.Id == "appId");
+
+        wizard.Name = "contoso.new";
+        wizard.NameProblem.Should().Contain("reserved word in C#");
+        appId.Problem.Should().BeEmpty();
+
+        wizard.Name = "Switch";
+        wizard.NameProblem.Should().BeEmpty();
+        appId.Problem.Should().Contain("com.example.switch");
+        wizard.IsValid.Should().BeFalse();
+
+        wizard.PlatformItems.Single(item => item.Id == "android").IsOn = false;
+        appId.Problem.Should().BeEmpty("only Android builds use Java");
+        wizard.IsValid.Should().BeTrue();
+    }
+
+    [TestMethod]
     public void Problems_OpenTheStepThatFixesThem()
     {
         var wizard = Load();

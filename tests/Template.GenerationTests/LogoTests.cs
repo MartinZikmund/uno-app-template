@@ -44,6 +44,23 @@ public class LogoTests
             .Which.GetProperty("FullPath").GetString().Should().StartWith(Path.Combine(TemplateFixture.RepoRoot, "src", "AppTemplate", "Assets"));
     }
 
+    /// <summary>A picture that doesn't exist leaves an empty space in the header, without an error.</summary>
+    [TestMethod]
+    public void Wizard_MakesThePictureInItsHeader()
+    {
+        var folder = Path.Combine(TemplateFixture.RepoRoot, "tools", "Wizard.Ui");
+        var source = XDocument.Load(Path.Combine(folder, "MainPage.xaml")).Descendants()
+            .Single(element => element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" && attribute.Value == "Logo"))
+            .Attribute("Source")?.Value;
+
+        var output = TemplateFixture.Run("dotnet", ["msbuild", "Wizard.Ui.csproj", "-getItem:UnoImage", "-p:TargetFramework=net11.0-browserwasm"], folder);
+
+        using var items = JsonDocument.Parse(output);
+        var image = items.RootElement.GetProperty("Items").GetProperty("UnoImage").EnumerateArray().Should().ContainSingle().Subject;
+        source.Should().Be("ms-appx:///" + Path.ChangeExtension(image.GetProperty("Link").GetString(), ".png"));
+        File.Exists(image.GetProperty("FullPath").GetString()).Should().BeTrue();
+    }
+
     private static (int Width, int Height) PngSize(ZipArchiveEntry entry)
     {
         Span<byte> header = stackalloc byte[24];

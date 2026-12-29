@@ -201,7 +201,7 @@ are locked).
 
 | Declaration | Merry Countdown's answer | Who | Notes |
 | --- | --- | --- | --- |
-| Privacy policy | URL | Agent | Must be public, about this app. |
+| Privacy policy | URL | Agent | Must be public, about this app. The app needs the [same link in Settings](./privacy-policy.md). |
 | Ads | No | Agent | Can change in a later update; see [ads](#ads). |
 | Sign in details | Yes, with instructions | Agent | See below. |
 | Content rating | IARC questionnaire | **Human** ticks IARC terms, Agent answers | See below. |

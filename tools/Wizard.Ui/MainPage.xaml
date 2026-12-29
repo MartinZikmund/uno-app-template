@@ -25,13 +25,14 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <!--  The logo goes in here. Show this once there is one.  -->
-            <ContentPresenter
+            <Image
                 x:Name="Logo"
-                MaxHeight="24"
-                Margin="0,0,12,0"
+                Width="32"
+                Height="32"
+                Margin="0,0,8,0"
                 VerticalAlignment="Center"
-                Visibility="Collapsed" />
+                AutomationProperties.AccessibilityView="Raw"
+                Source="ms-appx:///Assets/logo.png" />
             <TextBlock
                 Grid.Column="1"
                 VerticalAlignment="Center"
@@ -55,7 +56,7 @@
                 VerticalAlignment="Center"
                 AutomationProperties.AutomationId="VersionText"
                 Style="{StaticResource SecondaryTextBlockStyle}"
-                Text="{x:Bind local:MainPage.VersionText(ViewModel.Version), Mode=OneWay}"
+                Text="{x:Bind local:MainPage.VersionText(ViewModel.Version, Navigation.IsPaneVisible), Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="NoWrap" />
         </Grid>

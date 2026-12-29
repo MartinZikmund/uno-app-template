@@ -46,6 +46,8 @@ public partial class App : Application, IApplication
         }
     }
 
+    public string? PrivacyPolicyUrl => Services.GetRequiredService<IOptions<AppConfig>>().Value.PrivacyPolicyUrl;
+
     //#if (worktreeIdentity)
     public string? WorktreeName =>
         string.IsNullOrEmpty(AppEnvironment.WorktreeName) ? null : AppEnvironment.WorktreeName;
