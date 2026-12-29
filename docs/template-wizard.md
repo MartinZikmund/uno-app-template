@@ -86,8 +86,8 @@ way the wizards do:
 - **Name:** use letters, digits and dots, with a letter first in each part. A hyphen, a space or a part that starts with
   a digit also works, but code and files get an underscore: `-n Contoso-Photos` gives you `Contoso_Photos`. A C# keyword
   or a name the app's code uses, such as `Contoso.Windows` or `Task`, doesn't compile. The wizards refuse those and say why.
-- **Application id:** the default comes from the name. Pass `--app-id` if that's a Java keyword, such as `Switch`, or the
-  Android app doesn't build.
+- **Application id:** the default comes from the name, with an `x` before a leading digit: `com.example.x2048game`. Pass
+  `--app-id` if the name is a Java keyword, such as `Switch`, or the Android app doesn't build.
 - **Display name and publisher:** a `&` or a quote in `--title` or `--publisher` produces files that won't parse.
 
 ## In Visual Studio or Rider
