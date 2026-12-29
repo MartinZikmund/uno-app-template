@@ -17,8 +17,8 @@ in `ci.yml` runs on Linux and skips them, so a broken token storage could be mer
 Apps with the token storage, a Windows or desktop head, `.github/workflows/ci.yml` and `tests/AppTemplate.Core.Tests`. Skip this if
 one of them is missing.
 
-In a private repository `ci.yml` runs only when you start it by hand, so there it costs nothing until you do. A run then takes
-about 1 minute on macOS and 1 to 2 on Windows. GitHub counts them as 10 and 2 to 4 minutes.
+In a private repository `ci.yml` runs only when you start it by hand, so there it costs nothing until you do. Each of the two
+then takes 1 to 2 minutes. GitHub counts that as 10 to 20 minutes for macOS and 2 to 4 for Windows.
 
 ## Steps
 
