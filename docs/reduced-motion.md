@@ -81,13 +81,15 @@ On Linux it always says no, because there's no setting that every desktop shares
 
 ## Use it
 
-Don't begin the storyboard. Set the values it ends with, and call the method that its `Completed` event calls:
+Don't begin the storyboard. Stop any other one that animates the same properties, because it may still be running or holding its
+last value. Then set the values that yours ends with, and call the method that its `Completed` event calls:
 
 ```csharp
 private void ShowCard()
 {
     if (ReducedMotion.IsRequested)
     {
+        HideCardStoryboard.Stop(); // Does nothing if it never began
         Card.Opacity = 1;
         OnCardShown();
         return;
@@ -97,7 +99,7 @@ private void ShowCard()
 }
 ```
 
-`Card` and its storyboard are only examples. Ask each time instead of keeping the answer, so the app follows a change without a
+`Card` and its storyboards are only examples. Ask each time instead of keeping the answer, so the app follows a change without a
 restart.
 
 - **A storyboard that repeats** needs nothing more. For one that never ends, set the values it should rest at.
