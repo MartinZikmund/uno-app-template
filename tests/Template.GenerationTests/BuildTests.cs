@@ -51,7 +51,7 @@ public class BuildTests
     {
         "--platforms", "desktop",
         "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
-        "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--dev-assets", "false",
+        "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--language-picker", "false", "--dev-assets", "false",
         "--worktree-identity", "false", "--xaml-styler", "false", "--ci", "false", "--packaging", "false", "--mac-app-store", "false",
         "--agents", "false", "--spec-kit", "false", "--community", "false",
     })]
@@ -108,6 +108,7 @@ public class BuildTests
     [DataRow("display-request")]
     [DataRow("rating")]
     [DataRow("czech")]
+    [DataRow("language-picker")]
     [DataRow("file-logging")]
     [DataRow("dev-assets")]
     [DataRow("worktree-identity")]
@@ -132,7 +133,7 @@ public class BuildTests
         var app = TemplateFixture.Generate(
             "b-minimal", "Contoso", "--platforms", "desktop",
             "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
-            "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--dev-assets", "false",
+            "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--language-picker", "false", "--dev-assets", "false",
             "--worktree-identity", "false", "--xaml-styler", "false", "--tests", "false", "--ci", "false",
             "--packaging", "false", "--agents", "false", "--spec-kit", "false", "--community", "false");
         GitInit(app);

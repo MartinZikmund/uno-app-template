@@ -20,7 +20,7 @@ public class XamlFormattingTests
     [DataRow("bare", new[]
     {
         "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false", "--share", "false",
-        "--display-request", "false", "--file-logging", "false", "--dev-assets", "false", "--worktree-identity", "false",
+        "--display-request", "false", "--file-logging", "false", "--language-picker", "false", "--dev-assets", "false", "--worktree-identity", "false",
     })]
     public void NewApp_IsFormatted(string scenario, string[] options)
     {

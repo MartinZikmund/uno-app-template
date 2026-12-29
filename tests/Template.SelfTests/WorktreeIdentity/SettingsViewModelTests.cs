@@ -1,5 +1,6 @@
 using Template.SelfTests.Fakes;
 using AppTemplate.Core.Models;
+using AppTemplate.Core.Services.Localization;
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Services.Logging;
 using AwesomeAssertions;
@@ -58,6 +59,7 @@ public class SettingsViewModelTests
             new FakePreferences(),
             new FakeApplication { WorktreeName = worktreeName },
             NullLogger<SettingsViewModel>.Instance,
+            new LanguageChoice(new FakeAppPreferences(), new FakeLocalizationService(), new FakeStringLocalizer()),
             new FakeFolderLauncher(),
             new LogFolderProvider("Logs"),
             new FakeErrorDialogService(),
