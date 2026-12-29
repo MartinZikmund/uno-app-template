@@ -10,9 +10,15 @@
     <!-- Community Toolkit: CommunityToolkit.WinUI.* for the Windows head, CommunityToolkit.Uno.* for the others -->
     <!--#if (hasWindows)-->
     <PackageVersion Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="9.0.261223-preview1" />
+    <!--#if (mailShell)-->
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.Sizers" Version="9.0.261223-preview1" />
+    <!--#endif-->
     <PackageVersion Include="CommunityToolkit.WinUI.Converters" Version="9.0.261223-preview1" />
     <!--#endif-->
     <PackageVersion Include="CommunityToolkit.Uno.Controls.SettingsControls" Version="9.0.261223-preview1" />
+    <!--#if (mailShell)-->
+    <PackageVersion Include="CommunityToolkit.Uno.Controls.Sizers" Version="9.0.261223-preview1" />
+    <!--#endif-->
     <PackageVersion Include="CommunityToolkit.Uno.Converters" Version="9.0.261223-preview1" />
     <!--#if (sqlite)-->
     <!-- SQLite -->

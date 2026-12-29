@@ -264,6 +264,58 @@
   <data name="FolderFailed" xml:space="preserve">
     <value>Složku se nepodařilo načíst</value>
   </data>
+  <!--#endif-->
+  <!--#if (mailShell)-->
+  <data name="SampleNotes" xml:space="preserve">
+    <value>Ukázkové poznámky</value>
+  </data>
+  <data name="SampleNoteTrip" xml:space="preserve">
+    <value>Víkendový výlet</value>
+  </data>
+  <data name="SampleNoteTripText" xml:space="preserve">
+    <value>Vlak v sobotu v 9:40, zpátky v neděli večer</value>
+  </data>
+  <data name="SampleNoteGarden" xml:space="preserve">
+    <value>Plány na zahradu</value>
+  </data>
+  <data name="SampleNoteGardenText" xml:space="preserve">
+    <value>Rajčata ke zdi, bylinky ke dveřím</value>
+  </data>
+  <data name="SampleNoteBooks" xml:space="preserve">
+    <value>Čtenářský klub</value>
+  </data>
+  <data name="SampleNoteBooksText" xml:space="preserve">
+    <value>Kapitoly 5 až 9 do čtvrtka</value>
+  </data>
+  <data name="SampleNoteGifts" xml:space="preserve">
+    <value>Nápady na dárky</value>
+  </data>
+  <data name="SampleNoteGiftsText" xml:space="preserve">
+    <value>Lístky na koncert, nebo kurz keramiky pro dva</value>
+  </data>
+  <data name="SampleNotePancakes" xml:space="preserve">
+    <value>Lívance</value>
+  </data>
+  <data name="SampleNotePancakesText" xml:space="preserve">
+    <value>Dvě vejce, hrnek mouky a hrnek mléka</value>
+  </data>
+  <data name="SampleNoteText" xml:space="preserve">
+    <value>Tohle je jen ukázka. Ve vaší aplikaci se tu otevře vlastní stránka položky. Jak na to, popisuje docs/lists.md.</value>
+  </data>
+  <data name="ListLoading" xml:space="preserve">
+    <value>Načítání</value>
+  </data>
+  <data name="ListEmpty" xml:space="preserve">
+    <value>Zatím tu nic není</value>
+  </data>
+  <data name="ListFailed" xml:space="preserve">
+    <value>Tento seznam se nepodařilo načíst</value>
+  </data>
+  <data name="ListWidth" xml:space="preserve">
+    <value>Šířka seznamu</value>
+  </data>
+  <!--#endif-->
+  <!--#if (explorerShell || mailShell)-->
   <data name="TryAgain" xml:space="preserve">
     <value>Zkusit znovu</value>
   </data>

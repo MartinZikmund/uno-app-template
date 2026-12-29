@@ -56,4 +56,13 @@ public sealed class AppPreferences : IAppPreferences
         set => _preferences.Set(LanguageKey, value);
     }
     //#endif
+    //#if (mailShell)
+
+    private const string ListWidthKey = "ListWidth";
+    public double ListWidth
+    {
+        get => _preferences.Get(ListWidthKey, 0.0);
+        set => _preferences.Set(ListWidthKey, value);
+    }
+    //#endif
 }

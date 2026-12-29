@@ -46,16 +46,19 @@ internal static class RepositoryShells
         }
     }
 
-    /// <summary>Only the explorer shell can show the folders.</summary>
+    /// <summary>Only the explorer shell can show the folders, and only the mail shell the notes.</summary>
     public static void LeaveOutSectionsOfOtherShells(IServiceCollection services)
     {
-        if (services.Single(service => service.ServiceType == typeof(IShell)).ImplementationType != typeof(ExplorerShell))
-        {
-            services.AddScoped(sp => new SectionsViewModel(
-                AppSections.All.Where(section => section.Section != NavigationSection.Folders),
-                sp.GetRequiredService<INavigationService>(),
-                sp.GetRequiredService<IStringLocalizer>()));
-        }
+        var shell = services.Single(service => service.ServiceType == typeof(IShell)).ImplementationType;
+        services.AddScoped(sp => new SectionsViewModel(
+            AppSections.All.Where(section => section.Section switch
+            {
+                NavigationSection.Folders => shell == typeof(ExplorerShell),
+                NavigationSection.Notes => shell == typeof(MailShell),
+                _ => true,
+            }),
+            sp.GetRequiredService<INavigationService>(),
+            sp.GetRequiredService<IStringLocalizer>()));
     }
 }
 

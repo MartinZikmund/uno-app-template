@@ -20,4 +20,8 @@ internal sealed class FakeAppPreferences : IAppPreferences
 
     public string Language { get; set; } = "";
     //#endif
+    //#if (mailShell)
+
+    public double ListWidth { get; set; }
+    //#endif
 }

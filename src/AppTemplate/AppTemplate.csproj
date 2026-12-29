@@ -86,12 +86,18 @@
     <!--#if (hasWindows)-->
     <ItemGroup Condition="'$(IsWinAppSdk)' == 'true'">
         <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />
+        <!--#if (mailShell)-->
+        <PackageReference Include="CommunityToolkit.WinUI.Controls.Sizers" />
+        <!--#endif-->
         <PackageReference Include="CommunityToolkit.WinUI.Converters" />
     </ItemGroup>
     <!--#endif-->
 
     <ItemGroup Condition="'$(IsWinAppSdk)' != 'true'">
         <PackageReference Include="CommunityToolkit.Uno.Controls.SettingsControls" />
+        <!--#if (mailShell)-->
+        <PackageReference Include="CommunityToolkit.Uno.Controls.Sizers" />
+        <!--#endif-->
         <PackageReference Include="CommunityToolkit.Uno.Converters" />
     </ItemGroup>
 
