@@ -35,6 +35,22 @@ public sealed class KeychainSecretStoreTests : SecretStoreContract
     }
 
     [TestMethod]
+    public async Task SetAsync_TwoInstancesSaveTheSameNewSecret_BothSucceed()
+    {
+        var (first, second) = (CreateStore(), CreateStore());
+
+        // Only some rounds hit the moment between looking for the entry and adding it.
+        for (var i = 0; i < 50; i++)
+        {
+            await first.RemoveAsync("token");
+
+            await Task.WhenAll(first.SetAsync("token", Value), second.SetAsync("token", Value));
+
+            (await first.GetAsync("token")).Should().Be(Value);
+        }
+    }
+
+    [TestMethod]
     public async Task AnotherApp_HasItsOwnSecrets()
     {
         await CreateStore().SetAsync("token", Value);
