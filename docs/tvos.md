@@ -91,11 +91,10 @@ Before a signed build, the job [checks the certificate and the profile](./releas
 Signing reuses the iOS certificate secrets and adds these, because tvOS provisioning profiles are
 separate from iOS ones:
 
-| Name | Kind | Used by |
-|---|---|---|
-| `APPLE_TVOS_PROVISIONING_PROFILE_BASE64` | secret | `release.yml` |
-| `APPLE_TVOS_ADHOC_PROVISIONING_PROFILE_BASE64` | secret | `build-main.yml` |
-| `APPLE_TVOS_PROVISIONING_PROFILE_NAME` | variable | both |
+| Secret | Used by |
+|---|---|
+| `APPLE_TVOS_PROVISIONING_PROFILE_BASE64` | `release.yml` |
+| `APPLE_TVOS_ADHOC_PROVISIONING_PROFILE_BASE64` | `build-main.yml` |
 
 Publishing is not wired up: the `.ipa` is an artifact only and never reaches TestFlight or the App
 Store. `release.yml` still builds it, and a failed tvOS build blocks the release tag, like any other head.

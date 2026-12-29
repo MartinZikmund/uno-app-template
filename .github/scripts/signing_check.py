@@ -8,7 +8,6 @@ Reads the files from the environment:
   P12_BASE64, P12_PASSWORD   the signing certificate and its private key
   PROFILE_BASE64             the provisioning profile
 Optional:
-  PROFILE_NAME               the name the build looks the profile up by
   CODESIGN_KEY               the identity the build signs with
   INSTALLER_P12_BASE64       the certificate that signs a Mac App Store package. Same password
 
@@ -43,12 +42,6 @@ PROFILE_PREFIXES = {"iOS": "APPLE_", "tvOS": "APPLE_TVOS_", "macOS": "APPLE_MACO
 
 # What a profile calls each platform.
 PROFILE_PLATFORMS = {"iOS": "iOS", "tvOS": "tvOS", "macOS": "OSX"}
-
-# The files the workflows save a profile as. The build finds it by that name too.
-PROFILE_FILES = {"iOS": "build", "tvOS": "build-tvos"}
-
-# With one of these instead of a name, the build picks a profile itself, and skips expired ones.
-AUTOMATIC_PROFILES = ("Automatic", "Automatic:AdHoc", "Automatic:AppStore", "Automatic:InHouse")
 
 # For iOS and tvOS, the build takes any name of a kind as "a certificate of this kind".
 CERTIFICATE_KINDS = (
@@ -174,26 +167,20 @@ def covers(profile: dict, bundle_id: str) -> bool:
     return allowed == bundle_id or (allowed.endswith("*") and bundle_id.startswith(allowed[:-1]))
 
 
-def check_profile(report: Report, profile: dict, platform: str, channel: str, bundle_id: str, name: str) -> None:
+def check_profile(report: Report, profile: dict, platform: str, channel: str, bundle_id: str) -> None:
     secret = profile_secret(platform, channel)
     what = f"The profile in {secret}"
-    name = unquote(name)
-    automatic = name in AUTOMATIC_PROFILES
-    # The build signs with an ad hoc profile, and with an expired one that it finds by its name. App Store Connect is what
-    # rejects them, and only iOS and macOS releases go there.
+    # The build signs with an ad hoc profile, and with an expired one. App Store Connect is what rejects them, and only iOS
+    # and macOS releases go there.
     uploaded = channel == "Prod" and platform != "tvOS"
     expires = profile["ExpirationDate"].replace(tzinfo=timezone.utc)
     renew = f"Renew it in the Developer portal, download it and update {secret}."
-    report.expiry(what, expires, renew, stops_the_build=uploaded or automatic)
+    report.expiry(what, expires, renew, stops_the_build=uploaded)
 
     if PROFILE_PLATFORMS[platform] not in profile.get("Platform", [PROFILE_PLATFORMS[platform]]):
         report.errors.append(f"{what} isn't for {platform}. Every platform needs its own.")
     if not covers(profile, bundle_id):
         report.errors.append(f"{what} isn't for {bundle_id}, the bundle id of a {channel} build.")
-    found_by = (profile.get("Name"), profile.get("UUID"))
-    if name and not automatic and name not in found_by and name.lower() != PROFILE_FILES.get(platform):
-        variable = f"{PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME"
-        report.errors.append(f"{what} isn't called what the variable {variable} says, so the build won't find it.")
 
     for_app_store = not profile.get("ProvisionedDevices") and not profile.get("ProvisionsAllDevices")
     if channel == "Prod" and not for_app_store:
@@ -230,11 +217,7 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
     except Unreadable as problem:
         report.errors.append(str(problem))
 
-    key, name = environment.get("CODESIGN_KEY", ""), environment.get("PROFILE_NAME", "")
-    if set(",;") & set(name):
-        cut = "has a comma or a semicolon, and MSBuild cuts the value there. Write %2C or %3B instead."
-        report.errors.append(f"The variable {PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME {cut}")
-
+    key = environment.get("CODESIGN_KEY", "")
     if certificates and key:
         meant = [certificate for certificate in certificates if signs_with(certificate, key, platform)]
         if not meant:
@@ -250,7 +233,7 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
             select = "Select the certificate in the profile and download it again."
             report.errors.append(f"The profile in {in_profile} doesn't contain the certificate in {P12}. {select}")
     if profile:
-        check_profile(report, profile, platform, channel, bundle_id, name)
+        check_profile(report, profile, platform, channel, bundle_id)
     if installers:
         installer = next((certificate for certificate in installers if INSTALLER_KIND in certificate.name), None)
         if installer:

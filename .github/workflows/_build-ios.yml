@@ -39,7 +39,7 @@ jobs:
       TFM: net11.0-ios
       # All of them or it is treated as not configured. KEYCHAIN_PASSWORD is the exception:
       # import-codesign-certs generates one when it is absent.
-      HAS_SIGNING: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 != '' && secrets.APPLE_P12_PASSWORD != '' && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_CODESIGN_KEY != '' && secrets.APPLE_TEAM_ID != '' && vars.APPLE_PROVISIONING_PROFILE_NAME != '' }}
+      HAS_SIGNING: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 != '' && secrets.APPLE_P12_PASSWORD != '' && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_CODESIGN_KEY != '' && secrets.APPLE_TEAM_ID != '' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -62,7 +62,6 @@ jobs:
           P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
           PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
-          PROFILE_NAME: ${{ vars.APPLE_PROVISIONING_PROFILE_NAME }}
           CODESIGN_KEY: ${{ secrets.APPLE_CODESIGN_KEY }}
         run: |
           set -euo pipefail
@@ -77,6 +76,8 @@ jobs:
           p12-password: ${{ secrets.APPLE_P12_PASSWORD }}
           keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }}
 
+      # The build looks the profile up by this file's name, because every profile has a name of its own: main and a release
+      # don't use the same one.
       - name: Install provisioning profile
         if: env.HAS_SIGNING == 'true'
         run: |
@@ -100,7 +101,7 @@ jobs:
             -p:ApplicationDisplayVersion=${{ inputs.version_simple }} \
             -p:ApplicationVersion=${{ inputs.version_simple }} \
             -p:ArchiveOnBuild=true \
-            -p:CodesignProvision="${{ vars.APPLE_PROVISIONING_PROFILE_NAME }}"
+            -p:CodesignProvision=build
 
       # A signed .ipa only starts on a device. TestFlight gets a release right after this job, so a release is built a
       # second time, for the simulator. A signed Dev build isn't: main has one on every push, and publishes nothing.
@@ -109,7 +110,7 @@ jobs:
       - name: Build simulator .app
         if: env.HAS_SIGNING != 'true' || inputs.channel == 'Prod'
         run: |
-          [ "$HAS_SIGNING" = "true" ] || echo "::notice::APPLE_DISTRIBUTION_P12_BASE64, APPLE_P12_PASSWORD, the provisioning profile, APPLE_CODESIGN_KEY, APPLE_TEAM_ID and vars.APPLE_PROVISIONING_PROFILE_NAME are not all set - building an iOS SIMULATOR app. This is expected in a fork; TestFlight and App Store jobs will skip."
+          [ "$HAS_SIGNING" = "true" ] || echo "::notice::APPLE_DISTRIBUTION_P12_BASE64, APPLE_P12_PASSWORD, the provisioning profile, APPLE_CODESIGN_KEY and APPLE_TEAM_ID are not all set - building an iOS SIMULATOR app. This is expected in a fork; TestFlight and App Store jobs will skip."
           dotnet build "$PROJECT_FILE" -c Release -f "$TFM" \
             -p:RuntimeIdentifier=iossimulator-arm64 \
             -p:TargetFrameworks="$TFM" \
