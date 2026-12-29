@@ -146,6 +146,27 @@ public class TemplateSourceTests
         create.Should().Throw<CliException>().Which.Message.Should().Contain($"{PackageName}.0.1.1.nupkg").And.Contain($"{PackageName}.0.2.0.nupkg");
     }
 
+    /// <summary>Ctrl+C ends the installation as well. That once counted as a feed that can't be reached, and the tool went on.</summary>
+    [TestMethod]
+    [DoNotParallelize] // It sets a variable for the whole process.
+    public async Task Runner_CancelledWhileInstalling_StopsAndLeavesNothing()
+    {
+        Feed feed = new("cancelled");
+        feed.Publish("0.1.1");
+        TemplateRunner runner = new(Path.Combine(feed.Packages, $"{PackageName}.0.1.1.nupkg"), new CancellationToken(canceled: true));
+        Environment.SetEnvironmentVariable(TemplateRunner.HiveRootVariable, feed.Hives);
+        try
+        {
+            await runner.Invoking(r => r.ReadManifestAsync()).Should().ThrowAsync<CliException>().WithMessage("Stopped.");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(TemplateRunner.HiveRootVariable, null);
+        }
+
+        Directory.GetDirectories(feed.Hives).Should().BeEmpty();
+    }
+
     [TestMethod]
     public async Task Wizard_FeedIsBackForTheNextApp_TakesTheNewerOne()
     {
