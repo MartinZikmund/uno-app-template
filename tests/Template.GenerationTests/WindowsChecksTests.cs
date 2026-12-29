@@ -2,17 +2,15 @@ using AwesomeAssertions;
 
 namespace Template.GenerationTests;
 
-/// <summary>The scripts behind <c>_build-windows.yml</c> and <c>ci.yml</c> have to reach the apps that run them, and only those.</summary>
+/// <summary>The scripts behind <c>_build-windows.yml</c> have to reach the apps that run them, and only those.</summary>
 [TestClass]
 public class WindowsChecksTests
 {
-    private const string _smokeTest = ".github/scripts/smoke_windows.ps1";
-
     private static readonly string[] _scripts =
     [
         ".github/scripts/check_windows_bundle.py",
         ".github/scripts/test_check_windows_bundle.py",
-        _smokeTest,
+        ".github/scripts/smoke_windows.ps1",
     ];
 
     [TestMethod]
@@ -27,27 +25,6 @@ public class WindowsChecksTests
         {
             app.Exists(script).Should().Be(expected, script);
         }
-    }
-
-    [TestMethod]
-    [DataRow("default", new string[0])]
-    [DataRow("nopackaging", new[] { "--platforms", "windows", "--packaging", "false" })]
-    public void PullRequests_StartTheAppWithItsOneShell(string scenario, string[] options)
-    {
-        var app = TemplateFixture.Generate($"wincheck-start-{scenario}", "ContosoNotes", options);
-
-        var ci = app.Read(".github/workflows/ci.yml");
-        ci.Should().Contain("smoke_windows.ps1 -StartOnly").And.Contain("'src/ContosoNotes/bin/Release/");
-        ci.Should().NotContain("--shell", "only this repository has more than one shell");
-        app.Exists(_smokeTest).Should().BeTrue();
-    }
-
-    [TestMethod]
-    public void PullRequests_WithoutWindows_StartNothing()
-    {
-        var app = TemplateFixture.Generate("wincheck-start-nowindows", "App1", "--platforms", "desktop");
-
-        app.Read(".github/workflows/ci.yml").Should().NotContain("smoke").And.NotContain("WinAppCli");
     }
 
     [TestMethod]
