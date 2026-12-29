@@ -21,7 +21,7 @@ internal sealed class TemplateRunner
     private const string NoUpdateCheck = "--no-update-check";
 
     private readonly string _source;
-    private readonly string _hive;
+    private readonly string _key;
 
     public TemplateRunner(string source)
     {
@@ -34,8 +34,7 @@ internal sealed class TemplateRunner
 
         _source = source;
         var key = File.Exists(source) ? $"{Path.GetFullPath(source)}|{File.GetLastWriteTimeUtc(source):O}" : source;
-        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
-        _hive = Path.Combine(HiveRoot(), hash);
+        _key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
     }
 
     public static TemplateRunner ForCurrentVersion(string? explicitSource)
@@ -47,19 +46,19 @@ internal sealed class TemplateRunner
 
     public async Task GenerateAsync(string name, string outputDirectory, IEnumerable<string> optionArguments)
     {
-        await EnsureInstalledAsync();
+        var hive = await GetHiveAsync();
         await ProcessRunner.RunOrThrowAsync(
             "dotnet",
-            ["new", "mzuno-app", "-n", name, "-o", outputDirectory, NoUpdateCheck, "--debug:custom-hive", _hive, .. optionArguments]);
+            ["new", "mzuno-app", "-n", name, "-o", outputDirectory, NoUpdateCheck, "--debug:custom-hive", hive, .. optionArguments]);
     }
 
     /// <summary>What this version of the template offers. Older ones too, so parsing can't require something new.</summary>
     public async Task<TemplateManifest> ReadManifestAsync()
     {
-        await EnsureInstalledAsync();
+        var hive = await GetHiveAsync();
 
         // dotnet new keeps the package it installed in the hive.
-        var package = Directory.GetFiles(Path.Combine(_hive, "packages"), "*.nupkg").Single();
+        var package = Directory.GetFiles(Path.Combine(hive, "packages"), "*.nupkg").Single();
         using var archive = ZipFile.OpenRead(package);
         string Read(string name)
         {
@@ -72,8 +71,8 @@ internal sealed class TemplateRunner
 
     public async Task RunRawAsync(IEnumerable<string> newArguments)
     {
-        await EnsureInstalledAsync();
-        await ProcessRunner.RunOrThrowAsync("dotnet", [.. newArguments, NoUpdateCheck, "--debug:custom-hive", _hive]);
+        var hive = await GetHiveAsync();
+        await ProcessRunner.RunOrThrowAsync("dotnet", [.. newArguments, NoUpdateCheck, "--debug:custom-hive", hive]);
     }
 
     private static string HiveRoot() =>
@@ -81,48 +80,32 @@ internal sealed class TemplateRunner
             ? root
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "mzuno-app", "hives");
 
-    private async Task EnsureInstalledAsync()
+    /// <summary>
+    /// Every installation gets a folder of its own, and other runs only use it once its marker is there. So runs can start at the
+    /// same time, and one that was ended halfway breaks nothing. Moving a finished hive into place wouldn't work, because
+    /// dotnet new writes absolute paths into it.
+    /// </summary>
+    private async Task<string> GetHiveAsync()
     {
-        var marker = Path.Combine(_hive, ".installed");
-        if (File.Exists(marker))
+        const string marker = ".installed";
+        var root = HiveRoot();
+        if (Directory.Exists(root) &&
+            Directory.EnumerateDirectories(root, $"{_key}-*").FirstOrDefault(folder => File.Exists(Path.Combine(folder, marker))) is { } installed)
         {
-            return;
+            return installed;
         }
 
-        Directory.CreateDirectory(_hive);
-
-        // Two installations at once would list the template twice, and dotnet new fails on that from then on.
-        await using var turn = await WaitForTurnAsync(Path.Combine(_hive, ".installing"));
-        if (File.Exists(marker))
-        {
-            return;
-        }
-
-        var result = await ProcessRunner.RunAsync("dotnet", ["new", "install", _source, "--force", "--debug:custom-hive", _hive]);
+        var hive = Path.Combine(root, $"{_key}-{Guid.NewGuid().ToString("N")[..8]}");
+        var result = await ProcessRunner.RunAsync("dotnet", ["new", "install", _source, "--force", "--debug:custom-hive", hive]);
         if (!result.Succeeded)
         {
+            TemplatePatcher.TryDelete(hive);
             throw new CliException(
-                $"Could not install the template from {_source}. If that version was never published, " +
+                $"Could not install the template from {_source} into {hive}. If that version was never published, " +
                 $"pass its package with --from-source <path to .nupkg>.\n{result.Output}");
         }
 
-        await File.WriteAllTextAsync(marker, _source);
-    }
-
-    /// <summary>Only one process at a time can have the file open like this, and it closes even when the process gets killed.</summary>
-    private static async Task<FileStream> WaitForTurnAsync(string file)
-    {
-        var deadline = DateTime.UtcNow.AddMinutes(2);
-        while (true)
-        {
-            try
-            {
-                return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            }
-            catch (IOException) when (DateTime.UtcNow < deadline)
-            {
-                await Task.Delay(100);
-            }
-        }
+        await File.WriteAllTextAsync(Path.Combine(hive, marker), _source);
+        return hive;
     }
 }
