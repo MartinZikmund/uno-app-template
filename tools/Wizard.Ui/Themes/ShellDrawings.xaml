@@ -165,16 +165,15 @@
     <DataTemplate x:Key="ShellDrawing.menu">
         <Canvas>
             <Path Data="M1,40 H139 V95 H1 Z M153,24 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
-            <Path Data="M22,28 h6 v6 h-6 Z M34,28 h6 v6 h-6 Z M46,28 h6 v6 h-6 Z" Fill="{ThemeResource DrawingLineBrush}" />
-            <Path Data="M10,28 h6 v6 h-6 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path Data="M9,28 h6 v6 h-6 Z M35,28 h6 v6 h-6 Z M61,28 h6 v6 h-6 Z M158.5,85.5 h5 v5 h-5 Z M167.5,85.5 h5 v5 h-5 Z M176.5,85.5 h5 v5 h-5 Z" Fill="{ThemeResource DrawingLineBrush}" />
             <Path
-                Data="M12,50 h104 M12,60 h88 M12,70 h112 M12,80 h60 M161,33 h30 M161,43 h24 M161,53 h30 M161,63 h20 M161,73 h28"
+                Data="M12,50 h104 M12,60 h88 M12,70 h112 M12,80 h60 M161,33 h30 M161,43 h24 M161,53 h30 M161,63 h26 M161,73 h16"
                 Stroke="{ThemeResource DrawingQuietBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
             <Path
-                Data="M10,20 h10 M28,20 h10 M46,20 h10 M64,20 h10 M173,17 h16 M170,88 h3 M180,88 h3 M190,88 h3"
+                Data="M10,20 h10 M28,20 h10 M46,20 h10 M64,20 h10 M20,31 h7 M46,31 h7 M72,31 h7 M173,17 h16"
                 Stroke="{ThemeResource DrawingLineBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
@@ -185,12 +184,20 @@
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="1" />
+            <!--  Settings, as a gear  -->
             <Path
-                Data="M160,88 h3"
+                Data="M125.6,31 a2.4,2.4 0 1 1 4.8,0 a2.4,2.4 0 1 1 -4.8,0 M128,27 v1 M128,34 v1 M124,31 h1 M131,31 h1 M125.2,28.2 l0.7,0.7 M130.1,33.1 l0.7,0.7 M125.2,33.8 l0.7,-0.7 M130.1,28.9 l0.7,-0.7 M186.6,88 a2.4,2.4 0 1 1 4.8,0 a2.4,2.4 0 1 1 -4.8,0 M189,84 v1 M189,91 v1 M185,88 h1 M192,88 h1 M186.2,85.2 l0.7,0.7 M191.1,90.1 l0.7,0.7 M186.2,90.8 l0.7,-0.7 M191.1,85.9 l0.7,-0.7"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+            <!--  The text cursor. Nothing in this shell stays selected.  -->
+            <Path
+                Data="M79,76 v8 M184,69 v8"
                 Stroke="{ThemeResource DrawingAccentBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
-                StrokeThickness="3" />
+                StrokeThickness="1.5" />
         </Canvas>
     </DataTemplate>
 

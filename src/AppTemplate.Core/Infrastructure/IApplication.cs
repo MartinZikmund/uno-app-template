@@ -8,6 +8,9 @@ public interface IApplication
 
     string AppVersion { get; }
 
+    /// <summary>Address of the privacy policy as configured, so it can be empty or invalid.</summary>
+    string? PrivacyPolicyUrl { get; }
+
     //#if (worktreeIdentity)
     /// <summary>
     /// Name of the git worktree this build came from, or <see langword="null"/> for the main

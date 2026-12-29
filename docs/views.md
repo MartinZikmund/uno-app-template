@@ -64,6 +64,12 @@ service.RegisterView(typeof(Views.SettingsView), typeof(SettingsViewModel));
 services.AddTransient<SettingsViewModel>();
 ```
 
+If you forget one of them, the app still compiles and starts. Only opening the page fails.
+<!--#if (tests)-->
+[`PageRegistrationTests`](../tests/AppTemplate.Core.Tests/Navigation/PageRegistrationTests.cs) tells you earlier. It reads
+the app's code, so a new page is covered without a change to the test.
+<!--#endif-->
+
 To put the page in the app's navigation, add a line to `AppSections`, as described in
 [shells.md](./shells.md#add-a-section).
 

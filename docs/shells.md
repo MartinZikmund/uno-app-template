@@ -11,14 +11,15 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
 | `store` | A narrow bar on the left with an icon above each title | Three to seven sections with short titles that should always show, as in the Microsoft Store. |
 | `tabs` | A tab for each open page, in the title bar | Several documents or records open at once, like in a browser. |
+| `menu` | Menus such as File and Help, and a row of commands below them | Editors and tools with many commands and one place to work, like Notepad. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `store` | `tabs` |
-|---|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all |
+| Width | `left` | `top` | `store` | `tabs` | `menu` |
+|---|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
@@ -33,6 +34,11 @@ How to open your own documents in tabs is in [document-tabs.md](./document-tabs.
 The bar of the `store` shell is as wide as the longest title, up to 120. A longer title is cut off, and on Windows,
 pointing at it shows all of it. The bar scrolls when the window is too low for all sections, for example on a phone held
 sideways.
+
+With `menu`, the bottom bar has the main commands instead, and the sections are in the "Go" menu.
+<!--#if (menuShell)-->
+How to add your own commands is in [menu-commands.md](./menu-commands.md).
+<!--#endif-->
 
 ## Add a section
 
@@ -91,9 +97,8 @@ the newest template. Then:
    Create it with the same options as your app, because they change the files you copy. They're under `options` in
    `.template-state.json`: `"rating": "false"` there is `--rating false` here.
 
-2. Copy its `src/AppTemplate/Shells/TopShell.xaml` and `TopShell.xaml.cs` into yours, and delete `LeftShell.xaml` and
-   `LeftShell.xaml.cs`. If only one of the two apps has `NavigationViewSections.cs`, `PageHost`, `BottomBar` or
-   `SectionButton` there, copy or delete that too.
+2. Make your `src/AppTemplate/Shells/` like the one from there: copy the files you don't have, and delete those of the template
+   that it doesn't have, such as `LeftShell.xaml`.
 3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
 
    ```csharp
@@ -111,7 +116,17 @@ the newest template. Then:
    services.AddScoped<TabsViewModel>();
    ```
 
-6. Delete the second app.
+6. Only for `menu`: also copy `src/AppTemplate.Core/Commands/`, `Keyboard.cs` from `src/AppTemplate.Core/Infrastructure/`,
+   `MenuViewModel.cs` and `WindowShellViewModel.cs` from `src/AppTemplate.Core/ViewModels/`, their tests,
+   `docs/menu-commands.md`, and the texts `FileMenu`, `GoMenu`, `HelpMenu`, `Menu`, `Exit` and `VersionFormat` from every
+   `Resources.resw`. Register these next to the shell:
+
+   ```csharp
+   services.AddScoped<AppCommands>();
+   services.AddScoped<MenuViewModel>();
+   ```
+
+7. Delete the second app.
 
 Your sections and pages stay as they are.
 
@@ -127,8 +142,9 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `ShowSections` | The sections in a `NavigationView`. Comes with the `left` and `top` shells |
 | `SectionButton` | One section as an icon above its title, for a bar of your own. `isInSideBar` puts the mark of the open one beside it |
 
-An app with `tabs` doesn't have these, because that shell uses none of them. If yours needs one, copy it from an app with
-`top`, and enter `top` in `.template-state.json`, as described below. With `tabs` there, upgrades would leave out changes to it.
+An app with `tabs` or `menu` doesn't have these, because those shells use none of them. If yours needs one, copy it from an app
+with `top`, and enter `top` in `.template-state.json`, as described below. With `tabs` or `menu` there, upgrades would leave out
+changes to it.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 

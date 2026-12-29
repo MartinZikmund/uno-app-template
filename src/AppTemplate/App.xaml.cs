@@ -1,3 +1,6 @@
+//#if (menuShell)
+using AppTemplate.Core.Commands;
+//#endif
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
 using AppTemplate.Core.Navigation;
@@ -42,6 +45,8 @@ public partial class App : Application, IApplication
             return $"{version.Major}.{version.Minor}.{version.Build}";
         }
     }
+
+    public string? PrivacyPolicyUrl => Services.GetRequiredService<IOptions<AppConfig>>().Value.PrivacyPolicyUrl;
 
     //#if (worktreeIdentity)
     public string? WorktreeName =>
@@ -215,6 +220,11 @@ public partial class App : Application, IApplication
         //#if (tabsShell)
         services.AddScoped<IShell, TabsShell>();
         services.AddScoped<TabsViewModel>();
+        //#endif
+        //#if (menuShell)
+        services.AddScoped<IShell, MenuShell>();
+        services.AddScoped<AppCommands>();
+        services.AddScoped<MenuViewModel>();
         //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);
