@@ -31,9 +31,10 @@ Apps that want those links. Skip this if your app is closed source.
    `services.AddSingleton(sp => new RepositoryLinks(sp.GetRequiredService<IOptions<AppConfig>>().Value.RepositoryUrl));`.
 4. In `SettingsViewModel`, take a `RepositoryLinks` constructor parameter and expose it as `RepositoryLinks` plus
    `public bool HasRepositoryLinks => RepositoryLinks.IsAvailable;`.
-5. Copy the "Feedback section" block from `SettingsView.xaml`, the three click handlers from `SettingsView.xaml.cs`,
-   and the five new strings (`FeedbackAndContributing`, `ReportProblem`, `ReportProblemDescription`, `SourceCode`,
-   `SourceCodeDescription`) into every `Resources.resw` you ship.
+5. Copy the "Feedback section" block from `SettingsView.xaml`, do the steps of
+   [Handle a link in Settings that doesn't open](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-28-settings-links-that-fail.md)
+   for its two commands, and copy the five new strings (`FeedbackAndContributing`, `ReportProblem`,
+   `ReportProblemDescription`, `SourceCode`, `SourceCodeDescription`) into every `Resources.resw` you ship.
 
 ## Verify
 

@@ -155,8 +155,8 @@ same commit needs a new commit (see below).
 | Credential | Expires | Notes |
 |---|---|---|
 | App Store Connect API key | never | Scope it to **App Manager**, not Admin. |
-| Apple distribution certificate | 1 year | Rotate before it lapses or every iOS release fails. |
-| Apple provisioning profile | 1 year | Referenced by **name** (`vars.APPLE_PROVISIONING_PROFILE_NAME`), so regenerating it does not require a secret change. |
+| Apple distribution certificate | 1 year | Rotate before it lapses or every iOS release fails. Signed Apple builds warn 30 days before. |
+| Apple provisioning profile | 1 year | Signed Apple builds warn 30 days before. Renew it under the same name, then update its `*_PROVISIONING_PROFILE_BASE64` secret. |
 | Play service account JSON | never | |
 | Entra client secret (Microsoft Store) | up to 2 years | The most commonly forgotten one. |
 | GitHub App private key | never | `store-health.yml` verifies weekly that it still mints a token. |

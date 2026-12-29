@@ -45,6 +45,20 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
+      # The build reports most problems as a key or a profile it can't find. This says why, and warns before one expires.
+      - name: Check the signing files
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.APPLE_MACOS_PROVISIONING_PROFILE_BASE64 }}
+          INSTALLER_P12_BASE64: ${{ secrets.APPLE_MAC_INSTALLER_P12_BASE64 }}
+          CODESIGN_KEY: ${{ secrets.APPLE_CODESIGN_KEY }}
+        run: |
+          set -euo pipefail
+          bundle_id="$(dotnet msbuild src/AppTemplate/AppTemplate.csproj -getProperty:ApplicationId -p:TargetFramework=net11.0-desktop -p:AppChannel=${{ inputs.channel }})"
+          python3 .github/scripts/signing_check.py --platform macOS --channel ${{ inputs.channel }} --bundle-id "$bundle_id"
+
       # The app is signed with "Apple Distribution" and the package with "3rd Party Mac Developer Installer".
       - name: Import signing certificates
         if: env.HAS_SIGNING == 'true'
