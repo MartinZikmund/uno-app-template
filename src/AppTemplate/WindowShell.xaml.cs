@@ -1,10 +1,10 @@
-using AppTemplate.Core.Navigation;
 using AppTemplate.Core.Services;
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Services.Navigation;
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
+using AppTemplate.Shells;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Windows.Foundation.Metadata;
@@ -15,7 +15,8 @@ public sealed partial class WindowShell : Page, IWindowShell
 {
     private readonly IServiceScope _windowScope;
     private readonly Window _associatedWindow;
-    private readonly bool _hasTitleBar = AppWindowTitleBar.IsCustomizationSupported();
+    private readonly SectionsViewModel _sections;
+    private readonly IShell _shell;
     private bool _isWindowClosed;
 
     public WindowShell(IServiceProvider serviceProvider, Window associatedWindow)
@@ -25,6 +26,11 @@ public sealed partial class WindowShell : Page, IWindowShell
         _windowScope = serviceProvider.CreateScope();
         var windowShellProvider = (WindowShellProvider)ServiceProvider.GetRequiredService<IWindowShellProvider>();
         windowShellProvider.SetShell(this, associatedWindow);
+
+        ViewModel = ServiceProvider.GetRequiredService<WindowShellViewModel>();
+        _sections = ServiceProvider.GetRequiredService<SectionsViewModel>();
+        _shell = ServiceProvider.GetRequiredService<IShell>();
+        ShellHost.Child = (UIElement)_shell;
 
         var navigationService = ServiceProvider.GetRequiredService<INavigationService>();
         navigationService.Initialize();
@@ -41,29 +47,42 @@ public sealed partial class WindowShell : Page, IWindowShell
 #endif
         CustomizeWindow();
 
-        ViewModel = ServiceProvider.GetRequiredService<WindowShellViewModel>();
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
-        InnerFrame.Navigated += InnerFrame_Navigated;
+        RootFrame.Navigated += RootFrame_Navigated;
         Loading += WindowShell_Loading;
+        Loaded += (_, _) => _sections.OpenFirst();
         Loaded += (_, _) => UpdateStatusBarForeground();
         ActualThemeChanged += (_, _) => UpdateStatusBarForeground();
+        AppTitleBar.Loaded += (_, _) => UpdateTitleBarInput();
         AppTitleBar.SizeChanged += AppTitleBar_SizeChanged;
+        SizeChanged += (_, _) => UpdateSubtitle();
 
         UpdateWindowTitle();
+        UpdateSubtitle();
     }
+
+    /// <summary>
+    /// Whether the app draws the window's title bar. Linux, the web and phones have none to draw into.
+    /// </summary>
+    public static bool HasTitleBar { get; } = AppWindowTitleBar.IsCustomizationSupported();
 
     public IServiceProvider ServiceProvider => _windowScope.ServiceProvider;
 
     public WindowShellViewModel ViewModel { get; }
 
-    public Frame RootFrame => InnerFrame;
+    public Frame RootFrame => _shell.RootFrame;
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(WindowShellViewModel.WindowTitle))
         {
             UpdateWindowTitle();
+        }
+
+        if (e.PropertyName == nameof(WindowShellViewModel.Title))
+        {
+            UpdateSubtitle();
         }
 
         // Both can move what's in the title bar.
@@ -81,11 +100,16 @@ public sealed partial class WindowShell : Page, IWindowShell
         UpdateWindowTitle();
     }
 
+    // A narrow window has room for the app's name only.
+    // Not a visual state: WinUI's TitleBar crashes when a setter empties its subtitle.
+    private void UpdateSubtitle() =>
+        AppTitleBar.Subtitle = ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
+
     // TitleBar works out where its buttons and search box are before it lays them out again. In their new places, the
     // mouse then drags the window instead of using them. Queued, because this runs a layout pass.
-    private void UpdateTitleBarInput()
+    public void UpdateTitleBarInput()
     {
-        if (!_hasTitleBar)
+        if (!HasTitleBar)
         {
             return;
         }
@@ -94,9 +118,49 @@ public sealed partial class WindowShell : Page, IWindowShell
         {
             if (!_isWindowClosed)
             {
+                UpdateRoomForWindowButtons();
+                UpdateRoomForTexts();
                 AppTitleBar.RecomputeDragRegions();
             }
         });
+    }
+
+    // Part of TitleBar's template, so it may look different one day. Then the title bar just keeps its own widths.
+    private Grid? TitleBarLayout =>
+        VisualTreeHelper.GetChildrenCount(AppTitleBar) > 0 ? VisualTreeHelper.GetChild(AppTitleBar, 0) as Grid : null;
+
+    // TitleBar keeps room for the window's buttons in pixels, so at 250 % it takes two and a half times too much.
+    private void UpdateRoomForWindowButtons()
+    {
+        if (XamlRoot is { RasterizationScale: var scale }
+            && TitleBarLayout?.ColumnDefinitions is [{ Width.IsAbsolute: true } start, .., { Width.IsAbsolute: true } end])
+        {
+            var titleBar = _associatedWindow.AppWindow.TitleBar;
+            var isLeftToRight = AppTitleBar.FlowDirection == FlowDirection.LeftToRight;
+
+            // The insets are negative in a minimised window.
+            start.Width = new(Math.Max(0, isLeftToRight ? titleBar.LeftInset : titleBar.RightInset) / scale);
+            end.Width = new(Math.Max(0, isLeftToRight ? titleBar.RightInset : titleBar.LeftInset) / scale);
+        }
+    }
+
+    // TitleBar gives its texts all the room they want, so a long name would end up under the window's buttons. Without
+    // content next to them, the last text gets the room that's left instead, and is shortened to it.
+    private void UpdateRoomForTexts()
+    {
+        if (AppTitleBar.Content is null
+            && TitleBarLayout is { ColumnDefinitions: var columns } layout
+            && layout.Children.OfType<FrameworkElement>().FirstOrDefault(child => child.Name == "PART_TitleText") is { } title
+            && Grid.GetColumn(title) is var column
+            && column + 2 < columns.Count)
+        {
+            GridLength rest = new(1, GridUnitType.Star);
+            var isTitleLast = string.IsNullOrEmpty(AppTitleBar.Subtitle);
+
+            columns[column].Width = isTitleLast ? rest : GridLength.Auto;
+            columns[column + 1].Width = isTitleLast ? GridLength.Auto : rest;
+            columns[column + 2].Width = GridLength.Auto;
+        }
     }
 
     private void UpdateWindowTitle()
@@ -113,10 +177,10 @@ public sealed partial class WindowShell : Page, IWindowShell
         }
     }
 
-    private void InnerFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    private void RootFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         ViewModel.NotifyCanGoBackChanged();
-        UpdateNavigationViewSelection();
+        _sections.UpdateSelection();
     }
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
@@ -129,7 +193,7 @@ public sealed partial class WindowShell : Page, IWindowShell
 
         _isWindowClosed = true;
         _associatedWindow.Closed -= OnWindowClosed;
-        InnerFrame.Navigated -= InnerFrame_Navigated;
+        RootFrame.Navigated -= RootFrame_Navigated;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.ShowPage(null);
 
@@ -186,7 +250,7 @@ public sealed partial class WindowShell : Page, IWindowShell
             return;
         }
 
-        _associatedWindow.SetTitleBar(titleBar ?? (_hasTitleBar ? AppTitleBar : null));
+        _associatedWindow.SetTitleBar(titleBar ?? (HasTitleBar ? AppTitleBar : null));
     }
 
     private void CustomizeWindow()
@@ -195,15 +259,22 @@ public sealed partial class WindowShell : Page, IWindowShell
         DesktopWindowSize.Attach(_associatedWindow, this);
 #endif
 
-        if (_hasTitleBar)
+        var titleBarContent = _shell.TitleBarContent;
+        if (HasTitleBar)
         {
             _associatedWindow.ExtendsContentIntoTitleBar = true;
             _associatedWindow.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
             _associatedWindow.SetTitleBar(AppTitleBar);
+            AppTitleBar.Content = titleBarContent;
+            if (titleBarContent is FrameworkElement content)
+            {
+                content.SizeChanged += (_, _) => UpdateTitleBarInput();
+            }
         }
         else
         {
-            ShowButtonsInPage();
+            AppTitleBar.Visibility = Visibility.Collapsed;
+            TitleBarContentRow.Child = titleBarContent;
         }
 
         // With a backdrop set, the macOS desktop head leaves stale frames on screen while scrolling and navigating
@@ -215,99 +286,5 @@ public sealed partial class WindowShell : Page, IWindowShell
         }
     }
 
-    #region Navigation
-
-    private void NavView_Loaded(object sender, RoutedEventArgs e)
-        => NavigateToSection(NavigationSection.Main);
-
-    // The back and menu buttons float over the page in minimal mode, and the Dev badge always does.
-    private const double ButtonsRowHeight = 48;
-
-    // Linux, WebAssembly and mobile have no title bar to extend into.
-    private void ShowButtonsInPage()
-    {
-        AppTitleBar.Visibility = Visibility.Collapsed;
-        PageRowBadge.Visibility = Visibility.Visible;
-        NavView.IsBackButtonVisible = NavigationViewBackButtonVisible.Auto;
-        NavView.IsPaneToggleButtonVisible = true;
-        NavView.DisplayModeChanged += (_, _) => UpdateContentInset();
-
-        // A window that starts out narrow never raises DisplayModeChanged, because Minimal is the default.
-        UpdateContentInset();
-    }
-
-    private void UpdateContentInset()
-    {
-        var isRowInUse = NavView.DisplayMode == NavigationViewDisplayMode.Minimal || AppEnvironment.IsDevChannel;
-        InnerFrame.Margin = new(0, isRowInUse ? ButtonsRowHeight : 0, 0, 0);
-    }
-
-    private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (args.SelectedItemContainer is not NavigationViewItem item)
-        {
-            return;
-        }
-
-        var tag = item.Tag?.ToString();
-        if (tag is null && item == (NavigationViewItem)sender.SettingsItem)
-        {
-            tag = NavigationSection.Settings.ToString();
-        }
-
-        if (Enum.TryParse<NavigationSection>(tag, out var section))
-        {
-            NavigateToSection(section);
-        }
-    }
-
-    private void NavigateToSection(NavigationSection section)
-    {
-        var nav = ServiceProvider.GetRequiredService<INavigationService>();
-        switch (section)
-        {
-            case NavigationSection.Main:
-                nav.Navigate<MainViewModel>();
-                break;
-            case NavigationSection.Settings:
-                nav.Navigate<SettingsViewModel>();
-                break;
-            default:
-                throw new NotSupportedException($"Navigation section not supported: {section}");
-        }
-    }
-
-    private void NavView_BackRequested(NavigationView sender, NavigationViewBackRequestedEventArgs args)
-    {
-        var nav = ServiceProvider.GetRequiredService<INavigationService>();
-        if (nav.GoBack())
-        {
-            UpdateNavigationViewSelection();
-        }
-    }
-
-    private void AppTitleBar_BackRequested(TitleBar sender, object args)
-    {
-        var nav = ServiceProvider.GetRequiredService<INavigationService>();
-        if (nav.GoBack())
-        {
-            UpdateNavigationViewSelection();
-        }
-    }
-
-    private void AppTitleBar_PaneToggleRequested(TitleBar sender, object args)
-        => NavView.IsPaneOpen = !NavView.IsPaneOpen;
-
-    private void UpdateNavigationViewSelection()
-    {
-        var section = ServiceProvider.GetRequiredService<INavigationService>().CurrentSection;
-        NavView.SelectedItem = section switch
-        {
-            NavigationSection.Main => MainNavItem,
-            NavigationSection.Settings => NavView.SettingsItem,
-            _ => NavView.SelectedItem,
-        };
-    }
-
-    #endregion
+    private void AppTitleBar_BackRequested(TitleBar sender, object args) => ViewModel.GoBack();
 }

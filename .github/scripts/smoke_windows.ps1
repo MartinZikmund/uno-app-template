@@ -82,12 +82,24 @@ function Stop-App {
     }
 }
 
+function Get-AppWindow {
+    (winapp ui inspect -a $app.Id --depth 3 --json 2>$null | ConvertFrom-Json -ErrorAction SilentlyContinue).windows
+}
+
+# Not winapp's `wait-for --type Window`: it only looks inside the window, and what it finds there depends on the layout.
+function Wait-AppWindow {
+    $limit = $clock.Elapsed.TotalSeconds + 60
+    while (-not (Get-AppWindow)) {
+        if ($app.WaitForExit(500)) { Assert-Running }
+        if ($clock.Elapsed.TotalSeconds -gt $limit) { throw 'the app showed no window within 60 s' }
+    }
+}
+
 # A crashed app lingers for seconds while Windows writes the crash report, but it has no window any more. So let the app
 # settle, then ask for its windows.
 function Assert-Running {
     if (-not $app.WaitForExit(1500)) {
-        $windows = (winapp ui inspect -a $app.Id --depth 3 --json 2>$null | ConvertFrom-Json -ErrorAction SilentlyContinue).windows
-        if ($windows) { return }
+        if (Get-AppWindow) { return }
         if (-not $app.WaitForExit(30000)) { throw 'the app has no window any more, but is still running' }
     }
     throw ('the app exited with code 0x{0:X8}' -f $app.ExitCode)
@@ -187,7 +199,7 @@ try {
 
     Start-Step 'Start the app'
     Start-App
-    $null = Invoke-Ui 'wait-for', '--type', 'Window', '--timeout', 60000 'the app showed no window within 60 s'
+    Wait-AppWindow
     Assert-Running
 
     foreach ($id in $Open) {

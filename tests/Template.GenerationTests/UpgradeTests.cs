@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 
 namespace Template.GenerationTests;
@@ -185,6 +186,12 @@ public class UpgradeTests
         ["src/AppTemplate/App.xaml.cs"] = text => text.Replace("private static void ConfigureLogging", "// From the new template\n    private static void ConfigureLogging"),
     };
 
+    /// <summary>The files the tool lists as skipped, with the reason.</summary>
+    private static IEnumerable<string> Skipped(string output) =>
+        output.Split('\n').Select(line => line.TrimEnd())
+            .SkipWhile(line => !line.StartsWith("Skipped")).Skip(1)
+            .TakeWhile(line => line.StartsWith("  ")).Select(line => line.Trim());
+
     private static string Patch(GeneratedApp app, string next) =>
         Tool(app.Root, "upgrade", "--patch", "--from-source", TemplateFixture.PackagePath, "--template-source", next);
 
@@ -240,6 +247,25 @@ public class UpgradeTests
         File.ReadAllText(share).Should().Contain("the app's own change");
         app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
         output.Should().Contain("ShareService.cs").And.Contain("Skipped");
+    }
+
+    [TestMethod]
+    public void Patch_AppMovedAFileTheTemplateMovesToo_PointsAtTheOldPlace()
+    {
+        var app = CreateApp("tool-moved", "--platforms", "desktop");
+        Directory.CreateDirectory(app.Path("src/ContosoNotes/Sharing"));
+        File.Move(app.Path("src/ContosoNotes/Services/ShareService.cs"), app.Path("src/ContosoNotes/Sharing/ShareService.cs"));
+        Commit(app, "move share");
+
+        var output = Patch(app, NextVersion(
+            "moved",
+            new() { ["src/AppTemplate/Services/ShareService.cs"] = _ => null },
+            new() { ["src/AppTemplate/Services/Share/ShareService.cs"] = "namespace AppTemplate.Services;\n\npublic sealed class ShareService;\n" }));
+
+        // The class exists twice now, so the owner has to hear about it.
+        app.Exists("src/ContosoNotes/Services/Share/ShareService.cs").Should().BeTrue();
+        app.Exists("src/ContosoNotes/Sharing/ShareService.cs").Should().BeTrue();
+        Skipped(output).Should().Equal("src/ContosoNotes/Services/ShareService.cs: the template removed it, and your app no longer has it there");
     }
 
     [TestMethod]
@@ -306,12 +332,13 @@ public class UpgradeTests
     {
         var app = CreateApp("tool-downgrade", "--platforms", "desktop");
         var state = app.Path(".template-state.json");
-        File.WriteAllText(state, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(state), "\"templateVersion\": \"[^\"]+\"", "\"templateVersion\": \"99.0.0\""));
+        File.WriteAllText(state, Regex.Replace(File.ReadAllText(state), "\"templateVersion\": \"[^\"]+\"", "\"templateVersion\": \"99.0.0\"")
+            .Replace("\"shell\": \"left\"", "\"shell\": \"from-the-future\""));
         Commit(app, "from the future");
 
         var act = () => Patch(app, TemplateFixture.PackagePath);
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*newer*");
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Update the tool*", "that's also why it doesn't know the shell");
     }
 
     [TestMethod]
@@ -334,6 +361,113 @@ public class UpgradeTests
             "new", "ContosoNotes", "-o", path, "--yes", "--platforms", "desktop", "--template-source", TemplateFixture.PackagePath);
 
         output.Should().Contain("first commit");
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Patch_OptionTheOldTemplateDoesNotKnow_MergesAndRecordsIt(bool recorded)
+    {
+        var scenario = recorded ? "option-recorded" : "option-missing";
+        var app = CreateApp($"tool-{scenario}", "--platforms", "desktop");
+        if (!recorded)
+        {
+            var state = app.Path(".template-state.json");
+            File.WriteAllText(state, File.ReadAllText(state).Replace("\"shell\": \"left\",", ""));
+            Commit(app, "from before the choice of a shell");
+        }
+
+        // The old template has everything, except that its choice of a shell goes by another name.
+        var old = NextVersion($"{scenario}-old", new()
+        {
+            [".template.config/template.json"] = text => text.Replace("\"shell\": {", "\"formerShell\": {").Replace("(shell ==", "(formerShell =="),
+            [".template.config/dotnetcli.host.json"] = text => text.Replace("\"shell\": {", "\"formerShell\": {").Replace("\"longName\": \"shell\"", "\"longName\": \"former-shell\""),
+        });
+
+        var output = Tool(app.Root, "upgrade", "--patch", "--from-source", old, "--template-source", NextVersion(scenario, _appCodeEdit));
+
+        output.Should().Contain("cleanly");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
+        app.Read(".template-state.json").Should().Contain("\"shell\": \"left\"");
+    }
+
+    [TestMethod]
+    [DataRow("\"shell\": \"left\"", "\"shell\": \"topp\"", "*topp*shell*left, top*")]
+    [DataRow("\"platforms\": \"desktop\"", "\"platforms\": \"dekstop\"", "*dekstop*platforms*android, *desktop*")]
+    public void Patch_ChoiceTheTemplateDoesNotHave_StopsAndChangesNothing(string before, string after, string message)
+    {
+        var app = CreateApp("tool-" + Regex.Match(after, "\\w+").Value + "-typo", "--platforms", "desktop");
+        var state = app.Path(".template-state.json");
+        File.WriteAllText(state, File.ReadAllText(state).Replace(before, after));
+        app.Read(".template-state.json").Should().Contain(after);
+        Commit(app, "typo");
+
+        var act = () => Patch(app, NextVersion("typo", _appCodeEdit));
+
+        act.Should().Throw<InvalidOperationException>().WithMessage(message).WithMessage("*.template-state.json*");
+        TemplateFixture.Run("git", ["status", "--porcelain"], app.Root).Trim().Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Patch_AppSwitchedToAShellTheOldTemplateDidNotHave_OnlyMergesWhatChanged()
+    {
+        var app = CreateApp("tool-switched", "--platforms", "desktop");
+        var other = CreateApp("tool-switched-other", "--platforms", "desktop", "--shell", "top");
+        foreach (var file in new[] { "TopShell.xaml", "TopShell.xaml.cs" })
+        {
+            File.Copy(other.Path($"src/ContosoNotes/Shells/{file}"), app.Path($"src/ContosoNotes/Shells/{file}"));
+        }
+
+        UseInsteadOfLeftShell(app, "TopShell");
+        var state = app.Path(".template-state.json");
+        File.WriteAllText(state, File.ReadAllText(state).Replace("\"shell\": \"left\"", "\"shell\": \"top\""));
+        Commit(app, "switch to the new shell");
+        var old = NextVersion("switched-old", new()
+        {
+            [".template.config/template.json"] = text => Regex.Replace(text, @",\s*\{ ""choice"": ""top""[^}]*\}", ""),
+        });
+
+        var output = Tool(app.Root, "upgrade", "--patch", "--from-source", old, "--template-source", NextVersion("switched", _appCodeEdit));
+
+        output.Should().NotContain("conflict");
+        Skipped(output).Should().BeEquivalentTo(
+            "src/ContosoNotes/Shells/LeftShell.xaml: the template removed it, and your app no longer has it there",
+            "src/ContosoNotes/Shells/LeftShell.xaml.cs: the template removed it, and your app no longer has it there");
+        TemplateFixture.Run("git", ["status", "--porcelain"], app.Root).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Should().OnlyContain(line => line.EndsWith("App.xaml.cs") || line.EndsWith(".template-state.json"));
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template").And.Contain("AddScoped<IShell, TopShell>");
+    }
+
+    [TestMethod]
+    public void Patch_AppHasAShellOfItsOwn_KeepsItAndMergesTheRest()
+    {
+        var app = CreateApp("tool-ownshell", "--platforms", "desktop");
+        var own = app.Read("src/ContosoNotes/Shells/LeftShell.xaml.cs").Replace("LeftShell", "ContosoShell");
+        File.WriteAllText(app.Path("src/ContosoNotes/Shells/ContosoShell.xaml.cs"), own);
+        File.WriteAllText(app.Path("src/ContosoNotes/Shells/ContosoShell.xaml"), app.Read("src/ContosoNotes/Shells/LeftShell.xaml").Replace("LeftShell", "ContosoShell"));
+        UseInsteadOfLeftShell(app, "ContosoShell");
+        Commit(app, "a shell of our own");
+        Dictionary<string, Func<string, string?>> edits = new(_appCodeEdit)
+        {
+            ["src/AppTemplate/Shells/LeftShell.xaml.cs"] = text => text + "\n// From the new template\n",
+        };
+
+        var output = Patch(app, NextVersion("ownshell", edits));
+
+        app.Read("src/ContosoNotes/Shells/ContosoShell.xaml.cs").Should().Be(own);
+        app.Exists("src/ContosoNotes/Shells/LeftShell.xaml.cs").Should().BeFalse("the app replaced it");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template").And.Contain("AddScoped<IShell, ContosoShell>");
+        output.Should().Contain("Skipped").And.Contain("LeftShell.xaml.cs", "the app may want that change in its own shell");
+    }
+
+    /// <summary>What docs/shells.md says to do once the new shell's files are there.</summary>
+    private static void UseInsteadOfLeftShell(GeneratedApp app, string shell)
+    {
+        File.Delete(app.Path("src/ContosoNotes/Shells/LeftShell.xaml"));
+        File.Delete(app.Path("src/ContosoNotes/Shells/LeftShell.xaml.cs"));
+
+        var code = app.Path("src/ContosoNotes/App.xaml.cs");
+        File.WriteAllText(code, File.ReadAllText(code).Replace("AddScoped<IShell, LeftShell>", $"AddScoped<IShell, {shell}>"));
     }
 
     [TestMethod]
@@ -361,7 +495,7 @@ public class UpgradeTests
     [TestMethod]
     public void Adopt_CreatesStateForAHandCopiedApp()
     {
-        var app = CreateApp("tool-adopt", "--platforms", "windows", "--without", "share");
+        var app = CreateApp("tool-adopt", "--platforms", "windows", "--without", "share", "--shell", "top");
         File.Delete(app.Path(".template-state.json"));
 
         Tool(app.Root, "adopt", "--name", "ContosoNotes", "--title", "Contoso");
@@ -371,6 +505,7 @@ public class UpgradeTests
         options.GetProperty("platforms").GetString().Should().Be("windows");
         options.GetProperty("share").GetString().Should().Be("False");
         options.GetProperty("rating").GetString().Should().Be("True");
+        options.GetProperty("shell").GetString().Should().Be("top");
         options.GetProperty("title").GetString().Should().Be("Contoso");
         state.RootElement.GetProperty("appliedUpgrades").GetArrayLength().Should().Be(0);
     }

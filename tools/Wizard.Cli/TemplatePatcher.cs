@@ -20,7 +20,7 @@ internal sealed record PatchResult(
 /// </summary>
 internal static class TemplatePatcher
 {
-    public static async Task<PatchResult> ApplyAsync(string appRoot, TemplateState state, TemplateManifest manifest, TemplateRunner from, TemplateRunner to)
+    public static async Task<PatchResult> ApplyAsync(string appRoot, TemplateState state, TemplateRunner from, TemplateRunner to)
     {
         var status = await GitAsync(appRoot, "status", "--porcelain", "--", ".");
         if (status.Length > 0)
@@ -35,9 +35,10 @@ internal static class TemplatePatcher
         Directory.CreateDirectory(work);
         try
         {
-            var options = state.ToDotnetNewOptionArguments(manifest);
+            // Each version gets the options it knows, because dotnet new refuses the others.
             var targetTree = Path.Combine(work, "target");
-            await to.GenerateAsync(state.Name, targetTree, options);
+            var targetManifest = await to.ReadManifestAsync();
+            await to.GenerateAsync(state.Name, targetTree, state.ToDotnetNewOptionArguments(targetManifest));
             var targetState = TemplateState.Parse(await File.ReadAllTextAsync(Path.Combine(targetTree, TemplateState.FileName)));
             if (TemplateState.IsOlder(targetState.TemplateVersion, state.TemplateVersion))
             {
@@ -46,8 +47,16 @@ internal static class TemplatePatcher
                     "Update the tool: dotnet tool update -g MZikmund.UnoApp.Cli");
             }
 
+            // After the version, because an outdated tool doesn't know the newest choices.
+            var problems = state.Validate(targetManifest);
+            if (problems.Count > 0)
+            {
+                throw new CliException(string.Join(Environment.NewLine, problems));
+            }
+
+            // For a choice the old version didn't have, its default is fine: the app already has what differs from that.
             var baseTree = Path.Combine(work, "base");
-            await from.GenerateAsync(state.Name, baseTree, options);
+            await from.GenerateAsync(state.Name, baseTree, state.ToDotnetNewOptionArguments(await from.ReadManifestAsync()));
 
             // The state file is the one thing the app owns outright, so it stays out of the merge.
             File.Delete(Path.Combine(baseTree, TemplateState.FileName));
@@ -112,6 +121,7 @@ internal static class TemplatePatcher
     private static string ReasonFor(char kind, bool existsInApp) => (kind, existsInApp) switch
     {
         ('D', true) => "the template removed it, but your copy has changed, so it was kept",
+        ('D', false) => "the template removed it, and your app no longer has it there",
         ('A', true) => "the template added it, but you already have a file with that name",
         ('M', false) => "the template changed it, but your app no longer has it",
         _ => "the change couldn't be applied, so compare it by hand",

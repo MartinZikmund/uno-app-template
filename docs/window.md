@@ -46,10 +46,18 @@ Windows, and desktop on Windows and macOS, have the `TitleBar` control in the wi
 - **The window's title.** `TitleBar` replaces it with its own `Title`, the plain app name, at its first layout and when a
   narrow window gets wide enough for the text again. The shell sets the title with the page's name again when the title
   bar changes size.
-- **Clickable buttons and search box.** `TitleBar` works out which parts take the mouse before it lays them out again, and
-  keeps them in the screen's own pixels. The shell corrects that with `UpdateTitleBarInput()` when the back button, the
-  page's title, the size or the display's scale changes. Call it too when you change something else in the title bar, or
-  the mouse drags the window instead of pressing your button. UI Automation presses it either way, so UI tests don't notice.
+- **Your own content.** A shell can put something in the middle, such as a search box: see
+  [shells.md](./shells.md#put-something-in-the-title-bar).
+- **Clickable buttons.** `TitleBar` works out which parts take the mouse before it lays them out again, and keeps them in
+  the screen's own pixels. `WindowShell` corrects that with `UpdateTitleBarInput()` when the back button, the page's title,
+  a size or the display's scale changes. Call it too when something else in the title bar moves, or the mouse drags the
+  window instead of pressing your button. UI Automation presses it either way, so UI tests don't notice.
+- **Displays with another scale.** `TitleBar` keeps room for the window's buttons in pixels instead of scaled units, so
+  at 250 % it takes two and a half times too much. `UpdateTitleBarInput()` corrects that too.
+- **Narrow windows.** Below 640, `WindowShell` leaves out the page's title, and the Dev badge leaves out the worktree's
+  name.
+- **Long names.** `TitleBar` doesn't shorten its texts, so a long app name would end up under the window's buttons.
+  `WindowShell` limits the last text to the room that's left, unless your own content is next to it.
 
 ## Closing
 

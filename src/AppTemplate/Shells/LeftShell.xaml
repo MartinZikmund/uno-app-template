@@ -1,0 +1,64 @@
+﻿<UserControl
+    x:Class="AppTemplate.Shells.LeftShell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AppTemplate.Shells">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <NavigationView
+            x:Name="NavView"
+            CompactPaneLength="48"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            OpenPaneLength="280"
+            PaneDisplayMode="Left">
+            <NavigationView.Resources>
+                <!--  Big enough for touch  -->
+                <x:Double x:Key="NavigationViewItemOnLeftMinHeight">44</x:Double>
+            </NavigationView.Resources>
+            <local:PageHost x:Name="PageHost" />
+        </NavigationView>
+
+        <local:BottomBar
+            x:Name="BottomBar"
+            Grid.Row="1"
+            Visibility="Collapsed" />
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <!--  The pane is open.  -->
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource WideWindowWidth}" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <!--  Only icons, and the pane opens over the page.  -->
+                <VisualState x:Name="Medium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource MediumWindowWidth}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="NavView.PaneDisplayMode" Value="LeftCompact" />
+                    </VisualState.Setters>
+                </VisualState>
+                <!--  The bottom bar takes over.  -->
+                <VisualState x:Name="Phone">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <!--  Left, because the others leave a gap: LeftMinimal above the sections, LeftCompact next to the page on Uno.  -->
+                        <Setter Target="NavView.PaneDisplayMode" Value="Left" />
+                        <Setter Target="NavView.IsPaneVisible" Value="False" />
+                        <Setter Target="BottomBar.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>

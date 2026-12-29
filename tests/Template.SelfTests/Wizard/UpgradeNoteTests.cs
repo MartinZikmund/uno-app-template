@@ -177,11 +177,69 @@ public class UpgradeNoteTests
     }
 
     [TestMethod]
+    [DataRow(null)]
+    [DataRow("top")]
+    public void State_ToDotnetNewOptionArguments_KeepsTheShell(string? shell)
+    {
+        var state = WizardTestData.State();
+        if (shell is not null)
+        {
+            state = state with { Options = new Dictionary<string, string>(state.Options) { ["shell"] = shell } };
+        }
+
+        var arguments = state.ToDotnetNewOptionArguments(WizardTestData.RealManifest());
+
+        // Apps from before the choice existed have the default one.
+        if (shell is null)
+        {
+            arguments.Should().NotContain("--shell");
+        }
+        else
+        {
+            arguments.Should().ContainInOrder("--shell", shell);
+        }
+    }
+
+    [TestMethod]
     public void State_ToDotnetNewOptionArguments_SkipsOptionsFromAnotherVersion()
     {
         var state = WizardTestData.State() with { Options = new Dictionary<string, string> { ["retiredFeature"] = "True" } };
 
         state.ToDotnetNewOptionArguments(WizardTestData.RealManifest()).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void State_ToDotnetNewOptionArguments_SkipsChoicesFromAnotherVersion()
+    {
+        var state = WizardTestData.State() with
+        {
+            Options = new Dictionary<string, string> { ["platforms"] = "desktop|watch", ["shell"] = "from-the-future" },
+        };
+
+        state.ToDotnetNewOptionArguments(WizardTestData.RealManifest()).Should().Equal("--platforms", "desktop");
+    }
+
+    [TestMethod]
+    [DataRow("platforms", "desktop|watch", "'watch'*platforms*android, *desktop*")]
+    [DataRow("shell", "topp", "'topp'*shell*left, top*")]
+    public void State_Validate_NamesTheUnknownValueAndTheValidOnes(string option, string value, string message)
+    {
+        var state = WizardTestData.State() with { Options = new Dictionary<string, string> { [option] = value } };
+
+        state.Validate(WizardTestData.RealManifest()).Should().ContainSingle()
+            .Which.Should().Match("*" + message).And.Contain(TemplateState.FileName);
+    }
+
+    [TestMethod]
+    [DataRow("platforms", "desktop|windows")]
+    [DataRow("shell", "top")]
+    [DataRow("shell", "")]
+    [DataRow("retiredChoice", "anything")]
+    public void State_Validate_WhatTheTemplateHasOrNoLongerAsks_IsFine(string option, string value)
+    {
+        var state = WizardTestData.State() with { Options = new Dictionary<string, string> { [option] = value } };
+
+        state.Validate(WizardTestData.RealManifest()).Should().BeEmpty();
     }
 
     [TestMethod]

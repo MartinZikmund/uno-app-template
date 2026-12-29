@@ -112,6 +112,30 @@ public class WizardSelectionTests
     }
 
     [TestMethod]
+    public void ToDotnetNewArguments_Shell_IsOmittedOnlyWhenDefault()
+    {
+        var selection = NewSelection();
+        selection.SetParameter("shell", "left");
+        selection.ToDotnetNewArguments().Should().NotContain("--shell");
+
+        selection.SetParameter("shell", "top");
+        selection.ToDotnetNewArguments().Should().ContainInOrder("--shell", "top");
+    }
+
+    [TestMethod]
+    [DataRow("", true)]
+    [DataRow("left", true)]
+    [DataRow("top", true)]
+    [DataRow("sideways", false)]
+    public void Validate_Shell(string shell, bool valid)
+    {
+        var selection = NewSelection();
+        selection.SetParameter("shell", shell);
+
+        selection.Validate().Any(problem => problem.Contains("one of: left, top")).Should().Be(!valid);
+    }
+
+    [TestMethod]
     public void ToDotnetNewArguments_IncludesOutputDirectory()
     {
         var selection = NewSelection();

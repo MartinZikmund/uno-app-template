@@ -7,6 +7,7 @@
     { "id": "publisher", "isVisible": true },
     { "id": "githubRepo", "isVisible": true },
     { "id": "platforms", "isVisible": true },
+    { "id": "shell", "isVisible": true },
     { "id": "http", "isVisible": true },
     { "id": "sqlite", "isVisible": true },
     { "id": "dialogs", "isVisible": true },

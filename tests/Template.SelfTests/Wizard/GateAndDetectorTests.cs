@@ -159,6 +159,24 @@ public class GateAndDetectorTests
     }
 
     [TestMethod]
+    public void DetectShell_FindsEveryShellTheTemplateOffers()
+    {
+        var manifest = WizardTestData.RealManifest();
+        var shells = Directory.GetFiles(Path.Combine(WizardTestData.RepoRoot, "src", "AppTemplate", "Shells"), "*Shell.xaml")
+            .Select(file => $"src/App/Shells/{Path.GetFileName(file)}");
+
+        shells.Select(shell => FeatureDetector.DetectShell(["src/App/WindowShell.xaml", shell], manifest))
+            .Should().BeEquivalentTo(manifest.Parameters.Single(p => p.Id == "shell").Choices!.Select(choice => choice.Id));
+    }
+
+    [TestMethod]
+    [DataRow("src/App/WindowShell.xaml", DisplayName = "From before the choice")]
+    [DataRow("src/App/Shells/CompanyShell.xaml", DisplayName = "The app's own")]
+    [DataRow("src/App/Shells/OtherTopShell.xaml", DisplayName = "The app's own, with a similar name")]
+    public void DetectShell_NotFromTheTemplate_IsNull(string file) =>
+        FeatureDetector.DetectShell([file], WizardTestData.RealManifest()).Should().BeNull();
+
+    [TestMethod]
     public void Detect_CoversEveryFeatureInTheManifest()
     {
         var options = FeatureDetector.Detect([], _ => null);
