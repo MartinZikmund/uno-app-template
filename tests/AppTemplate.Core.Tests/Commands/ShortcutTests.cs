@@ -1,5 +1,7 @@
+using System.Runtime.CompilerServices;
 using AppTemplate.Core.Commands;
 using AwesomeAssertions;
+using Microsoft.UI.Xaml.Input;
 using Windows.System;
 
 namespace AppTemplate.Core.Tests.Commands;
@@ -41,6 +43,31 @@ public class ShortcutTests
     [DataRow(null, false)]
     public void IsApplePlatform_GoesByWhatTheBrowserSays(string? platform, bool expected) =>
         Shortcut.IsApplePlatform(platform).Should().Be(expected);
+
+    [TestMethod]
+    [DataRow(VirtualKey.X, VirtualKeyModifiers.None, true)]
+    [DataRow(VirtualKey.C, VirtualKeyModifiers.None, true)]
+    [DataRow(VirtualKey.V, VirtualKeyModifiers.None, true)]
+    [DataRow(VirtualKey.V, VirtualKeyModifiers.Shift, true)]
+    [DataRow(VirtualKey.Insert, VirtualKeyModifiers.None, true)]
+    [DataRow(VirtualKey.S, VirtualKeyModifiers.None, false)]
+    [DataRow(VirtualKey.Delete, VirtualKeyModifiers.None, false)]
+    public void IsForClipboard_WithCtrlOrCommand_IsWhatATextBoxDoesItself(VirtualKey key, VirtualKeyModifiers others, bool expected) =>
+        Shortcut.Ctrl(key, others).IsForClipboard.Should().Be(expected);
+
+    [TestMethod]
+    [DataRow(VirtualKey.Insert, VirtualKeyModifiers.Shift, true)]
+    [DataRow(VirtualKey.Delete, VirtualKeyModifiers.Shift, true)]
+    [DataRow(VirtualKey.Insert, VirtualKeyModifiers.None, false)]
+    [DataRow(VirtualKey.C, VirtualKeyModifiers.Menu, false)]
+    public void IsForClipboard_WithoutCtrlOrCommand_IsOnlyForShift(VirtualKey key, VirtualKeyModifiers modifiers, bool expected) =>
+        new Shortcut(key, modifiers).IsForClipboard.Should().Be(expected);
+
+    // It has no public constructor.
+    [TestMethod]
+    public void From_KeyEvent_FindsTheModifiersInUno() =>
+        Shortcut.From((KeyRoutedEventArgs)RuntimeHelpers.GetUninitializedObject(typeof(KeyRoutedEventArgs)))
+            .Should().Be(new Shortcut(VirtualKey.None), "it throws if an update of Uno renames them");
 
     [TestMethod]
     public void GetMenuText_KeysPeopleCanFind_ReadsLikeOnTheKeyboard()
