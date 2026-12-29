@@ -27,6 +27,6 @@ public interface IFilePickerService
     /// <param name="extension">With the dot, such as <c>.json</c>.</param>
     /// <param name="typeName">What the dialog calls this type of file, such as "Backup".</param>
     /// <param name="content">Read from its current position. Have it ready before the click, see docs/user-files.md.</param>
-    /// <returns>False when the user cancelled.</returns>
+    /// <returns>False when the user cancelled, or when another file is still being saved.</returns>
     Task<bool> SaveFileAsync(string suggestedName, string extension, string typeName, Stream content);
 }

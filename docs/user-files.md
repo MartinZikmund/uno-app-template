@@ -48,6 +48,8 @@ Reading or writing can fail, for example when the disk is full. Catch that and t
 - **Call it straight from a click.** Browsers only open a dialog right after one, and otherwise it looks as if the user had
   cancelled. Prepare the content first if that takes more than a moment.
 - **One dialog at a time.** A second call while one is open counts as cancelled, so a double tap does no harm.
+- **One save at a time.** While a file is still being written, `SaveFileAsync` returns `false` without a dialog and logs a
+  warning. Opening files works meanwhile.
 - **There's no path.** Android and browsers don't have one. Read the file from the stream.
 - **Copy what you need to keep.** After a restart, the app may not be allowed to open the file again. Copy it into the
   app's own folder instead of remembering where it was.

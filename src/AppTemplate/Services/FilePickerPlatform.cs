@@ -134,6 +134,9 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
         {
             Download(name, copy.ToArray());
         }
+
+        // Starting it takes no time, so the second half of a double tap would download the file again.
+        await Task.Delay(500);
     }
 
     // In Platforms/WebAssembly/WasmScripts/FilePicker.js.

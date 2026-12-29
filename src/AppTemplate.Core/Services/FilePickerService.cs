@@ -16,6 +16,8 @@ public sealed class FilePickerService(IFilePickerPlatform platform, ILogger<File
 
     private bool _isDialogOpen;
 
+    private bool _isSaving;
+
     public bool CanOpen => platform.CanOpen;
 
     public bool CanSave => platform.CanSave;
@@ -30,15 +32,31 @@ public sealed class FilePickerService(IFilePickerPlatform platform, ILogger<File
     {
         ThrowIfInvalid(extension);
         var name = CleanName(suggestedName, extension) is { Length: > 0 } cleanName ? cleanName : CleanName(typeName, extension);
-        var write = await ShowDialogAsync(CanSave, () => platform.PickSaveFileAsync(name, extension, typeName), whenCancelled: null);
-        if (write is null)
+
+        // Two at once could write to the same file.
+        if (_isSaving)
         {
+            logger.LogWarning("Another file is still being saved, so nothing happens. See docs/user-files.md.");
             return false;
         }
 
-        // The dialog has closed, so others can open while this takes its time.
-        await write(content);
-        return true;
+        _isSaving = true;
+        try
+        {
+            var write = await ShowDialogAsync(CanSave, () => platform.PickSaveFileAsync(name, extension, typeName), whenCancelled: null);
+            if (write is null)
+            {
+                return false;
+            }
+
+            // The dialog has closed, so the user can open other files while this takes its time.
+            await write(content);
+            return true;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
     }
 
     private async Task<IReadOnlyList<PickedFile>> OpenAsync(string[] extensions, PickerLocationId startLocation, bool allowMultiple)
