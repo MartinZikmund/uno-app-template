@@ -72,8 +72,7 @@ Say you're adding a "Telemetry" service that apps can leave out.
    the sentence make sense to somebody who doesn't know the feature, and decide about the `startingPoints` in `wizard.json`:
    - "Everything" picks it up on its own.
    - "Windows only" and "Phones and tablets" do too, so list it in their `without` if it makes no sense there.
-   - "Small" only has what its `features` list, so add it if every small app needs it. Otherwise say in the description
-     that it's left out, unless that's already covered.
+   - "Minimal" only has what its `features` list, so add it there if not even the smallest app can do without it.
 
    A test compares every option in `template.json` with what the visual wizard shows. It fails for an option of a kind
    the wizards have no control for, such as a number.

@@ -32,7 +32,7 @@ A starting point sets the platforms and the features, and nothing else:
 | Starting point | Platforms | Features |
 |---|---|---|
 | Everything | All | All |
-| Small | All | Unit tests |
+| Minimal | All | Unit tests |
 | Windows only | Windows | All except the Mac App Store |
 | Phones and tablets | Android, iOS | All except the Mac App Store |
 
