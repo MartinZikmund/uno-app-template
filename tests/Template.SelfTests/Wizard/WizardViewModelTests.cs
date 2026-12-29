@@ -52,6 +52,20 @@ public class WizardViewModelTests
     }
 
     [TestMethod]
+    public void EveryListInTheSteps_LetsTabReachAllOfIt()
+    {
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        var lists = Directory.GetFiles(Path.Combine(WizardTestData.RepoRoot, "tools", "Wizard.Ui", "Steps"), "*.xaml")
+            .SelectMany(file => XDocument.Load(file).Descendants(xaml + "ItemsRepeater"))
+            .ToList();
+
+        lists.Should().NotBeEmpty();
+        lists.Should().OnlyContain(
+            list => (string?)list.Attribute("TabFocusNavigation") == "Local",
+            "an ItemsRepeater is a single stop for Tab otherwise, so people who don't try the arrow keys only get to its first item");
+    }
+
+    [TestMethod]
     public void EveryFeature_HasAnIconOfItsOwn()
     {
         var manifest = WizardTestData.RealManifest();
