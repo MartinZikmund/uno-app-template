@@ -13,47 +13,52 @@ public partial class App
     // carries on, and the process stays without a window. Uno's Win32 host does the same with one from the constructor.
     private void HandleStartupFailure(Exception exception)
     {
+        // Nothing in here may throw, or the app doesn't end.
         //#if (fileLogging)
+        Try(() => Log.LogCritical(exception, "Application startup failed"));
+        //#endif
         try
         {
-            Log.LogCritical(exception, "Application startup failed");
+            if (Debugger.IsAttached)
+            {
+                // Not through Try, so that it stops here, next to the exception.
+                Debugger.Break();
+            }
         }
         catch (Exception)
         {
-            // The log may be what failed. The user still gets the message.
+            // Then without the debugger.
         }
 
-        //#endif
-        if (Debugger.IsAttached)
-        {
-            Debugger.Break();
-        }
-
+        var endsLater = false;
 #if __ANDROID__
         // Android closes the app and reports the exception like any other crash, unless Uno's dispatcher catches it first.
-        new Android.OS.Handler(Android.OS.Looper.MainLooper!).Post(() => ExceptionDispatchInfo.Throw(exception));
+        Try(() => endsLater = new Android.OS.Handler(Android.OS.Looper.MainLooper!).Post(() => ExceptionDispatchInfo.Throw(exception)));
 #else
         // For the browser's console and the terminal
-        Console.Error.WriteLine(exception);
+        Try(() => Console.Error.WriteLine(exception));
+        Try(() => endsLater = ShowStartupFailure(exception));
+#endif
 
-        var isWindowOpen = false;
-        try
-        {
-            isWindowOpen = ShowStartupFailure(exception);
-        }
-        catch (Exception)
-        {
-            // Whatever failed takes the message with it. The reason is written down already.
-        }
-
-#if WINDOWS || __DESKTOP__
-        if (!isWindowOpen)
+#if WINDOWS || __DESKTOP__ || __ANDROID__
+        if (!endsLater)
         {
             // Not Environment.Exit, because this leaves a crash report, also in an app without a log file.
             Environment.FailFast("Application startup failed", exception);
         }
 #endif
-#endif
+    }
+
+    private static void Try(Action step)
+    {
+        try
+        {
+            step();
+        }
+        catch (Exception)
+        {
+            // Nothing left to tell it to: the log, the error output or the message itself is what failed.
+        }
     }
 
 #if !__ANDROID__
