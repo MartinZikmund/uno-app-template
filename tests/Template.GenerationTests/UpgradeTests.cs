@@ -351,11 +351,12 @@ public class UpgradeTests
 
     /// <summary>Neither the attributes nor the settings say what git has, because files committed earlier stay as they were.</summary>
     [TestMethod]
-    [DataRow("crlf-own", "crlf", "*.md diff=markdown\n")]
-    [DataRow("crlf-auto", "crlf", "* text=auto\n")]
-    [DataRow("lf-own", "lf", "*.md diff=markdown\n")]
-    [DataRow("mixed-own", "mixed", "*.md diff=markdown\n")]
-    public void Patch_AnyLineEndingInGit_KeepsItWithoutConflicts(string scenario, string inGit, string attributes)
+    [DataRow("crlf-own", "\r\n", "i/crlf", "*.md diff=markdown\n")]
+    [DataRow("crlf-auto", "\r\n", "i/crlf", "* text=auto\n")]
+    [DataRow("lf-own", "\n", "i/lf", "*.md diff=markdown\n")]
+    [DataRow("mostly-crlf", "\r\n", "i/mixed", "*.md diff=markdown\n")]
+    [DataRow("mostly-lf", "\n", "i/mixed", "*.md diff=markdown\n")]
+    public void Patch_AnyLineEndingInGit_KeepsItWithoutConflicts(string scenario, string lineEnding, string inGit, string attributes)
     {
         var app = CreateApp($"tool-{scenario}", "--platforms", "desktop");
         TemplateFixture.Run("git", ["config", "core.autocrlf", "false"], app.Root);
@@ -363,13 +364,14 @@ public class UpgradeTests
         foreach (var file in app.TextFiles())
         {
             // Latin-1 keeps every byte as it is, byte order marks included.
-            var text = File.ReadAllText(app.Path(file), Encoding.Latin1).Replace("\r\n", "\n");
-            text = inGit switch
+            var text = File.ReadAllText(app.Path(file), Encoding.Latin1).Replace("\r\n", "\n").Replace("\n", lineEnding);
+            if (inGit == "i/mixed" && file is ("src/ContosoNotes/App.xaml.cs" or "docs/building.md"))
             {
-                "crlf" => text.Replace("\n", "\r\n"),
-                "mixed" when text.IndexOf('\n') is >= 0 and var first => text.Insert(first, "\r"),
-                _ => text,
-            };
+                // The first line gets the other ending.
+                var first = text.IndexOf(lineEnding, StringComparison.Ordinal);
+                text = text[..first] + (lineEnding == "\n" ? "\r\n" : "\n") + text[(first + lineEnding.Length)..];
+            }
+
             File.WriteAllText(app.Path(file), text, Encoding.Latin1);
         }
 
@@ -385,8 +387,8 @@ public class UpgradeTests
         var output = Patch(app, NextVersion(scenario, edits));
 
         output.Should().Contain("cleanly (1 files)");
-        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
-        TemplateFixture.Run("git", ["ls-files", "--eol", "src/ContosoNotes/App.xaml.cs"], app.Root).Should().StartWith($"i/{inGit} ");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template" + lineEnding);
+        TemplateFixture.Run("git", ["ls-files", "--eol", "src/ContosoNotes/App.xaml.cs"], app.Root).Trim().Should().StartWith(inGit + " ");
     }
 
     /// <summary>
