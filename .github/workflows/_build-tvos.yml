@@ -35,7 +35,7 @@ jobs:
       TFM: net11.0-tvos
       # tvOS provisioning profiles are separate from iOS ones. KEYCHAIN_PASSWORD is optional:
       # import-codesign-certs generates one when it is absent.
-      HAS_SIGNING: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 != '' && secrets.APPLE_P12_PASSWORD != '' && secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_CODESIGN_KEY != '' && secrets.APPLE_TEAM_ID != '' && vars.APPLE_TVOS_PROVISIONING_PROFILE_NAME != '' }}
+      HAS_SIGNING: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 != '' && secrets.APPLE_P12_PASSWORD != '' && secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_CODESIGN_KEY != '' && secrets.APPLE_TEAM_ID != '' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -58,7 +58,6 @@ jobs:
           P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
           PROFILE_BASE64: ${{ secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 }}
-          PROFILE_NAME: ${{ vars.APPLE_TVOS_PROVISIONING_PROFILE_NAME }}
           CODESIGN_KEY: ${{ secrets.APPLE_CODESIGN_KEY }}
         run: |
           set -euo pipefail
@@ -73,6 +72,8 @@ jobs:
           p12-password: ${{ secrets.APPLE_P12_PASSWORD }}
           keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }}
 
+      # The build looks the profile up by this file's name, because every profile has a name of its own: main and a release
+      # don't use the same one.
       - name: Install provisioning profile
         if: env.HAS_SIGNING == 'true'
         run: |
@@ -81,8 +82,13 @@ jobs:
           echo "${{ secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 }}" | base64 -d \
             > ~/Library/MobileDevice/Provisioning\ Profiles/build-tvos.mobileprovision
 
+      # MSBuild reads the environment as properties. It would cut a -p: option at the comma in "Example, Inc." and print
+      # the rest into the log.
       - name: Build signed .ipa (device)
         if: env.HAS_SIGNING == 'true'
+        env:
+          CodesignKey: ${{ secrets.APPLE_CODESIGN_KEY }}
+          CodesignTeamId: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           dotnet publish "$PROJECT_FILE" -c Release -f "$TFM" -r tvos-arm64 \
             -p:TargetFrameworks="$TFM" \
@@ -91,9 +97,7 @@ jobs:
             -p:ApplicationDisplayVersion=${{ inputs.version_simple }} \
             -p:ApplicationVersion=${{ inputs.version_simple }} \
             -p:ArchiveOnBuild=true \
-            -p:CodesignKey="${{ secrets.APPLE_CODESIGN_KEY }}" \
-            -p:CodesignTeamId="${{ secrets.APPLE_TEAM_ID }}" \
-            -p:CodesignProvision="${{ vars.APPLE_TVOS_PROVISIONING_PROFILE_NAME }}"
+            -p:CodesignProvision=build-tvos
 
       # Without the last option, an app with an entitlement, such as push, needs a development certificate and a profile
       # even for the simulator.

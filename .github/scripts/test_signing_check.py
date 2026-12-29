@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import contextlib
-import dataclasses
 import hashlib
 import io
 import os
@@ -79,8 +78,8 @@ class SigningCheckTests(unittest.TestCase):
         )
         return base64.b64encode(signed).decode()
 
-    def mac_profile(self) -> str:
-        return self.profile(Platform=["OSX"], Entitlements={"com.apple.application-identifier": f"{TEAM}.{APP}"})
+    def mac_profile(self, **changes) -> str:
+        return self.profile(Platform=["OSX"], Entitlements={"com.apple.application-identifier": f"{TEAM}.{APP}"}, **changes)
 
     def check(self, platform: str = "iOS", channel: str = "Prod", bundle_id: str = APP, now=None, **files: str) -> signing_check.Report:
         environment = {
@@ -96,17 +95,17 @@ class SigningCheckTests(unittest.TestCase):
             self.assertIn(part, report.errors[0])
 
     def test_files_that_belong_together_pass(self):
-        report = self.check(PROFILE_NAME="Example Store", CODESIGN_KEY=NAME)
+        report = self.check(CODESIGN_KEY=NAME)
 
         self.assertEqual((report.errors, report.warnings), ([], []))
         self.assertIn(f"{self.certificate.expires:%Y-%m-%d}", " ".join(report.facts))
 
     def test_everything_wrong_is_reported_at_once(self):
         report = self.check(
-            now=self.certificate.expires + timedelta(days=200), bundle_id="dev.example.other", PROFILE_NAME="Another", CODESIGN_KEY="Another",
+            now=self.certificate.expires + timedelta(days=200), bundle_id="dev.example.other", CODESIGN_KEY="Another",
         )
 
-        self.assertEqual(len(report.errors), 5, report.errors)
+        self.assertEqual(len(report.errors), 4, report.errors)
 
     # ------------------------------------------------------------------ certificate
 
@@ -169,23 +168,17 @@ class SigningCheckTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertEqual(len(self.check("macOS", PROFILE_BASE64=self.mac_profile(), CODESIGN_KEY=key).errors), errors)
 
-    def test_a_comma_in_the_key_may_be_escaped(self):
-        # MSBuild splits a property at a comma, so this is how a name with one gets through.
-        certificate = dataclasses.replace(self.certificate, name="Apple Distribution: Example, Inc.")
-        self.assertTrue(signing_check.signs_with(certificate, "Apple Distribution: Example%2C Inc.", "iOS"))
+    def test_a_comma_in_the_key_is_fine(self):
+        name = f"Apple Distribution: Example, Inc. ({TEAM})"
+        self.make_certificate("comma", name)
+        p12 = base64.b64encode(self.export("comma")).decode()
+        der = signing_check.read_certificates(p12, PASSWORD, "P12")[0].der
 
-    def test_a_plain_comma_or_semicolon_fails(self):
-        for value in ("Example, Inc.", "Example; Inc."):
-            with self.subTest(value=value):
-                certificate = dataclasses.replace(self.certificate, name=f"Apple Distribution: {value}")
-                with mock.patch.object(signing_check, "read_certificates", return_value=[certificate]):
-                    report = self.check(CODESIGN_KEY=certificate.name)
-                self.assert_one_error(report, "APPLE_CODESIGN_KEY", "%2C", "%3B", "Apple Distribution")
-                self.assertNotIn("Example", report.errors[0])
-
-                report = self.check(PROFILE_BASE64=self.profile(Name=value), PROFILE_NAME=value)
-                self.assert_one_error(report, "APPLE_PROVISIONING_PROFILE_NAME", "%2C", "%3B")
-                self.assertNotIn("Example", report.errors[0])
+        # %2C used to be the only way to get one through MSBuild, so there are secrets with it.
+        for platform, profile in (("iOS", self.profile(DeveloperCertificates=[der])), ("macOS", self.mac_profile(DeveloperCertificates=[der]))):
+            for key in (name, name.replace(",", "%2C")):
+                with self.subTest(platform=platform, key=key):
+                    self.assertEqual(self.check(platform, P12_BASE64=p12, PROFILE_BASE64=profile, CODESIGN_KEY=key).errors, [])
 
     def test_the_key_decides_between_two_certificates_in_the_profile(self):
         both = signing_check.find_identities(self.pem("other.crt") + self.pem("other.key") + self.pem("current.crt") + self.pem("current.key"), "P12")
@@ -221,13 +214,6 @@ class SigningCheckTests(unittest.TestCase):
             with self.subTest(platform=platform, channel=channel):
                 report = self.check(platform, channel, PROFILE_BASE64=self.profile(Platform=[platform], **expired))
                 self.assertEqual((report.errors, len(report.warnings)), ([], warnings))
-
-    def test_a_build_that_picks_the_profile_itself_skips_an_expired_one(self):
-        expired = self.profile(ExpirationDate=self.now.replace(tzinfo=None) - timedelta(days=1), ProvisionedDevices=["device"])
-
-        for name in ("Automatic", "Automatic:AdHoc"):
-            with self.subTest(name=name):
-                self.assert_one_error(self.check(channel="Dev", PROFILE_BASE64=expired, PROFILE_NAME=name), "expired on")
 
     def test_a_profile_about_to_expire_only_warns(self):
         soon = self.now.replace(tzinfo=None) + timedelta(days=10)
@@ -270,21 +256,6 @@ class SigningCheckTests(unittest.TestCase):
     def test_a_profile_for_another_platform_fails(self):
         self.assert_one_error(self.check(platform="tvOS"), "isn't for tvOS", "APPLE_TVOS_PROVISIONING_PROFILE_BASE64")
 
-    def test_the_build_has_to_find_the_profile_by_its_name(self):
-        for name in ("Another", "Automatic Store"):
-            with self.subTest(name=name):
-                self.assert_one_error(self.check(PROFILE_NAME=name), "APPLE_PROVISIONING_PROFILE_NAME")
-        for name in ("Example Store", "11111111-2222-3333-4444-555555555555", "Automatic:AppStore"):
-            with self.subTest(name=name):
-                self.assertEqual(self.check(PROFILE_NAME=name).errors, [])
-
-    def test_the_build_also_finds_the_profile_by_the_file_it_was_saved_as(self):
-        tvos = self.profile(Platform=["tvOS"])
-
-        self.assertEqual(self.check(PROFILE_NAME="build").errors, [])
-        self.assertEqual(self.check("tvOS", PROFILE_BASE64=tvos, PROFILE_NAME="build-tvos").errors, [])
-        self.assert_one_error(self.check("tvOS", PROFILE_BASE64=tvos, PROFILE_NAME="build"), "APPLE_TVOS_PROVISIONING_PROFILE_NAME")
-
     def test_something_else_than_a_profile_fails(self):
         self.assert_one_error(self.check(PROFILE_BASE64="bm90IGEgcHJvZmlsZQ=="), "isn't a provisioning profile")
 
@@ -317,11 +288,11 @@ class SigningCheckTests(unittest.TestCase):
         entitlements = {"application-identifier": f"{TEAM}.dev.example.private"}
         profile = self.profile(Name="Private", Entitlements=entitlements, DeveloperCertificates=[], ProvisionedDevices=["device"])
 
-        code, output = self.run_main(PROFILE_BASE64=profile, PROFILE_NAME="Another", CODESIGN_KEY="Someone")
+        code, output = self.run_main(PROFILE_BASE64=profile, CODESIGN_KEY="Someone")
 
         self.assertEqual(code, 1)
-        self.assertGreaterEqual(output.count("::error::"), 5)
-        for private in (TEAM, PERSON, "Private", "dev.example.private", "Another", "Someone", PASSWORD, "PRIVATE KEY", "11111111"):
+        self.assertGreaterEqual(output.count("::error::"), 4)
+        for private in (TEAM, PERSON, "Private", "dev.example.private", "Someone", PASSWORD, "PRIVATE KEY", "11111111"):
             self.assertNotIn(private, output)
 
 
