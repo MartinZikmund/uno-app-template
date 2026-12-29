@@ -25,32 +25,34 @@ public class FirstBuildTests
     {
         var commands = Plan(platforms, computer).Commands;
 
-        if (expected is null)
-        {
-            commands.Should().BeEmpty();
-        }
-        else
-        {
-            commands[^1].Should().Be($"dotnet build \"App.csproj\" -f net99.0-{expected}");
-        }
+        string[] build = expected is null ? [] : [$"dotnet build src/App/App.csproj -f net99.0-{expected}"];
+        commands.Where(command => !command.StartsWith("dotnet workload ", StringComparison.Ordinal)).Should().Equal(["cd \"my apps\"", .. build]);
+    }
+
+    [TestMethod]
+    public void For_FolderEndsInASeparator_DoesNotEscapeTheQuote()
+    {
+        var plan = FirstBuild.For("my apps" + Path.DirectorySeparatorChar, "App", ["net99.0-desktop"], OSPlatform.Linux);
+
+        plan.Commands[0].Should().Be("cd \"my apps\"", "Bash reads a backslash and a quote as a plain quote");
     }
 
     // Without the workload of every platform the build ends in NETSDK1147, whichever one it's for.
     // The web needs its own only when it's what gets built.
     [TestMethod]
-    [DataRow("desktop;android", "restore \"App.slnx\"")]
-    [DataRow("desktop;ios", "restore \"App.slnx\"")]
-    [DataRow("desktop;tvos", "restore \"App.slnx\"")]
+    [DataRow("desktop;android", "restore src/App.slnx")]
+    [DataRow("desktop;ios", "restore src/App.slnx")]
+    [DataRow("desktop;tvos", "restore src/App.slnx")]
     [DataRow("windows10.0.26100;desktop;browserwasm")]
     [DataRow("browserwasm", "install wasm-tools")]
-    [DataRow("browserwasm;android", "restore \"App.slnx\"", "install wasm-tools")]
+    [DataRow("browserwasm;android", "restore src/App.slnx", "install wasm-tools")]
     public void For_InstallsTheWorkloadsFirst(string platforms, params string[] workloads)
     {
         foreach (var computer in new[] { "WINDOWS", "OSX", "LINUX" })
         {
             var plan = Plan(platforms, computer);
 
-            plan.Commands.Take(plan.Commands.Count - 1).Should().Equal(workloads.Select(command => $"dotnet workload {command}"));
+            plan.Commands.Skip(1).SkipLast(1).Should().Equal(workloads.Select(command => $"dotnet workload {command}"));
             (plan.Note is not null).Should().Be(workloads.Length > 0, "installing them can take administrator rights");
         }
     }
@@ -74,30 +76,30 @@ public class FirstBuildTests
                 "--platforms", "android,wasm", "--template-source", TemplateFixture.PackagePath],
             TemplateFixture.WorkRoot);
 
-        var project = Path.Combine(app, "src", "ContosoNotes", "ContosoNotes.csproj");
+        var project = Path.Combine(app, "src/ContosoNotes/ContosoNotes.csproj");
         var framework = XDocument.Load(project).Descendants("TargetFrameworks").Single().Value
             .Split(';', StringSplitOptions.TrimEntries)
             .Single(value => value.EndsWith("-browserwasm", StringComparison.Ordinal));
-        var solution = Path.Combine(app, "src", "ContosoNotes.slnx");
-        File.Exists(solution).Should().BeTrue();
+        File.Exists(Path.Combine(app, "src/ContosoNotes.slnx")).Should().BeTrue();
+        File.Exists(Path.Combine(app, "global.json")).Should().BeTrue("it picks the .NET SDK, but only for commands that run in its folder");
         output.ReplaceLineEndings("\n").Should().Contain(
-            $"\nNext:\n  dotnet workload restore \"{solution}\"\n  dotnet workload install wasm-tools\n  dotnet build \"{project}\" -f {framework}\n");
+            $"\nNext:\n  cd \"{app}\"\n  dotnet workload restore src/ContosoNotes.slnx\n  dotnet workload install wasm-tools\n  dotnet build src/ContosoNotes/ContosoNotes.csproj -f {framework}\n");
     }
 
     [TestMethod]
     public void TheWizard_GetsWhatTheToolPrints()
     {
-        CreatedApp created = new("folder", "There's no first commit.", new(["dotnet build"], "It may ask."));
+        CreatedApp created = new("folder", "There's no first commit.", new(["cd folder", "dotnet build"], "It may ask."));
 
         var response = WizardServer.Describe("Contoso", created);
 
         response.Success.Should().BeTrue();
-        response.NextCommands.Should().Equal("dotnet build");
+        response.NextCommands.Should().Equal("cd folder", "dotnet build");
         response.NextNote.Should().Be("It may ask.");
         response.Warning.Should().Be("There's no first commit.");
         response.Message.Should().NotContain("commit", "the warning has a place of its own");
     }
 
     private static FirstBuild Plan(string platforms, string computer) =>
-        FirstBuild.For([.. platforms.Split(';').Select(platform => $"net99.0-{platform}")], "App.slnx", "App.csproj", OSPlatform.Create(computer));
+        FirstBuild.For("my apps", "App", [.. platforms.Split(';').Select(platform => $"net99.0-{platform}")], OSPlatform.Create(computer));
 }

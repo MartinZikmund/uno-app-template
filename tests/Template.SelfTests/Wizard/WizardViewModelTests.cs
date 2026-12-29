@@ -298,11 +298,11 @@ public class WizardViewModelTests
     }
 
     [TestMethod]
-    [DataRow("dotnet workload restore;dotnet build", "It may ask.")]
-    [DataRow("", null)]
+    [DataRow("cd app;dotnet workload restore;dotnet build", "It may ask.")]
+    [DataRow("cd app", null)]
     public async Task Create_SaysWhatToRunNext(string commands, string? note)
     {
-        var nextCommands = commands.Split(';', StringSplitOptions.RemoveEmptyEntries);
+        var nextCommands = commands.Split(';');
         FakeApi api = new()
         {
             Info = new("1.0", @"C:\Apps", true),
@@ -314,7 +314,7 @@ public class WizardViewModelTests
 
         await wizard.CreateCommand.ExecuteAsync(null);
 
-        wizard.NextSteps.Split('\n').Should().Equal(["cd \"C:\\Apps\\Contoso\"", .. nextCommands]);
+        wizard.NextSteps.Split('\n').Should().Equal(nextCommands, "they already start in the app's folder");
         wizard.NextNote.Should().Be(note);
     }
 
