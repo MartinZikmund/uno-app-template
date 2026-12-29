@@ -25,6 +25,22 @@ public class ShortcutTests
     }
 
     [TestMethod]
+    public void GetMenuText_KeysPeopleCanFind_ReadsLikeOnTheKeyboard()
+    {
+        Shortcut shortcut = new(VirtualKey.F5, VirtualKeyModifiers.Shift);
+
+        shortcut.GetMenuText(isIOS: false).Should().Be($"{shortcut}");
+    }
+
+    [TestMethod]
+    public void GetMenuText_KeyThatDependsOnTheKeyboard_IsNull() =>
+        Shortcut.Back(isApple: true).GetMenuText(isIOS: false).Should().BeNull("only a US keyboard types [ with it");
+
+    [TestMethod]
+    public void GetMenuText_OnIOS_IsNull() =>
+        new Shortcut(VirtualKey.F5).GetMenuText(isIOS: true).Should().BeNull("Uno doesn't get the keys there");
+
+    [TestMethod]
     public void Back_OnApple_LeavesTheKeysForMovingByAWordAlone()
     {
         Shortcut.Back(isApple: false).Should().Be(new Shortcut(VirtualKey.Left, VirtualKeyModifiers.Menu));
