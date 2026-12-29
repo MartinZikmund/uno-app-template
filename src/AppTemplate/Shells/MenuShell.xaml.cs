@@ -95,16 +95,16 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
             CommandBarEnd.Children.Add(button);
         }
 
-        PhoneBar.Children.Clear();
-        PhoneBar.ColumnDefinitions.Clear();
+        PhoneBarButtons.Children.Clear();
+        PhoneBarButtons.ColumnDefinitions.Clear();
         foreach (var command in ViewModel.PhoneBar)
         {
             var button = CreateButton(command);
             button.HorizontalAlignment = HorizontalAlignment.Stretch;
             button.Width = double.NaN;
-            Grid.SetColumn(button, PhoneBar.ColumnDefinitions.Count);
-            PhoneBar.ColumnDefinitions.Add(new());
-            PhoneBar.Children.Add(button);
+            Grid.SetColumn(button, PhoneBarButtons.ColumnDefinitions.Count);
+            PhoneBarButtons.ColumnDefinitions.Add(new());
+            PhoneBarButtons.Children.Add(button);
         }
 
         MarkOpenSection();
@@ -244,6 +244,6 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
     }
 
     private void OnKeyboardChanged(InputPane sender, InputPaneVisibilityEventArgs? args) =>
-        PhoneBar.MaxHeight = sender.OccludedRect.Height > 120 ? 0 : double.PositiveInfinity;
+        PhoneBarButtons.Visibility = sender.OccludedRect.Height > 120 ? Visibility.Collapsed : Visibility.Visible;
 #endif
 }

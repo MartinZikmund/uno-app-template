@@ -124,17 +124,21 @@
 
         <Frame x:Name="PageFrame" Grid.Row="2" />
 
-        <!--  No background: the window's own continues behind the phone's gesture bar.  -->
-        <Grid
+        <!--  Two elements, because the bar is hidden in a wide window, and its content behind the on-screen keyboard.  -->
+        <Border
             x:Name="PhoneBar"
             Grid.Row="3"
-            MinHeight="64"
-            Padding="4"
-            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-            BorderThickness="0,1,0,0"
-            TabFocusNavigation="Once"
-            Visibility="Collapsed"
-            XYFocusKeyboardNavigation="Enabled" />
+            Visibility="Collapsed">
+            <!--  No background: the window's own continues behind the phone's gesture bar.  -->
+            <Grid
+                x:Name="PhoneBarButtons"
+                MinHeight="64"
+                Padding="4"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0"
+                TabFocusNavigation="Once"
+                XYFocusKeyboardNavigation="Enabled" />
+        </Border>
 
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
