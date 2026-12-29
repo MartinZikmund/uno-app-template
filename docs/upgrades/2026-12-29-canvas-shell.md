@@ -39,7 +39,7 @@ Only apps that want this shell. Skip this if yours has another one and should ke
 
 3. Delete the shell you have, such as `LeftShell.xaml` and `LeftShell.xaml.cs`, and what only the other shells use:
    `NavigationViewSections.cs`, `BottomBar.xaml`, `BottomBar.xaml.cs`, `PageHost.xaml` and `PageHost.xaml.cs`.
-4. In `src/AppTemplate/Shells/IShell.cs`, add:
+4. In `src/AppTemplate/Shells/IShell.cs`, add these, unless they're there already:
 
    ```csharp
    /// <summary>
@@ -56,14 +56,14 @@ Only apps that want this shell. Skip this if yours has another one and should ke
    }
    ```
 
-5. In `src/AppTemplate/WindowShell.xaml`, give the outer grid a name:
+5. In `src/AppTemplate/WindowShell.xaml`, give the outer grid this name, unless it has it already:
 
    ```xml
    <Grid x:Name="Root" toolkit:VisibleBoundsPadding.PaddingMask="All">
    ```
 
 6. In `src/AppTemplate/WindowShell.xaml.cs`, with `using Microsoft.UI.Input;` and
-   `using Uno.UI.Behaviors;`, add the fields and the two methods:
+   `using Uno.UI.Behaviors;`, add the fields and the two methods, unless they're there already:
 
    ```csharp
    private bool _isFullScreen;
@@ -111,7 +111,7 @@ Only apps that want this shell. Skip this if yours has another one and should ke
    }
    ```
 
-   And call it in the constructor, right after `CustomizeWindow();`:
+   And the same for this call in the constructor, right after `CustomizeWindow();`:
 
    ```csharp
    if (_shell.FillsWindow)
