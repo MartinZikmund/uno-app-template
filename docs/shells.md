@@ -15,14 +15,15 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 | `single` | Only a button for Settings. With several sections, also a small row above the page | Small tools with one to three sections, such as a calculator, a timer or a converter. |
 | `explorer` | A tree of folders, a list and details | Content in levels, such as folders, projects or categories, like File Explorer. |
 | `canvas` | Icons that float over the page | A page that should fill the whole window, such as a map, a drawing or a photo. It can have its own tools and details, which float too. |
+| `tiles` | A start page with a big tile for each section | TVs, kiosks and apps for children, with up to about six places to go. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `store` | `tabs` | `menu` | `single` | `explorer` | `canvas` |
-|---|---|---|---|---|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row | The whole row, if there is one | Tree, list and details side by side | Icons at the top, details on the right |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" | The row scrolls, and "More" lists all sections | The tree opens over the list and the details | The same |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands | Bottom bar. With one section, only the button for Settings | Either the list or the details, and a bottom bar | Icons at the top, details above the tools |
+| Width | `left` | `top` | `store` | `tabs` | `menu` | `single` | `explorer` | `canvas` | `tiles` |
+|---|---|---|---|---|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row | The whole row, if there is one | Tree, list and details side by side | Icons at the top, details on the right | As many tiles in a row as fill the window best. Larger on big screens |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" | The row scrolls, and "More" lists all sections | The tree opens over the list and the details | The same | The same |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands | Bottom bar. With one section, only the button for Settings | Either the list or the details, and a bottom bar | Icons at the top, details above the tools | Two tiles in a row |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
@@ -36,6 +37,10 @@ How to open your own documents in tabs is in [document-tabs.md](./document-tabs.
 <!--#if (canvasShell)-->
 
 How a page fills the window, and how it gets tools and details, is in [canvas-shell.md](./canvas-shell.md).
+<!--#endif-->
+<!--#if (tilesShell)-->
+
+The colors and sizes of the tiles, and what to know about TVs and kiosks, are in [tiles-shell.md](./tiles-shell.md).
 <!--#endif-->
 
 The bar of the `store` shell is as wide as the longest title, up to 120. A longer title is cut off, and on Windows,
@@ -162,7 +167,10 @@ the newest template. Then:
    every `Resources.resw`. Then
    [say which pages fill the window](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/canvas-shell.md). Coming
    from `canvas`, delete these, and remove `CanvasShell.Overlay` from your pages.
-9. Delete the second app.
+9. Only for `tiles`: also do the steps of its
+   [upgrade note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-tiles-shell.md),
+   because it comes with a section and a page of its own. Coming from `tiles`, remove the `Start` section and its page.
+10. Delete the second app.
 
 Otherwise, your sections and pages stay as they are.
 
@@ -186,7 +194,7 @@ An app with `explorer` doesn't have `PageHost`, because that shell doesn't use i
 
 An app with `canvas` doesn't have the first three, because that shell doesn't use them. If yours needs one, copy it from an
 app with `top`, and enter `top` in `.template-state.json`, as described below. With `canvas` there, upgrades would leave out
-changes to it.
+changes to it. The same goes for an app with `tiles`, which has only `PageHost`.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 

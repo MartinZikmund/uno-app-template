@@ -67,6 +67,9 @@ One page per topic. Keep it that way.
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
 - [startup-failure.md](./startup-failure.md) — what the user sees when the app can't start, how it ends, and where the reason is.
+<!--#if (tilesShell)-->
+- [tiles-shell.md](./tiles-shell.md) — the start page with the tiles: colors and sizes, how Back works, and TVs, gamepads and kiosks.
+<!--#endif-->
 <!--#if (filePicker)-->
 - [user-files.md](./user-files.md) — opening and saving the user's own files with `IFilePickerService`, and where that isn't possible.
 <!--#endif-->

@@ -71,6 +71,10 @@ of the app, stops once the store accepted the request, and never throws.
 This app starts in the folders, so many people never open the main page. `AskForRatingAsync` in `ExplorerViewModel` therefore
 does the same when the user comes back to the top folder. If you have a better moment, remove that too.
 <!--#endif-->
+<!--#if (tilesShell)-->
+
+In this app, the main page is the one with the tiles.
+<!--#endif-->
 
 ## What the stores don't allow
 
