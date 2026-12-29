@@ -9,8 +9,7 @@ public sealed class RepositoryLinks
     public RepositoryLinks(string? repositoryUrl)
     {
         var trimmed = repositoryUrl?.Trim().TrimEnd('/');
-        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
-            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+        if (WebAddress.Parse(trimmed) is { } uri)
         {
             RepositoryUri = uri;
             ReportProblemUri = new Uri($"{trimmed}/issues/new");

@@ -261,7 +261,7 @@ These all came up while building this, and the generation tests guard against ea
 ## The logo
 
 The app's own icon, `src/AppTemplate/Assets/Icons/icon_foreground.svg`, is the template's logo everywhere: the README shows
-that file, and the wizard's loading screen and favicon are built from the app's SVGs. If you change it, follow
+that file, and the wizard's header, loading screen and favicon are built from the app's SVGs. If you change it, follow
 [app-icon.md](./app-icon.md) as an app would, and also replace `.template.config/icon.png`. The web build makes one of the right
 size, 128 pixels:
 

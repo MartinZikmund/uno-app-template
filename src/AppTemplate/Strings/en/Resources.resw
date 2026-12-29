@@ -117,6 +117,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ResourceLanguage" xml:space="preserve">
+    <value>en</value>
+    <comment>Don't translate. The language of this file, which decides the plural forms. See docs/localization.md.</comment>
+  </data>
   <data name="ApplicationName" xml:space="preserve">
     <value>App Template</value>
   </data>
@@ -141,6 +145,12 @@
     <comment>{0} is the git worktree name; shown under the version in About for local worktree builds.</comment>
   </data>
   <!--#endif-->
+  <data name="PrivacyPolicy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="PrivacyPolicyDescription" xml:space="preserve">
+    <value>How the app handles your data</value>
+  </data>
   <data name="FeedbackAndContributing" xml:space="preserve">
     <value>Feedback &amp; contributing</value>
   </data>
