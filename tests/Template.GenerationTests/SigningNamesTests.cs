@@ -11,7 +11,7 @@ namespace Template.GenerationTests;
 public partial class SigningNamesTests
 {
     [TestMethod]
-    public void MSBuildOptions_HoldNoSecretsOrSigningNames()
+    public void MSBuildOptions_HoldNoSecretsVariablesOrSigningNames()
     {
         var options = new[] { ".github", "build" }
             .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(TemplateFixture.RepoRoot, folder), "*", SearchOption.AllDirectories))
@@ -32,6 +32,27 @@ public partial class SigningNamesTests
     public void SignedBuild_GetsItsSigningNamesFromTheEnvironment(string platform, string property, string secret)
         => SignedBuild(platform).Should().MatchRegex($$$"""\n        env:\n(          .+\n)*          {{{property}}}: \$\{\{ secrets\.{{{secret}}} \}\}\n""");
 
+    /// <summary>main and a release have different profiles, so the build can't look for a name that somebody typed in once.</summary>
+    [TestMethod]
+    [DataRow("ios")]
+    [DataRow("tvos")]
+    public void SignedBuild_UsesTheProfileThatWasJustInstalled(string platform)
+    {
+        var installed = InstalledProfile().Match(Workflow(platform)).Groups["name"].Value;
+
+        installed.Should().NotBeEmpty();
+        SignedBuild(platform).Should().EndWith($" -p:CodesignProvision={installed}");
+    }
+
+    [TestMethod]
+    public void NothingAsksForTheNameOfTheProfile()
+        => new[] { ".github", "docs" }
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(TemplateFixture.RepoRoot, folder), "*", SearchOption.AllDirectories))
+            .Select(file => Path.GetRelativePath(TemplateFixture.RepoRoot, file).Replace('\\', '/'))
+            .Where(file => !file.StartsWith("docs/upgrades/", StringComparison.Ordinal))
+            .Where(file => File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, file)).Contains("PROVISIONING_PROFILE_NAME"))
+            .Should().BeEmpty();
+
     [TestMethod]
     [DataRow("UnoSignAppBundle", "CodesignKey=\"$CODESIGN_KEY\"")]
     [DataRow("UnoPackageAppBundle", "PackageSigningKey=\"$INSTALLER_KEY\"")]
@@ -40,12 +61,17 @@ public partial class SigningNamesTests
             .Should().Contain($"\n{variable} dotnet msbuild \"$PROJECT\" -t:{target} ");
 
     private static string SignedBuild(string platform)
-        => File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, ".github", "workflows", $"_build-{platform}.yml"))
-            .ReplaceLineEndings("\n").Split("\n\n").Single(step => step.Contains("(signed)") || step.Contains("Build signed"));
+        => Workflow(platform).Split("\n\n").Single(step => step.Contains("(signed)") || step.Contains("Build signed"));
+
+    private static string Workflow(string platform)
+        => File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, ".github", "workflows", $"_build-{platform}.yml")).ReplaceLineEndings("\n");
 
     [GeneratedRegex("""-p:\w+=.*""")]
     private static partial Regex MSBuildOption();
 
-    [GeneratedRegex("""^-p:((CodesignKey|CodesignTeamId|PackageSigningKey|AndroidSigning(KeyAlias|KeyPass|StorePass))=|\w+=["']?\$\{\{ *secrets\.)""")]
+    [GeneratedRegex("""Provisioning\\ Profiles/(?<name>.+)\.mobileprovision""")]
+    private static partial Regex InstalledProfile();
+
+    [GeneratedRegex("""^-p:((CodesignKey|CodesignTeamId|PackageSigningKey|AndroidSigning(KeyAlias|KeyPass|StorePass))=|\w+=["']?\$\{\{ *(secrets|vars)\.)""")]
     private static partial Regex Private();
 }
