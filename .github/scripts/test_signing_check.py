@@ -1,0 +1,329 @@
+"""Tests for signing_check.py. Run with: python -m unittest discover -s .github/scripts"""
+
+from __future__ import annotations
+
+import base64
+import contextlib
+import dataclasses
+import hashlib
+import io
+import os
+import plistlib
+import shutil
+import subprocess
+import tempfile
+import unittest
+from datetime import timedelta
+from pathlib import Path
+from unittest import mock
+
+import signing_check
+
+TEAM = "TESTTEAM42"
+PERSON = "Čeněk Vzorový"
+NAME = f"Apple Distribution: {PERSON} ({TEAM})"
+APP = "dev.example.app"
+PASSWORD = "correct horse"
+
+
+@unittest.skipUnless(shutil.which("openssl"), "needs openssl")
+class SigningCheckTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.folder = Path(folder.name)
+        cls.make_certificate("current", NAME)
+        cls.make_certificate("other", NAME)
+        cls.make_certificate("installer", f"3rd Party Mac Developer Installer: {PERSON} ({TEAM})")
+        cls.p12 = base64.b64encode(cls.export("current")).decode()
+        cls.certificate = signing_check.read_certificates(cls.p12, PASSWORD, "P12")[0]
+        cls.now = cls.certificate.expires - timedelta(days=200)
+
+    @classmethod
+    def openssl(cls, *arguments: str, data: bytes = b"") -> bytes:
+        # Git Bash on Windows would rewrite the subject as a path.
+        environment = os.environ | {"MSYS_NO_PATHCONV": "1"}
+        return subprocess.run(["openssl", *arguments], cwd=cls.folder, input=data, capture_output=True, check=True, env=environment).stdout
+
+    @classmethod
+    def make_certificate(cls, name: str, common_name: str) -> None:
+        subject = f"[req]\nprompt=no\nutf8=yes\nstring_mask=utf8only\ndistinguished_name=name\n[name]\nCN={common_name}\nOU={TEAM}\n"
+        (cls.folder / f"{name}.cnf").write_text(subject, encoding="utf-8")
+        cls.openssl(
+            "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "365", "-utf8",
+            "-config", f"{name}.cnf", "-keyout", f"{name}.key", "-out", f"{name}.crt",
+        )
+
+    @classmethod
+    def export(cls, name: str, *options: str) -> bytes:
+        return cls.openssl(
+            "pkcs12", "-export", "-in", f"{name}.crt", "-inkey", f"{name}.key", "-passout", f"pass:{PASSWORD}", *options,
+        )
+
+    def pem(self, name: str) -> bytes:
+        return (self.folder / name).read_bytes()
+
+    def profile(self, **changes) -> str:
+        content = {
+            "Name": "Example Store",
+            "UUID": "11111111-2222-3333-4444-555555555555",
+            "Platform": ["iOS", "xrOS", "visionOS"],
+            "ExpirationDate": self.now.replace(tzinfo=None, microsecond=0) + timedelta(days=300),
+            "DeveloperCertificates": [self.certificate.der],
+            "Entitlements": {"application-identifier": f"{TEAM}.{APP}", "get-task-allow": False},
+        } | changes
+        signed = self.openssl(
+            "smime", "-sign", "-binary", "-nodetach", "-outform", "DER", "-signer", "other.crt", "-inkey", "other.key",
+            data=plistlib.dumps(content),
+        )
+        return base64.b64encode(signed).decode()
+
+    def mac_profile(self) -> str:
+        return self.profile(Platform=["OSX"], Entitlements={"com.apple.application-identifier": f"{TEAM}.{APP}"})
+
+    def check(self, platform: str = "iOS", channel: str = "Prod", bundle_id: str = APP, now=None, **files: str) -> signing_check.Report:
+        environment = {
+            "P12_BASE64": self.p12,
+            "P12_PASSWORD": PASSWORD,
+            "PROFILE_BASE64": files.get("PROFILE_BASE64") or self.profile(),
+        } | files
+        return signing_check.check(environment, platform, channel, bundle_id, now or self.now)
+
+    def assert_one_error(self, report: signing_check.Report, *parts: str) -> None:
+        self.assertEqual(len(report.errors), 1, report.errors)
+        for part in parts:
+            self.assertIn(part, report.errors[0])
+
+    def test_files_that_belong_together_pass(self):
+        report = self.check(PROFILE_NAME="Example Store", CODESIGN_KEY=NAME)
+
+        self.assertEqual((report.errors, report.warnings), ([], []))
+        self.assertIn(f"{self.certificate.expires:%Y-%m-%d}", " ".join(report.facts))
+
+    def test_everything_wrong_is_reported_at_once(self):
+        report = self.check(
+            now=self.certificate.expires + timedelta(days=200), bundle_id="dev.example.other", PROFILE_NAME="Another", CODESIGN_KEY="Another",
+        )
+
+        self.assertEqual(len(report.errors), 5, report.errors)
+
+    # ------------------------------------------------------------------ certificate
+
+    def test_an_expired_certificate_fails(self):
+        profile = self.profile(ExpirationDate=self.certificate.expires.replace(tzinfo=None) + timedelta(days=100))
+
+        report = self.check(now=self.certificate.expires + timedelta(days=1), PROFILE_BASE64=profile)
+
+        self.assert_one_error(report, "APPLE_DISTRIBUTION_P12_BASE64", f"expired on {self.certificate.expires:%Y-%m-%d}")
+
+    def test_a_certificate_about_to_expire_only_warns(self):
+        profile = self.profile(ExpirationDate=self.certificate.expires.replace(tzinfo=None) + timedelta(days=100))
+
+        for days, warnings in ((29, 1), (31, 0)):
+            with self.subTest(days=days):
+                report = self.check(now=self.certificate.expires - timedelta(days=days), PROFILE_BASE64=profile)
+                self.assertEqual((len(report.errors), len(report.warnings)), (0, warnings))
+
+    def test_a_certificate_without_its_private_key_fails(self):
+        without_key = self.openssl("pkcs12", "-export", "-nokeys", "-in", "current.crt", "-passout", f"pass:{PASSWORD}")
+
+        self.assert_one_error(self.check(P12_BASE64=base64.b64encode(without_key).decode()), "no private key")
+
+    def test_a_private_key_of_another_certificate_fails(self):
+        with self.assertRaisesRegex(signing_check.Unreadable, "another certificate"):
+            signing_check.find_identities(self.pem("current.crt") + self.pem("other.key"), "P12")
+
+    def test_a_wrong_password_fails(self):
+        self.assert_one_error(self.check(P12_PASSWORD="wrong"), "APPLE_P12_PASSWORD")
+
+    def test_something_else_than_a_certificate_fails(self):
+        self.assert_one_error(self.check(P12_BASE64="bm90IGEgcDEy"), "APPLE_DISTRIBUTION_P12_BASE64", "isn't a .p12")
+        self.assert_one_error(self.check(P12_BASE64="@dist.p12"), "APPLE_DISTRIBUTION_P12_BASE64", "base64")
+
+    def test_the_older_encryption_keychain_access_exports_with_can_be_read(self):
+        try:
+            old = self.export("current", "-legacy")
+        except subprocess.CalledProcessError:
+            old = self.export("current")  # LibreSSL has no such option, because it always exports this way
+
+        self.assertEqual(self.check(P12_BASE64=base64.b64encode(old).decode()).errors, [])
+
+    def test_the_certificate_in_the_profile_is_picked_out_of_several(self):
+        both = self.pem("other.crt") + self.pem("other.key") + self.pem("current.crt") + self.pem("current.key")
+
+        with mock.patch.object(signing_check, "read_certificates", return_value=signing_check.find_identities(both, "P12")):
+            self.assertEqual(self.check().errors, [])
+
+    def test_the_key_to_sign_with_has_to_be_in_the_p12(self):
+        sha1 = hashlib.sha1(self.certificate.der).hexdigest()
+        for key in (NAME, "Apple Distribution", "iPhone Distribution", sha1, sha1.upper()):
+            with self.subTest(key=key):
+                self.assertEqual(self.check(CODESIGN_KEY=key).errors, [])
+        for key in ("Apple Development", f"Apple Distribution: Someone Else ({TEAM})", PERSON, "Apple Dist"):
+            with self.subTest(key=key):
+                self.assert_one_error(self.check(CODESIGN_KEY=key), "APPLE_CODESIGN_KEY")
+
+    def test_macos_signs_with_any_part_of_the_name(self):
+        for key, errors in ((NAME, 0), ("apple distribution", 0), (PERSON, 0), ("iPhone Distribution", 1), ("Someone Else", 1)):
+            with self.subTest(key=key):
+                self.assertEqual(len(self.check("macOS", PROFILE_BASE64=self.mac_profile(), CODESIGN_KEY=key).errors), errors)
+
+    def test_a_comma_in_the_key_may_be_escaped(self):
+        # MSBuild splits a property at a comma, so this is how a name with one gets through.
+        certificate = dataclasses.replace(self.certificate, name="Apple Distribution: Example, Inc.")
+        self.assertTrue(signing_check.signs_with(certificate, "Apple Distribution: Example%2C Inc.", "iOS"))
+
+    def test_a_plain_comma_or_semicolon_fails(self):
+        for value in ("Example, Inc.", "Example; Inc."):
+            with self.subTest(value=value):
+                certificate = dataclasses.replace(self.certificate, name=f"Apple Distribution: {value}")
+                with mock.patch.object(signing_check, "read_certificates", return_value=[certificate]):
+                    report = self.check(CODESIGN_KEY=certificate.name)
+                self.assert_one_error(report, "APPLE_CODESIGN_KEY", "%2C", "%3B", "Apple Distribution")
+                self.assertNotIn("Example", report.errors[0])
+
+                report = self.check(PROFILE_BASE64=self.profile(Name=value), PROFILE_NAME=value)
+                self.assert_one_error(report, "APPLE_PROVISIONING_PROFILE_NAME", "%2C", "%3B")
+                self.assertNotIn("Example", report.errors[0])
+
+    def test_the_key_decides_between_two_certificates_in_the_profile(self):
+        both = signing_check.find_identities(self.pem("other.crt") + self.pem("other.key") + self.pem("current.crt") + self.pem("current.key"), "P12")
+        profile = self.profile(DeveloperCertificates=[certificate.der for certificate in both])
+
+        with mock.patch.object(signing_check, "read_certificates", return_value=both):
+            for certificate in both:
+                self.assertEqual(self.check(PROFILE_BASE64=profile, CODESIGN_KEY=hashlib.sha1(certificate.der).hexdigest()).errors, [])
+
+    def test_the_mac_installer_certificate_is_checked_too(self):
+        profile = self.mac_profile()
+        good = base64.b64encode(self.export("installer")).decode()
+
+        self.assertEqual(self.check(platform="macOS", PROFILE_BASE64=profile, INSTALLER_P12_BASE64=good).errors, [])
+        self.assert_one_error(
+            self.check(platform="macOS", PROFILE_BASE64=profile, INSTALLER_P12_BASE64=self.p12), "APPLE_MAC_INSTALLER_P12_BASE64", "Installer",
+        )
+        self.assert_one_error(
+            self.check(platform="macOS", PROFILE_BASE64=profile, INSTALLER_P12_BASE64="bm90IGEgcDEy"), "APPLE_MAC_INSTALLER_P12_BASE64",
+        )
+
+    # ------------------------------------------------------------------ profile
+
+    def test_an_expired_profile_fails(self):
+        yesterday = self.now.replace(tzinfo=None) - timedelta(days=1)
+
+        self.assert_one_error(self.check(PROFILE_BASE64=self.profile(ExpirationDate=yesterday)), f"expired on {yesterday:%Y-%m-%d}")
+
+    def test_an_expired_profile_only_warns_when_nothing_uploads_the_build(self):
+        expired = {"ExpirationDate": self.now.replace(tzinfo=None) - timedelta(days=1), "ProvisionedDevices": ["device"]}
+
+        for platform, channel, warnings in (("iOS", "Dev", 1), ("tvOS", "Dev", 1), ("tvOS", "Prod", 2)):
+            with self.subTest(platform=platform, channel=channel):
+                report = self.check(platform, channel, PROFILE_BASE64=self.profile(Platform=[platform], **expired))
+                self.assertEqual((report.errors, len(report.warnings)), ([], warnings))
+
+    def test_a_build_that_picks_the_profile_itself_skips_an_expired_one(self):
+        expired = self.profile(ExpirationDate=self.now.replace(tzinfo=None) - timedelta(days=1), ProvisionedDevices=["device"])
+
+        for name in ("Automatic", "Automatic:AdHoc"):
+            with self.subTest(name=name):
+                self.assert_one_error(self.check(channel="Dev", PROFILE_BASE64=expired, PROFILE_NAME=name), "expired on")
+
+    def test_a_profile_about_to_expire_only_warns(self):
+        soon = self.now.replace(tzinfo=None) + timedelta(days=10)
+
+        report = self.check(PROFILE_BASE64=self.profile(ExpirationDate=soon))
+
+        self.assertEqual((report.errors, len(report.warnings)), ([], 1))
+        self.assertIn(f"{soon:%Y-%m-%d}", report.warnings[0])
+
+    def test_a_profile_without_the_certificate_fails(self):
+        self.assert_one_error(self.check(PROFILE_BASE64=self.profile(DeveloperCertificates=[b"another"])), "doesn't contain the certificate")
+
+    def test_a_profile_for_another_bundle_id_fails(self):
+        for allowed in ("dev.example.other", f"{APP}.dev", "dev.example.app.*"):
+            with self.subTest(allowed=allowed):
+                profile = self.profile(Entitlements={"application-identifier": f"{TEAM}.{allowed}"})
+                self.assert_one_error(self.check(PROFILE_BASE64=profile), f"isn't for {APP}")
+
+    def test_a_wildcard_profile_covers_the_app(self):
+        for allowed in ("*", "dev.example.*"):
+            with self.subTest(allowed=allowed):
+                profile = self.profile(Entitlements={"application-identifier": f"{TEAM}.{allowed}"})
+                self.assertEqual(self.check(PROFILE_BASE64=profile).errors, [])
+
+    def test_a_release_needs_an_app_store_profile(self):
+        for kind in ({"ProvisionedDevices": ["device"]}, {"ProvisionsAllDevices": True}):
+            with self.subTest(kind=kind):
+                self.assert_one_error(self.check(PROFILE_BASE64=self.profile(**kind)), "isn't an App Store profile")
+
+    def test_a_tvos_release_with_an_ad_hoc_profile_only_warns(self):
+        report = self.check("tvOS", PROFILE_BASE64=self.profile(Platform=["tvOS"], ProvisionedDevices=["device"]))
+        self.assertEqual(report.errors, [])
+        self.assertEqual(len(report.warnings), 1)
+
+    def test_a_dev_build_with_an_app_store_profile_only_warns(self):
+        self.assertEqual(len(self.check(channel="Dev").warnings), 1)
+        self.assertEqual(self.check(channel="Dev").errors, [])
+        self.assertEqual(self.check(channel="Dev", PROFILE_BASE64=self.profile(ProvisionedDevices=["device"])).warnings, [])
+
+    def test_a_profile_for_another_platform_fails(self):
+        self.assert_one_error(self.check(platform="tvOS"), "isn't for tvOS", "APPLE_TVOS_PROVISIONING_PROFILE_BASE64")
+
+    def test_the_build_has_to_find_the_profile_by_its_name(self):
+        for name in ("Another", "Automatic Store"):
+            with self.subTest(name=name):
+                self.assert_one_error(self.check(PROFILE_NAME=name), "APPLE_PROVISIONING_PROFILE_NAME")
+        for name in ("Example Store", "11111111-2222-3333-4444-555555555555", "Automatic:AppStore"):
+            with self.subTest(name=name):
+                self.assertEqual(self.check(PROFILE_NAME=name).errors, [])
+
+    def test_the_build_also_finds_the_profile_by_the_file_it_was_saved_as(self):
+        tvos = self.profile(Platform=["tvOS"])
+
+        self.assertEqual(self.check(PROFILE_NAME="build").errors, [])
+        self.assertEqual(self.check("tvOS", PROFILE_BASE64=tvos, PROFILE_NAME="build-tvos").errors, [])
+        self.assert_one_error(self.check("tvOS", PROFILE_BASE64=tvos, PROFILE_NAME="build"), "APPLE_TVOS_PROVISIONING_PROFILE_NAME")
+
+    def test_something_else_than_a_profile_fails(self):
+        self.assert_one_error(self.check(PROFILE_BASE64="bm90IGEgcHJvZmlsZQ=="), "isn't a provisioning profile")
+
+    def test_messages_name_the_secret_the_channel_uses(self):
+        for platform, channel, secret in (
+            ("iOS", "Prod", "APPLE_PROVISIONING_PROFILE_BASE64"),
+            ("iOS", "Dev", "APPLE_ADHOC_PROVISIONING_PROFILE_BASE64"),
+            ("tvOS", "Dev", "APPLE_TVOS_ADHOC_PROVISIONING_PROFILE_BASE64"),
+            ("macOS", "Prod", "APPLE_MACOS_PROVISIONING_PROFILE_BASE64"),
+        ):
+            with self.subTest(platform=platform, channel=channel):
+                self.assert_one_error(self.check(platform, channel, PROFILE_BASE64="@profile"), f"{secret} ")
+
+    # ------------------------------------------------------------------ output
+
+    def run_main(self, **files: str) -> tuple[int, str]:
+        environment = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "PROFILE_BASE64": self.profile()} | files
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, environment), contextlib.redirect_stdout(output):
+            code = signing_check.main(["--platform", "iOS", "--channel", "Prod", "--bundle-id", APP])
+        return code, output.getvalue()
+
+    def test_only_an_error_fails_the_job(self):
+        far = signing_check.datetime.now(signing_check.timezone.utc).replace(tzinfo=None) + timedelta(days=300)
+
+        self.assertEqual(self.run_main(PROFILE_BASE64=self.profile(ExpirationDate=far))[0], 0)
+        self.assertEqual(self.run_main(PROFILE_BASE64=self.profile(ExpirationDate=far, ProvisionedDevices=["device"]))[0], 1)
+
+    def test_a_public_log_shows_nothing_from_the_files(self):
+        entitlements = {"application-identifier": f"{TEAM}.dev.example.private"}
+        profile = self.profile(Name="Private", Entitlements=entitlements, DeveloperCertificates=[], ProvisionedDevices=["device"])
+
+        code, output = self.run_main(PROFILE_BASE64=profile, PROFILE_NAME="Another", CODESIGN_KEY="Someone")
+
+        self.assertEqual(code, 1)
+        self.assertGreaterEqual(output.count("::error::"), 5)
+        for private in (TEAM, PERSON, "Private", "dev.example.private", "Another", "Someone", PASSWORD, "PRIVATE KEY", "11111111"):
+            self.assertNotIn(private, output)
+
+
+if __name__ == "__main__":
+    unittest.main()

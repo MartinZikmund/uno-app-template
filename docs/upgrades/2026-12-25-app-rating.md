@@ -51,7 +51,9 @@ after a patch, also delete the files listed in step 1 and undo the changes from 
      [`Fakes/`](https://github.com/MartinZikmund/uno-app-template/tree/main/tests/AppTemplate.Core.Tests/Fakes) if you
      don't have them. Leave out `WindowShellRatingTests.cs` if you pick your own moment in step 4. Without
      `Services/Logging` in the Core project, delete what's between `//#if (fileLogging)` and `//#endif` in
-     `SettingsViewModelRatingTests.cs`
+     `SettingsViewModelRatingTests.cs`. Also delete its line `NullLogger<SettingsViewModel>.Instance,`, unless you've done
+     [Handle a link in Settings that doesn't open](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-28-settings-links-that-fail.md)
+     already
 
    `TryPromptForRatingAsync()` keeps its name and namespace, so existing calls still compile. Take them off buttons.
 
