@@ -136,7 +136,7 @@ App Store Connect → the app → the version page, per language (the language p
 | Description | 4000 | Drop platform-specific sentences (Merry Countdown's Windows-only mini window). |
 | Keywords | 100 | Comma-separated, no spaces. Skip words already in the name and subtitle; Apple indexes those anyway. |
 | Support URL | required | A web page, not an email address. Set it per language. |
-| Privacy policy URL | required | App Privacy section, per language. |
+| Privacy policy URL | required | App Privacy section, per language. The app needs the [same link in Settings](./privacy-policy.md). |
 
 ### Screenshots
 
