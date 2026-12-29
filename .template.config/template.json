@@ -42,6 +42,22 @@
     "hasDesktop": { "type": "computed", "value": "(platforms == desktop)" },
     "hasWasm": { "type": "computed", "value": "(platforms == wasm)" },
 
+    "shell": {
+      "type": "parameter",
+      "datatype": "choice",
+      "enableQuotelessLiterals": true,
+      "displayName": "App shell",
+      "description": "How people move between the app's sections. Every shell has a bottom bar on phones.",
+      "defaultValue": "left",
+      "replaces": "__opt_shell__",
+      "choices": [
+        { "choice": "left", "displayName": "Left navigation", "description": "A pane with the sections on the left. Fits most apps." },
+        { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." }
+      ]
+    },
+    "leftShell": { "type": "computed", "value": "(shell == left)" },
+    "topShell": { "type": "computed", "value": "(shell == top)" },
+
     "title": {
       "type": "parameter",
       "datatype": "string",
@@ -436,6 +452,7 @@
         "docs/template-authoring.md",
         "docs/template-wizard.md",
         "docs/versioning-migration.md",
+        "src/AppTemplate/Shells/RepositoryShells.cs",
         "scripts/**",
         ".github/workflows/template-*.yml",
         ".github/FUNDING.yml",
@@ -489,6 +506,13 @@
           ]
         },
         {
+          "condition": "(!hasIos && !hasTvos && !useMacAppStore)",
+          "exclude": [
+            ".github/scripts/signing_check.py",
+            ".github/scripts/test_signing_check.py"
+          ]
+        },
+        {
           "condition": "(!hasTvos)",
           "exclude": [
             "src/AppTemplate/Platforms/tvOS/**",
@@ -500,6 +524,7 @@
           "condition": "(!hasIos && !hasTvos)",
           "exclude": [
             ".github/actions/select-xcode/**",
+            ".github/actions/start-in-simulator/**",
             "tests/AppTemplate.Core.Tests/Packaging/PrivacyManifestTests.cs"
           ]
         },
@@ -546,7 +571,20 @@
             ".github/actions/prepare-wasm-assets/**",
             "wrangler.jsonc",
             "docs/deployment.md",
+            "docs/web-first-load.md",
             "tests/AppTemplate.Core.Tests/Packaging/CloudflareWorkflowTests.cs"
+          ]
+        },
+        {
+          "condition": "(!leftShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/LeftShell.*"
+          ]
+        },
+        {
+          "condition": "(!topShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/TopShell.*"
           ]
         },
         {
@@ -663,6 +701,7 @@
           "exclude": [
             ".config/dotnet-tools.json",
             "Settings.XamlStyler",
+            "build/format-xaml.ps1",
             "docs/xaml-styler.md"
           ]
         },
@@ -707,6 +746,7 @@
             ".github/scripts/**",
             ".github/actions/publish-once/**",
             ".github/actions/prepare-wasm-assets/**",
+            ".github/actions/start-in-simulator/**",
             "wrangler.jsonc",
             "src/AppTemplate/Platforms/WebAssembly/wwwroot/_headers",
             "docs/app-store-publishing.md",

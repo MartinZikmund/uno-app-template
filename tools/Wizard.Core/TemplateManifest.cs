@@ -27,28 +27,23 @@ public sealed record TemplateManifest(
         var symbols = template.RootElement.GetProperty("symbols");
         var cliNames = cliHost.RootElement.GetProperty("symbolInfo");
 
-        List<ManifestChoice> platforms = [];
-        foreach (var choice in symbols.GetProperty("platforms").GetProperty("choices").EnumerateArray())
-        {
-            platforms.Add(new ManifestChoice(
-                choice.GetProperty("choice").GetString()!,
-                choice.GetProperty("displayName").GetString()!,
-                choice.GetProperty("description").GetString()!));
-        }
+        var platforms = Choices(symbols.GetProperty("platforms"));
 
         List<ManifestParameter> parameters = [];
         foreach (var symbol in symbols.EnumerateObject())
         {
             if (symbol.Value.GetProperty("type").GetString() == "parameter"
                 && symbol.Value.TryGetProperty("datatype", out var datatype)
-                && datatype.GetString() == "string")
+                && symbol.Name != "platforms"
+                && datatype.GetString() is "string" or "choice")
             {
                 parameters.Add(new ManifestParameter(
                     symbol.Name,
                     CliName(cliNames, symbol.Name),
                     symbol.Value.GetProperty("displayName").GetString()!,
                     symbol.Value.GetProperty("description").GetString()!,
-                    symbol.Value.GetProperty("defaultValue").GetString()!));
+                    symbol.Value.GetProperty("defaultValue").GetString()!,
+                    datatype.GetString() == "choice" ? Choices(symbol.Value) : null));
             }
         }
 
@@ -100,13 +95,20 @@ public sealed record TemplateManifest(
         return new TemplateManifest(template.RootElement.GetProperty("shortName").GetString()!, platforms, parameters, groups, requires);
     }
 
+    private static List<ManifestChoice> Choices(JsonElement symbol) =>
+        [.. symbol.GetProperty("choices").EnumerateArray().Select(choice => new ManifestChoice(
+            choice.GetProperty("choice").GetString()!,
+            choice.GetProperty("displayName").GetString()!,
+            choice.GetProperty("description").GetString()!))];
+
     private static string CliName(JsonElement cliNames, string symbol) =>
         cliNames.TryGetProperty(symbol, out var info) ? info.GetProperty("longName").GetString()! : symbol;
 }
 
 public sealed record ManifestChoice(string Id, string DisplayName, string Description);
 
-public sealed record ManifestParameter(string Id, string CliName, string DisplayName, string Description, string DefaultValue);
+/// <param name="Choices">What to pick from, starting with the default, or <see langword="null"/> for free text.</param>
+public sealed record ManifestParameter(string Id, string CliName, string DisplayName, string Description, string DefaultValue, IReadOnlyList<ManifestChoice>? Choices = null);
 
 public sealed record ManifestFeature(string Id, string CliName, string DisplayName, string Description, bool DefaultEnabled);
 

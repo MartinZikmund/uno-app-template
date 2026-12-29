@@ -162,6 +162,15 @@ public sealed partial class WizardSelection
             problems.Add("The GitHub repository must look like owner/repo.");
         }
 
+        foreach (var parameter in _manifest.Parameters)
+        {
+            var value = GetParameter(parameter.Id);
+            if (value.Length > 0 && parameter.Choices is { } choices && choices.All(choice => choice.Id != value))
+            {
+                problems.Add($"The {parameter.DisplayName.ToLowerInvariant()} must be one of: {string.Join(", ", choices.Select(choice => choice.Id))}.");
+            }
+        }
+
         return problems;
     }
 

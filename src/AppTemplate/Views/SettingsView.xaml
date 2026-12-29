@@ -45,6 +45,10 @@
                     </ComboBox>
                 </toolkit:SettingsCard>
 
+                <!--  #if (false)  -->
+                <shells:RepositoryShellCard xmlns:shells="using:AppTemplate.Shells" />
+                <!--  #endif  -->
+
                 <!--  About section  -->
                 <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{markup:Localize Key=About}" />
 
@@ -106,7 +110,7 @@
                     <toolkit:SettingsCard
                         x:Name="ReportProblemCard"
                         AutomationProperties.AutomationId="ReportProblemLink"
-                        Click="OnReportProblemClick"
+                        Command="{x:Bind ViewModel.ReportProblemCommand}"
                         Description="{markup:Localize Key=ReportProblemDescription}"
                         Header="{markup:Localize Key=ReportProblem}"
                         IsClickEnabled="True">
@@ -118,7 +122,7 @@
                     <toolkit:SettingsCard
                         x:Name="SourceCodeCard"
                         AutomationProperties.AutomationId="SourceCodeLink"
-                        Click="OnSourceCodeClick"
+                        Command="{x:Bind ViewModel.OpenSourceCodeCommand}"
                         Description="{markup:Localize Key=SourceCodeDescription}"
                         Header="{markup:Localize Key=SourceCode}"
                         IsClickEnabled="True">

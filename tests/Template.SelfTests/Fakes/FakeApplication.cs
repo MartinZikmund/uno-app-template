@@ -22,6 +22,8 @@ internal sealed class FakeApplication : IApplication
 
     public string? WorktreeName { get; set; }
 
+    public Task<bool> OpenLinkAsync(Uri link) => Task.FromResult(true);
+
     public bool ExitCalled { get; private set; }
 
     public void Exit() => ExitCalled = true;

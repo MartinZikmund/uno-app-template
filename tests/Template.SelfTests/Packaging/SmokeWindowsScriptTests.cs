@@ -34,7 +34,13 @@ public class SmokeWindowsScriptTests
                 'ui invoke SettingsItem *' {
                     if ($global:scenario -eq 'CrashInSettings') { Stop-Process -InputObject $global:process -Force }
                 }
+                # The real one finds no app window this way, only a left NavigationView's pane, which calls itself a window.
+                'ui wait-for --type Window *' { $global:LASTEXITCODE = 1 }
                 'ui inspect *' {
+                    if ($global:scenario -eq 'CrashAtStart') {
+                        Stop-Process -InputObject $global:process -Force
+                        return '{ "windows": [] }'
+                    }
                     # A crashed app has no window, but stays around while Windows writes the crash report.
                     if ($global:scenario -like '*CrashInSettings' -and (Select-String 'ui invoke SettingsItem' $global:calls -Quiet)) {
                         if ($global:scenario -like 'Slow*') {
@@ -98,6 +104,7 @@ public class SmokeWindowsScriptTests
     }
 
     [TestMethod]
+    [DataRow("CrashAtStart", "Start the app: the app exited with code 0x")]
     [DataRow("CrashInSettings", "Open Settings: the app exited with code 0x")]
     [DataRow("SlowCrashInSettings", "Open Settings: the app exited with code 0x")]
     [DataRow("NoChoices", "Change the theme: 'ThemeComboBox' opened, but its choices can't be found")]

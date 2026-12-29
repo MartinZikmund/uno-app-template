@@ -9,6 +9,7 @@ One page per topic. Keep it that way.
 <!--#if (devAssets)-->
 - [dev-assets.md](./dev-assets.md) — the Dev-channel icon and splash, badged at build time from your prod artwork.
 <!--#endif-->
+- [local-check.md](./local-check.md) — one command that checks formatting, tests and builds before a merge.
 <!--#if (specKit)-->
 - [spec-kit.md](./spec-kit.md) — the Spec Kit spec-driven development workflow (`/speckit-*` commands and the project constitution).
 <!--#endif-->
@@ -41,10 +42,14 @@ One page per topic. Keep it that way.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->
+- [shells.md](./shells.md) — the navigation around the pages: adding a section, the window widths, and switching to another shell or writing one.
 <!--#if (sqlite)-->
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
+<!--#if (hasWasm)-->
+- [web-first-load.md](./web-first-load.md) — keeping the first download of the web app small: which fonts it waits for, and compressed culture data.
+<!--#endif-->
 <!--#if (hasWindows || hasDesktop)-->
 - [window.md](./window.md) — the desktop window: default and minimum size, Mica, the title bar, and what happens when it closes.
 <!--#endif-->

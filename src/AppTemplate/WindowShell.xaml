@@ -18,12 +18,9 @@
             x:Name="AppTitleBar"
             Title="{markup:Localize Key=ApplicationName}"
             BackRequested="AppTitleBar_BackRequested"
-            IsBackButtonVisible="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
-            IsPaneToggleButtonVisible="True"
-            PaneToggleRequested="AppTitleBar_PaneToggleRequested"
-            Subtitle="{x:Bind ViewModel.Title, Mode=OneWay}">
+            IsBackButtonVisible="{x:Bind ViewModel.CanGoBack, Mode=OneWay}">
             <TitleBar.Resources>
-                <!--  Content defaults to Center; Stretch lets the search box fill to MaxWidth.  -->
+                <!--  Content defaults to Center; Stretch lets a search box fill the space up to its MaxWidth.  -->
                 <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>
             </TitleBar.Resources>
             <TitleBar.IconSource>
@@ -37,56 +34,12 @@
             <TitleBar.RightHeader>
                 <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
             </TitleBar.RightHeader>
-            <TitleBar.Content>
-                <!--  Plain, non-interactive placeholder. Apps wire up search here.  -->
-                <AutoSuggestBox
-                    MaxWidth="580"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Center"
-                    IsEnabled="False"
-                    QueryIcon="Find" />
-            </TitleBar.Content>
         </TitleBar>
 
-        <!--  NavigationView  -->
-        <NavigationView
-            x:Name="NavView"
-            Grid.Row="1"
-            BackRequested="NavView_BackRequested"
-            CompactModeThresholdWidth="640"
-            CompactPaneLength="48"
-            ExpandedModeThresholdWidth="1008"
-            IsBackButtonVisible="Collapsed"
-            IsBackEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
-            IsPaneToggleButtonVisible="False"
-            Loaded="NavView_Loaded"
-            OpenPaneLength="280"
-            PaneDisplayMode="Auto"
-            SelectionChanged="NavView_SelectionChanged">
+        <!--  What the shell puts in the title bar, on heads without one.  -->
+        <Border x:Name="TitleBarContentRow" />
 
-            <NavigationView.MenuItems>
-                <NavigationViewItem
-                    x:Name="MainNavItem"
-                    Content="{markup:Localize Key=Home}"
-                    Tag="Main">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE80F;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
-
-            <Frame x:Name="InnerFrame" />
-        </NavigationView>
-
-        <!--  Dev badge for heads without the title bar, in the row of the back and menu buttons.  -->
-        <Border
-            x:Name="PageRowBadge"
-            Grid.RowSpan="2"
-            Height="48"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Top"
-            Visibility="Collapsed">
-            <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
-        </Border>
+        <!--  The navigation and the pages  -->
+        <Border x:Name="ShellHost" Grid.Row="1" />
     </Grid>
 </Page>

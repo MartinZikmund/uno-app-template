@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using AppTemplate.Core.Infrastructure;
 using AwesomeAssertions;
 using Template.SelfTests.Wizard;
 
@@ -28,17 +29,63 @@ public class ShellLayoutTests
     }
 
     [TestMethod]
-    public void DevBadge_WithoutTitleBar_SharesTheRowOfTheBackAndMenuButtons()
+    public void PageHost_WithoutTitleBar_HasARowForBackAndTheDevBadge()
     {
-        var badge = XDocument.Parse(_xaml).Descendants().Single(e => (string?)e.Attribute(_x + "Name") == "PageRowBadge");
+        var row = Parse("Shells/PageHost.xaml").Descendants().Single(e => e.Name.LocalName == "Grid" && e.Attribute("Visibility") != null);
 
-        // The badge is centered in a row as high as the space the page leaves free for the buttons.
-        badge.Attribute("Grid.RowSpan").Should().NotBeNull("the title bar's row is empty on these heads");
-        _code.Should().Contain($"ButtonsRowHeight = {(string?)badge.Attribute("Height")};");
-        _code.Should().Contain("AppEnvironment.IsDevChannel", "the page must also leave that row free when only the badge is in it");
+        row.Elements().Select(e => e.Name.LocalName).Should().Equal("Button", "DevChannelBadge");
+        File.ReadAllText(Path.Combine(_folder, "Shells", "PageHost.xaml.cs"))
+            .Should().Contain("!WindowShell.HasTitleBar && (canGoBack || AppEnvironment.IsDevChannel)");
     }
 
     [TestMethod]
-    public void NavView_WithoutTitleBar_MakesRoomForItsButtons() =>
-        _code.Should().Contain("NavView.DisplayModeChanged +=", "in minimal mode the back and menu buttons sit on top of the page");
+    [DynamicData(nameof(Shells))]
+    public void Shell_KeepsItsPagesInOnePageHost(string shell) =>
+        Parse($"Shells/{shell}.xaml").Descendants().Where(e => e.Name.LocalName is "PageHost" or "Frame")
+            .Should().ContainSingle("a second frame would lose the page and the way back when the window is resized");
+
+    [TestMethod]
+    [DynamicData(nameof(Shells))]
+    public void Shell_UsesTheSharedWindowWidths(string shell) =>
+        Parse($"Shells/{shell}.xaml").Descendants().Where(e => e.Name.LocalName == "AdaptiveTrigger")
+            .Select(e => (string)e.Attribute("MinWindowWidth")!)
+            .Should().NotBeEmpty().And.OnlyContain(width => width == "0" || width.EndsWith("WindowWidth}"));
+
+    [TestMethod]
+    [DynamicData(nameof(Shells))]
+    public void Shell_NamesItsSectionsForUiTests(string shell)
+    {
+        // The Windows smoke test invokes "SettingsItem", at whatever width the runner's screen allows. The bottom bar has
+        // one too, but only in narrow windows.
+        var files = File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml"))
+            + File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml.cs"));
+
+        files.Should().MatchRegex(@"\.ShowSections\(|""SettingsItem""|\{x:Bind AutomationId\}|section\.AutomationId");
+    }
+
+    // Apps may choose other sizes, so this isn't in their tests.
+    [TestMethod]
+    public void Window_CanShowThePhoneLayoutAndStartsWithTheWideOne()
+    {
+        ((double)WindowSizing.MinimumWidth).Should().BeLessThan(GetWindowWidth("MediumWindowWidth"));
+        ((double)WindowSizing.DefaultWidth).Should().BeGreaterThanOrEqualTo(GetWindowWidth("WideWindowWidth"));
+    }
+
+    [TestMethod]
+    public void DevBadge_InANarrowWindow_LeavesOutTheWorktree()
+    {
+        // The title bar doesn't shorten its texts, so the badge ended up over the window's minimize button.
+        var narrow = Parse("Controls/DevChannelBadge.xaml").Descendants().Single(e => (string?)e.Attribute(_x + "Name") == "Narrow");
+
+        narrow.Descendants().Attributes("Target").Select(target => target.Value)
+            .Should().BeEquivalentTo("FullLabel.Visibility", "ShortLabel.Visibility");
+    }
+
+    public static IEnumerable<object[]> Shells =>
+        Directory.EnumerateFiles(Path.Combine(_folder, "Shells"), "*Shell.xaml").Select(file => new object[] { Path.GetFileNameWithoutExtension(file) });
+
+    private static double GetWindowWidth(string key) =>
+        (double)Parse("Resources/Styles.xaml").Descendants().Single(e => (string?)e.Attribute(_x + "Key") == key);
+
+    private static XDocument Parse(string file) => XDocument.Load(Path.Combine(_folder, file));
 }

@@ -6,6 +6,7 @@
     "appId": { "longName": "app-id", "shortName": "" },
     "publisher": { "longName": "publisher", "shortName": "" },
     "githubRepo": { "longName": "github-repo", "shortName": "" },
+    "shell": { "longName": "shell", "shortName": "" },
     "http": { "longName": "http", "shortName": "" },
     "sqlite": { "longName": "sqlite", "shortName": "" },
     "dialogs": { "longName": "dialogs", "shortName": "" },

@@ -34,9 +34,12 @@ mzuno-app upgrade --patch
 ```
 
 Do this on a clean branch and review the result like any other change. Files merge one at a time, so
-if your app has deleted or replaced something the template changed, that file is listed as skipped and the rest
-still arrive. It updates the template version in `.template-state.json` but doesn't mark notes as applied, because
-notes can carry steps a merge can't do.
+if your app has deleted, moved or replaced something the template changed or removed, that file is listed as skipped
+and the rest still arrive. If you only moved it, make the change there yourself, and check that the template didn't add
+the file a second time in another folder.
+
+The patch updates the template version in `.template-state.json` but doesn't mark notes as applied, because notes can
+carry steps a merge can't do.
 
 <!--#if (useAgents)-->
 ## Using a coding agent

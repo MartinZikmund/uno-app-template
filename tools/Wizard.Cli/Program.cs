@@ -36,13 +36,14 @@ static Command BuildNew()
     Option<string?> appId = new("--app-id") { Description = "Reverse-DNS application id." };
     Option<string?> publisher = new("--publisher") { Description = "Your name or company." };
     Option<string?> githubRepo = new("--github-repo") { Description = "owner/repo." };
+    Option<string?> shell = new("--shell") { Description = "How people move between the app's sections. 'mzuno-app features' lists the choices." };
     Option<bool> noGit = new("--no-git") { Description = "Don't create a git repository." };
     Option<bool> dryRun = new("--dry-run") { Description = "Print the dotnet new command instead of running it." };
     Option<string?> source = new("--template-source") { Description = "Template package to use instead of the bundled one." };
 
     Command command = new("new", "Create an app, asking for anything you didn't pass.")
     {
-        name, output, yes, platforms, with, without, title, appId, publisher, githubRepo, noGit, dryRun, source,
+        name, output, yes, platforms, with, without, title, appId, publisher, githubRepo, shell, noGit, dryRun, source,
     };
     command.SetAction(async parse =>
     {
@@ -53,6 +54,7 @@ static Command BuildNew()
         SetIfPresent(selection, "appId", parse.GetValue(appId));
         SetIfPresent(selection, "publisher", parse.GetValue(publisher));
         SetIfPresent(selection, "githubRepo", parse.GetValue(githubRepo));
+        SetIfPresent(selection, "shell", parse.GetValue(shell));
 
         var chosenPlatforms = Split(parse.GetValue(platforms));
         ApplyPlatforms(manifest, selection, chosenPlatforms);
@@ -141,6 +143,18 @@ static Command BuildFeatures()
             table.AddRow(new Text(platform.Id), new Text(platform.Description));
         }
 
+        foreach (var parameter in manifest.Parameters)
+        {
+            if (parameter.Choices is { } choices)
+            {
+                table.AddRow(new Markup($"[bold]{Markup.Escape(parameter.DisplayName)}[/] (--{parameter.CliName})"), new Text(""));
+                foreach (var choice in choices)
+                {
+                    table.AddRow(new Text(choice.Id), new Text(choice.Description));
+                }
+            }
+        }
+
         foreach (var group in manifest.Groups)
         {
             table.AddRow(new Markup($"[bold]{Markup.Escape(group.Title)}[/]"), new Text(""));
@@ -215,7 +229,7 @@ static Command BuildUpgrade()
         if (parse.GetValue(patch))
         {
             var fromSource = parse.GetValue(from) ?? $"{TemplateState.TemplatePackageId}::{state.TemplateVersion}";
-            var result = await TemplatePatcher.ApplyAsync(root, state, Bundled.Manifest(), new TemplateRunner(fromSource), TemplateRunner.ForCurrentVersion(parse.GetValue(to)));
+            var result = await TemplatePatcher.ApplyAsync(root, state, new TemplateRunner(fromSource), TemplateRunner.ForCurrentVersion(parse.GetValue(to)));
             if (!result.Changed)
             {
                 Console.WriteLine("The template's output hasn't changed for this app's options.");
@@ -308,6 +322,11 @@ static Command BuildAdopt()
             var full = Path.Combine(root, relative);
             return File.Exists(full) ? File.ReadAllText(full) : null;
         });
+        if (FeatureDetector.DetectShell(files, Bundled.Manifest()) is { } shell)
+        {
+            options["shell"] = shell;
+        }
+
         foreach (var (key, option) in new[] { ("title", title), ("appId", appId), ("publisher", publisher) })
         {
             if (parse.GetValue(option) is { Length: > 0 } value)

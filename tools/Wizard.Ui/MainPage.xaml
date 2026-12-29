@@ -151,17 +151,31 @@
                                                 <StackPanel>
                                                     <TextBlock Text="{x:Bind Description}" TextWrapping="Wrap" />
                                                     <TextBlock
+                                                        Text="{x:Bind ChoiceDescription, Mode=OneWay}"
+                                                        TextWrapping="Wrap"
+                                                        Visibility="{x:Bind local:MainPage.Show(HasChoices)}" />
+                                                    <TextBlock
                                                         Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                                         Text="{x:Bind Problem, Mode=OneWay}"
                                                         TextWrapping="Wrap"
                                                         Visibility="{x:Bind local:MainPage.Show(HasProblem), Mode=OneWay}" />
                                                 </StackPanel>
                                             </local:SettingsRow.Description>
-                                            <TextBox
-                                                Width="280"
-                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                                PlaceholderText="{x:Bind Placeholder}"
-                                                Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <Grid Width="280">
+                                                <TextBox
+                                                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                    PlaceholderText="{x:Bind Placeholder}"
+                                                    Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    Visibility="{x:Bind local:MainPage.Hide(HasChoices)}" />
+                                                <ComboBox
+                                                    HorizontalAlignment="Stretch"
+                                                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                    AutomationProperties.Name="{x:Bind DisplayName}"
+                                                    DisplayMemberPath="DisplayName"
+                                                    ItemsSource="{x:Bind Choices}"
+                                                    SelectedItem="{x:Bind SelectedChoice, Mode=TwoWay}"
+                                                    Visibility="{x:Bind local:MainPage.Show(HasChoices)}" />
+                                            </Grid>
                                         </local:SettingsRow>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

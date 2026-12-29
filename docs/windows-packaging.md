@@ -105,11 +105,11 @@ The test finds things by `AutomationId`, never by their text. **When your app's 
 
 | Parameter | Default | Use it when |
 |---|---|---|
-| `-Open 'ItemsNavItem', 'HistoryNavItem'` | nothing | your app has pages with lists. They are opened before Settings, in this order. The names here are examples |
+| `-Open 'ItemsItem', 'HistoryItem'` | nothing | your app has pages with lists. They are opened before Settings, in this order. The names here are examples |
 | `-ThemeBox` | `ThemeComboBox` | the theme setting has another id. `''` skips the theme and the restart |
 | `-SettingsItem` | `SettingsItem` | the app opens Settings another way. `''` skips Settings and the theme |
 
-`SettingsItem` is the id `NavigationView` gives its own Settings item.
+Every section in the navigation has an id like that: its name in `NavigationSection`, followed by `Item`.
 
 Release builds (`release/v*`) don't run the smoke test: `release.yml` passes `smoke_launch: false`, so that a UI test can't
 hold up a release. Most of that code was tested on `main`, but a hotfix made on the release branch was not. Set it to

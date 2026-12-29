@@ -13,7 +13,7 @@ public sealed partial class DevChannelBadge : UserControl
         if (AppEnvironment.IsCiBuild)
         {
             BadgeBorder.Background = (Brush)Resources["CiBadgeBackgroundBrush"];
-            BadgeText.Foreground = (Brush)Resources["CiBadgeForegroundBrush"];
+            Foreground = (Brush)Resources["CiBadgeForegroundBrush"];
         }
     }
 }
