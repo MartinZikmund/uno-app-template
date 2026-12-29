@@ -33,19 +33,36 @@ Only apps that want this shell. Skip this if yours has another one and should ke
 
 2. Copy these into your app:
 
-   - `src/AppTemplate/Shells/CanvasShell.xaml`, `CanvasShell.xaml.cs`, `CanvasShellOverlay.cs` and `IShell.cs`
+   - `src/AppTemplate/Shells/CanvasShell.xaml`, `CanvasShell.xaml.cs` and `CanvasShellOverlay.cs`
    - `src/AppTemplate/Shells/SectionButton.xaml` and `SectionButton.xaml.cs`
    - `docs/canvas-shell.md` and `docs/shells.md`
 
 3. Delete the shell you have, such as `LeftShell.xaml` and `LeftShell.xaml.cs`, and what only the other shells use:
    `NavigationViewSections.cs`, `BottomBar.xaml`, `BottomBar.xaml.cs`, `PageHost.xaml` and `PageHost.xaml.cs`.
-4. In `src/AppTemplate/WindowShell.xaml`, give the outer grid a name:
+4. In `src/AppTemplate/Shells/IShell.cs`, add:
+
+   ```csharp
+   /// <summary>
+   /// Whether the shell reaches every edge of the window, also behind the title bar and a phone's notch. It then keeps
+   /// its own parts clear of them.
+   /// </summary>
+   bool FillsWindow => false;
+
+   /// <summary>
+   /// Tells a shell that <see cref="FillsWindow"/> how much the title bar covers. Zero in full screen, and without one.
+   /// </summary>
+   void OnTitleBarHeightChanged(double height)
+   {
+   }
+   ```
+
+5. In `src/AppTemplate/WindowShell.xaml`, give the outer grid a name:
 
    ```xml
    <Grid x:Name="Root" toolkit:VisibleBoundsPadding.PaddingMask="All">
    ```
 
-5. In `src/AppTemplate/WindowShell.xaml.cs`, with `using Microsoft.UI.Input;` and
+6. In `src/AppTemplate/WindowShell.xaml.cs`, with `using Microsoft.UI.Input;` and
    `using Uno.UI.Behaviors;`, add the fields and the two methods:
 
    ```csharp
@@ -103,13 +120,13 @@ Only apps that want this shell. Skip this if yours has another one and should ke
    }
    ```
 
-6. In `RegisterServices` in `src/AppTemplate/App.xaml.cs`, register the shell instead of the old one:
+7. In `RegisterServices` in `src/AppTemplate/App.xaml.cs`, register the shell instead of the old one:
 
    ```csharp
    services.AddScoped<IShell, CanvasShell>();
    ```
 
-7. Add the texts to `src/AppTemplate/Strings/en/Resources.resw`, and translated to your other languages:
+8. Add the texts to `src/AppTemplate/Strings/en/Resources.resw`, and translated to your other languages:
 
    ```xml
    <data name="FullScreen" xml:space="preserve">
@@ -123,7 +140,7 @@ Only apps that want this shell. Skip this if yours has another one and should ke
    </data>
    ```
 
-8. Say which pages fill the window, for example in the constructor of `src/AppTemplate/Views/MainView.xaml.cs`, after
+9. Say which pages fill the window, for example in the constructor of `src/AppTemplate/Views/MainView.xaml.cs`, after
    `InitializeComponent()`. [canvas-shell.md](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/canvas-shell.md)
    has the rest, such as tools and details:
 
@@ -131,8 +148,8 @@ Only apps that want this shell. Skip this if yours has another one and should ke
    Shells.CanvasShell.SetOverlay(this, new());
    ```
 
-9. In `.template-state.json`, set `"shell": "canvas"`, so that upgrades change the right one.
-10. Delete the new app.
+10. In `.template-state.json`, set `"shell": "canvas"`, so that upgrades change the right one.
+11. Delete the new app.
 
 ## Verify
 
