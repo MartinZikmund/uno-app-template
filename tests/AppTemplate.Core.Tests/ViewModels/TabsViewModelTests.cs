@@ -20,10 +20,10 @@ public class TabsViewModelTests
     private readonly FakeAppRatingService _rating = new();
     //#endif
     private readonly FakeTabsView _view = new();
-    private readonly Dictionary<DocumentTab, NavigationSection> _openSections = [];
+    private readonly Dictionary<DocumentTab, List<object>> _pages = [];
     private readonly SectionsViewModel _sections;
     private readonly WindowShellViewModel _window;
-    private readonly TabsViewModel _tabs;
+    private TabsViewModel _tabs;
 
     public TabsViewModelTests()
     {
@@ -73,17 +73,16 @@ public class TabsViewModelTests
     [TestMethod]
     public void Open_SameKeyTwice_GoesBackToTheFirstTab()
     {
-        var opened = 0;
-        _tabs.Open(_ => opened++, key: "a.txt");
+        OpenDocument("a.txt");
         var tab = _tabs.Active;
         _tabs.NewTab();
 
         // Equal, but not the same object
-        _tabs.Open(_ => opened++, key: string.Concat("a", ".txt"));
+        OpenDocument(string.Concat("a", ".txt"));
 
         _tabs.Active.Should().Be(tab);
         _tabs.Tabs.Should().HaveCount(3);
-        opened.Should().Be(1);
+        OpenPages.Should().Equal("a.txt");
     }
 
     [TestMethod]
@@ -97,28 +96,21 @@ public class TabsViewModelTests
         OpenDocument("a.txt");
 
         _tabs.Active.Should().Be(tab);
-        tab.Location.Should().Be("a.txt");
+        OpenPages.Should().Equal("a.txt", "b.txt", "a.txt");
         _tabs.Tabs.Should().HaveCount(3);
     }
 
     [TestMethod]
     public void Open_ItsTabWentBackToIt_OnlySwitchesThere()
     {
-        var opened = 0;
-        _tabs.Open(_ => Open(), key: "a.txt");
+        OpenDocument("a.txt");
         Show("b.txt");
-        Show("a.txt");
+        GoBack();
         _tabs.NewTab();
 
-        _tabs.Open(_ => Open(), key: "a.txt");
+        OpenDocument("a.txt");
 
-        opened.Should().Be(1);
-
-        void Open()
-        {
-            opened++;
-            Show("a.txt");
-        }
+        OpenPages.Should().Equal("a.txt");
     }
 
     [TestMethod]
@@ -142,7 +134,7 @@ public class TabsViewModelTests
         OpenDocument("a.txt");
 
         _tabs.Tabs.Should().HaveCount(2);
-        _tabs.Active.Location.Should().Be("a.txt");
+        OpenPages.Should().Equal("a.txt");
     }
 
     [TestMethod]
@@ -159,9 +151,8 @@ public class TabsViewModelTests
         _tabs.Active.Should().Be(first);
         _tabs.Tabs.Should().Equal(first, tab);
 
-        var opened = 0;
-        _tabs.Open(_ => opened++, key: "a.txt");
-        opened.Should().Be(1);
+        OpenDocument("a.txt");
+        OpenPages.Should().Equal("a.txt", "b.txt", "a.txt", "a.txt");
 
         void FailAfterNavigating()
         {
@@ -173,8 +164,8 @@ public class TabsViewModelTests
     [TestMethod]
     public void Open_WithoutKey_AlwaysOpensATab()
     {
-        _tabs.Open(_ => { });
-        _tabs.Open(_ => { });
+        _tabs.Open(_ => Show("a.txt"));
+        _tabs.Open(_ => Show("a.txt"));
 
         _tabs.Tabs.Should().HaveCount(3);
     }
@@ -219,12 +210,12 @@ public class TabsViewModelTests
     public void NewTab_OnlyFooterSections_OpensTheFirstOne()
     {
         SectionsViewModel sections = new([new(Other, "Other", "other", _ => Show(Other), IsFooter: true)], _navigation, _localizer);
-        TabsViewModel tabs = new(sections, _navigation, _window);
+        _tabs = new(sections, _navigation, _window);
 
-        tabs.NewTab();
-        tabs.OpenSection(sections.FooterItems[0]);
+        _tabs.NewTab();
+        _tabs.OpenSection(sections.FooterItems[0]);
 
-        tabs.Tabs.Should().HaveCount(3);
+        _tabs.Tabs.Should().HaveCount(3);
         _navigation.CurrentSection.Should().Be(Other);
     }
 
@@ -410,14 +401,14 @@ public class TabsViewModelTests
     public async Task Close_WhileTheRatingPromptWaits_DoesNotAskForARating()
     {
         WindowShellViewModel window = new(_navigation, _rating, _localizer) { PauseBeforeRating = TimeSpan.FromMilliseconds(50) };
-        TabsViewModel tabs = new(_sections, _navigation, window);
+        _tabs = new(_sections, _navigation, window);
         window.ShowPage(new MainViewModel(_localizer));
-        tabs.NewTab();
+        _tabs.NewTab();
         window.ShowPage(new PageViewModel());
 
-        tabs.ActivateAt(0);
-        tabs.ActivateAt(1);
-        tabs.Close(tabs.Active);
+        _tabs.ActivateAt(0);
+        _tabs.ActivateAt(1);
+        _tabs.Close(_tabs.Active);
         await Task.Delay(500);
 
         _rating.Prompts.Should().Be(0);
@@ -442,20 +433,39 @@ public class TabsViewModelTests
 
     private void OpenDocument(string name) => _tabs.Open(_ => Show(name), key: name);
 
-    // What the shell does after a navigation
-    private void Show(string document) => _tabs.Active.Location = document;
-
-    private void Show(NavigationSection section)
+    // The way back in the active tab, and the open page at its end
+    private List<object> OpenPages
     {
-        _tabs.Active.Location = section;
-        _openSections[_tabs.Active] = section;
+        get
+        {
+            if (!_pages.TryGetValue(_tabs.Active, out var pages))
+            {
+                _pages.Add(_tabs.Active, pages = []);
+            }
+
+            return pages;
+        }
+    }
+
+    // What a frame, the shell and the window do together when a page opens
+    private void Show(object page)
+    {
+        OpenPages.Add(page);
+        _tabs.Active.OnNavigated(OpenPages.Count - 1, isNew: true);
+        UpdateSection();
+    }
+
+    private void GoBack()
+    {
+        OpenPages.RemoveAt(OpenPages.Count - 1);
+        _tabs.Active.OnNavigated(OpenPages.Count - 1, isNew: false);
         UpdateSection();
     }
 
     // What the window does after a navigation and after another tab became active
     private void UpdateSection()
     {
-        _navigation.CurrentSection = _openSections.TryGetValue(_tabs.Active, out var section) ? section : null;
+        _navigation.CurrentSection = OpenPages.OfType<NavigationSection?>().LastOrDefault();
         _sections.UpdateSelection();
     }
 

@@ -56,7 +56,7 @@ public partial class TabsViewModel : ObservableObject
     /// <summary>
     /// Opens a page in a new tab. If that fails, the tab before it is open again, and the exception goes on to the caller.
     /// </summary>
-    /// <param name="open">Navigates to the page.</param>
+    /// <param name="open">Navigates to the page. If it doesn't, there's no new tab.</param>
     /// <param name="key">
     /// What the page shows, such as a file's path. If a tab with an equal key is open, it's used instead. When that one has
     /// moved on to another page, this one opens there again, with a way back.
@@ -64,7 +64,7 @@ public partial class TabsViewModel : ObservableObject
     public void Open(Action<INavigationService> open, object? key = null)
     {
         var existing = key is null ? null : Tabs.FirstOrDefault(tab => key.Equals(tab.Key));
-        if (existing is not null && Equals(existing.Location, existing.KeyLocation))
+        if (existing is { ShowsKeyPage: true })
         {
             Activate(existing);
             return;
@@ -75,17 +75,31 @@ public partial class TabsViewModel : ObservableObject
         //#endif
         var previous = Active;
         var tab = existing ?? Add(key);
+        var pagesBefore = tab.PagesOpened;
         Active = tab;
         try
         {
             open(_navigationService);
-            tab.KeyLocation = tab.Location;
         }
         catch
         {
-            // The page may be there, but broken. So don't just switch to it next time.
-            tab.KeyLocation = null;
+            GoBackToPrevious();
+            throw;
+        }
 
+        if (tab.PagesOpened > pagesBefore)
+        {
+            tab.AddKeyPage();
+        }
+        else if (existing is null)
+        {
+            GoBackToPrevious();
+        }
+
+        // If nothing opened in a tab that was there before, its page refused to be left. It may ask about unsaved changes, so
+        // people should see it.
+        void GoBackToPrevious()
+        {
             //#if (rating)
             _window.SkipNextRating = tab != previous;
             //#endif
@@ -94,8 +108,6 @@ public partial class TabsViewModel : ObservableObject
             {
                 Remove(tab);
             }
-
-            throw;
         }
     }
 
@@ -153,6 +165,11 @@ public partial class TabsViewModel : ObservableObject
             }
 
             NewTab();
+            if (Tabs.Count == 1)
+            {
+                // Nothing opened in it, so this one has to stay.
+                return;
+            }
         }
 
         if (tab == Active)

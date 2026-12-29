@@ -11,6 +11,10 @@ public sealed partial class DocumentTab : ObservableObject
 
     private readonly Action<DocumentTab> _close;
 
+    // How many pages are on the way back from each page that was opened for Key, and from the open one. -1 without a page.
+    private readonly HashSet<int> _keyDepths = [];
+    private int _depth = -1;
+
     internal DocumentTab(object? key, Action<DocumentTab> close)
     {
         Key = key;
@@ -22,14 +26,14 @@ public sealed partial class DocumentTab : ObservableObject
 
     public string Glyph => Section?.Glyph ?? DocumentGlyph;
 
-    /// <summary>Which page the tab shows: its type and its parameter. The shell sets it after each navigation.</summary>
-    public object? Location { get; set; }
-
     /// <summary>What the tab was opened for, if it should be opened only once.</summary>
     internal object? Key { get; }
 
-    /// <summary>The <see cref="Location"/> of the page that <see cref="Key"/> stands for.</summary>
-    internal object? KeyLocation { get; set; }
+    /// <summary>Whether the tab shows a page that was opened for <see cref="Key"/>, and hasn't moved on to another one.</summary>
+    internal bool ShowsKeyPage => _keyDepths.Contains(_depth);
+
+    /// <summary>How many times a new page opened in the tab.</summary>
+    internal int PagesOpened { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]
@@ -38,6 +42,29 @@ public sealed partial class DocumentTab : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(Glyph))]
     internal partial SectionItem? Section { get; set; }
+
+    /// <summary>The shell calls this after each navigation in the tab.</summary>
+    /// <param name="backStackDepth">How many pages are on the way back now.</param>
+    /// <param name="isNew">Whether it's a new page, and not one that people went back or forward to.</param>
+    public void OnNavigated(int backStackDepth, bool isNew)
+    {
+        if (Math.Abs(backStackDepth - _depth) != 1)
+        {
+            // The app changed the way back, so there's no telling where those pages are.
+            _keyDepths.Clear();
+        }
+        else if (isNew)
+        {
+            // It takes the place of the pages that people could go forward to.
+            _keyDepths.RemoveWhere(depth => depth >= backStackDepth);
+        }
+
+        _depth = backStackDepth;
+        PagesOpened += isNew ? 1 : 0;
+    }
+
+    /// <summary>The open page is the one for <see cref="Key"/>.</summary>
+    internal void AddKeyPage() => _keyDepths.Add(_depth);
 
     [RelayCommand]
     private void Close() => _close(this);
