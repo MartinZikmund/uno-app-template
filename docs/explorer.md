@@ -79,8 +79,14 @@ await explorer.ReloadAsync(folderId);
 ```
 
 `explorer` is the `ExplorerViewModel`, which a page's view model gets in its constructor. Without an id, it loads the open
-folder again. The open item, its page and the tree stay as they are. If the open folder itself is gone, the one it was in
-opens. Back leaves out the folders that are gone, and the pages that opened from them.
+folder again. The open item, its page and the tree stay as they are.
+
+If the open folder itself is gone, the one it was in opens. A page that doesn't let go, for example because of unsaved
+changes, is asked only once. It then stays open until somebody goes somewhere else. Back leaves out the folders that are
+gone, and the pages that opened from them.
+
+Call it as often as you like, for example for each note of an import. While a folder is loading, all further calls lead to
+one more load, half a second after the first one. The list shows each result.
 
 ## Back and up
 
@@ -104,6 +110,10 @@ If people look at one item after the other in the same folder, Back closes the o
 
 ## What it can't do
 
+- **Notice a change on its own.** It only looks at your data again after `ReloadAsync`, also for folders that are gone.
+- **Take a `ReloadAsync` from the source itself.** If `GetEntriesAsync` reports a change each time, the folder loads again and
+  again, with half a second in between.
+- **Stay scrolled down after `ReloadAsync` on Windows.** WinUI's list goes back to the top, or to the row that has focus.
 - **Select several items, drag them, or rename them in the list.** The list only opens things.
 - **Start in a folder**, such as from a link or a notification. It knows only the folders it has loaded, so it starts at the
   top.

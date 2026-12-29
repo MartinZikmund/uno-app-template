@@ -28,6 +28,9 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     private readonly List<OpenPage> _pages = [];
     private ExplorerPlace? _opening;
 
+    // Whether the open page was asked to leave because its folder is gone. If it stays, it isn't asked again.
+    private bool _isAskedToLeave;
+
     public ExplorerViewModel(
         IExplorerSource source,
         SectionsViewModel sections,
@@ -68,7 +71,12 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (entry is ExplorerItem item)
+        if (place.Folder.IsRemoved)
+        {
+            // Its entries are only still there because the page didn't leave. They are gone too.
+            Open(place.Folder);
+        }
+        else if (entry is ExplorerItem item)
         {
             Open(new(place.Folder, item, IsPageOpen: true), item.Open);
         }
@@ -104,19 +112,22 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         var folder = folderId is null ? Place?.Folder : Find(Root, folderId);
 
         // One that isn't loaded yet gets the change anyway when somebody opens it.
-        if (folder is not null and not { State: FolderState.NotLoaded })
+        if (folder is null or { State: FolderState.NotLoaded })
         {
-            await LoadAsync(folder, again: true);
+            return;
         }
-    }
 
-    /// <summary>Loads a folder that the shell needs, unless it's loaded already.</summary>
-    public async Task LoadAsync(FolderNode folder, bool again = false)
-    {
-        await folder.LoadAsync(again);
-        DropPagesOfGoneFolders();
-        if (Place is { Folder.IsRemoved: true } place)
+        await folder.LoadAsync(again: true);
+        if (!_navigationService.CanGoBack && _pages.Count > 1)
         {
+            // The app has cleared the way back.
+            _pages.RemoveRange(0, _pages.Count - 1);
+        }
+
+        DropPagesOfGoneFolders();
+        if (Place is { Folder.IsRemoved: true } place && !_isAskedToLeave)
+        {
+            _isAskedToLeave = true;
             Open(place.Folder);
         }
     }
@@ -145,6 +156,7 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         }
 
         _opening = null;
+        _isAskedToLeave = false;
         DropPagesOfGoneFolders();
         Place = _pages.LastOrDefault()?.Place;
         //#if (rating)
@@ -166,7 +178,7 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     {
         if (value is not null)
         {
-            _ = LoadAsync(value.Folder);
+            _ = value.Folder.LoadAsync();
         }
     }
 

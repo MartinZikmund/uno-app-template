@@ -142,6 +142,13 @@ public sealed partial class ExplorerShell : UserControl, IShell
         if (_isPlaceNew)
         {
             _isPlaceNew = false;
+
+            // Only here, so a folder that somebody closed in the tree stays closed until they go somewhere else.
+            for (var parent = _shownPlace?.Folder.Parent; parent is { IsRemoved: false }; parent = parent.Parent)
+            {
+                _treeNodes[parent].IsExpanded = true;
+            }
+
             BringPlaceIntoView();
         }
 
@@ -359,11 +366,6 @@ public sealed partial class ExplorerShell : UserControl, IShell
         }
 
         var folder = _shownPlace is { Folder.IsRemoved: false } ? _shownPlace.Folder : null;
-        for (var parent = folder?.Parent; parent is not null; parent = parent.Parent)
-        {
-            _treeNodes[parent].IsExpanded = true;
-        }
-
         _isShowing = true;
         Tree.SelectedNode = folder is null ? null : _treeNodes[folder];
         SectionList.SelectedItem = _otherSections.Find(section => section == _sections.Selected);
@@ -429,7 +431,7 @@ public sealed partial class ExplorerShell : UserControl, IShell
         }
     }
 
-    private void Tree_Expanding(TreeView sender, TreeViewExpandingEventArgs args) => _ = ViewModel.LoadAsync((FolderNode)args.Node.Content);
+    private void Tree_Expanding(TreeView sender, TreeViewExpandingEventArgs args) => _ = ((FolderNode)args.Node.Content).LoadAsync();
 
     private void Tree_ItemInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
     {
