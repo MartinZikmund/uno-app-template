@@ -24,7 +24,10 @@ it. If that tab has moved on to another page by now, the note opens there again,
 the key out to always get a new tab.
 
 If the page can't be opened, `Open` removes the new tab, goes back to the one before it, and throws the exception. Catch it to
-tell people what went wrong.
+tell people what went wrong. When your code doesn't navigate at all, no new tab stays either.
+
+A page can refuse to be left with `e.Cancel` in `OnNavigatingFrom`, for example because of unsaved changes. If the note's tab
+shows such a page, `Open` switches to it and the page stays. The next `Open` tries again.
 
 The tab's title is the page's `PageTitle`, and follows it. So in `NoteViewModel`, set it once you know the note's name:
 
@@ -93,7 +96,7 @@ Pages in the background stay in memory until their tab is closed.
 | Ctrl+9 | The last tab |
 
 On macOS, it's Command instead of Ctrl, except with Tab. In a browser, most of these belong to the browser's own tabs.
-They're in `AddShortcuts` in `TabsShell.xaml.cs`.
+While a dialog is open, they do nothing. They're in `AddShortcuts` in `TabsShell.xaml.cs`.
 
 ## What it can't do
 
