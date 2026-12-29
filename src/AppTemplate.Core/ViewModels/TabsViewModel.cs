@@ -184,6 +184,15 @@ public partial class TabsViewModel : ObservableObject
         Remove(tab);
     }
 
+    // A page can open another tab in its OnNavigatedTo, before the window knows the page. So its own tab gets it here.
+    partial void OnActiveChanging(DocumentTab value)
+    {
+        if (Active is { Page: null } tab)
+        {
+            tab.Page = View?.GetPage(tab);
+        }
+    }
+
     partial void OnActiveChanged(DocumentTab value) => _window.ShowPage(value.Page);
 
     private DocumentTab Add(object? key)
@@ -206,6 +215,9 @@ public interface ITabsView
 {
     /// <summary>Returns <see langword="false"/> where an app can't close its window, such as on phones.</summary>
     bool TryCloseWindow();
+
+    /// <summary>The page that the tab's frame shows, or <see langword="null"/> without one.</summary>
+    ViewModelBase? GetPage(DocumentTab tab);
 
     /// <summary>Lets go of a closed tab's pages.</summary>
     void RemovePages(DocumentTab tab);

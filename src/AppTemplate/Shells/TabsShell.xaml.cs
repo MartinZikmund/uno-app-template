@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Services.Localization;
+using AppTemplate.Views;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Data;
@@ -70,6 +71,9 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         return false;
 #endif
     }
+
+    public ViewModelBase? GetPage(DocumentTab tab) =>
+        (_frames.GetValueOrDefault(tab)?.Content as IViewBase)?.ViewModel as ViewModelBase;
 
     public void RemovePages(DocumentTab tab)
     {
