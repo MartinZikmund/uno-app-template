@@ -140,10 +140,18 @@ public sealed partial class ExplorerShell : UserControl, IShell
 
     private void FinishOpening()
     {
-        // Loads the page. If it goes on to another one right then, that's still the same opening: focus goes along, and the
-        // tree waits.
-        UpdateLayout();
-        _isPageOpening = false;
+        try
+        {
+            // Loads the page. If it goes on to another one right then, that's still the same opening: focus goes along, and
+            // the tree waits.
+            UpdateLayout();
+        }
+        finally
+        {
+            // Also if the page throws, or nothing would follow it anymore.
+            _isPageOpening = false;
+        }
+
         foreach (var folder in _changedFolders)
         {
             UpdateTreeNode(folder, _treeNodes[folder]);
