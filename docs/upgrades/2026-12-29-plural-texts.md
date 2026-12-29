@@ -9,15 +9,17 @@ platforms: []
 
 A text like `{0} weeks` is wrong for 1, and Czech has four forms: 1 týden, 3 týdny, 5 týdnů and 1,5 týdne.
 `_localizer.Plural("Weeks", count)` picks the text that fits, from the keys `Weeks_One`, `Weeks_Few`, `Weeks_Many` and
-`Weeks_Other`. The tests for texts now also find a form that a language needs but doesn't have.
+`Weeks_Other`. A test finds a form that a language needs but doesn't have.
 
 ## Who is affected
 
-Apps that show texts with a number. **If your app has its own helper for this, keep it and skip this note.** The new
-`ResourceFileTests.cs` asks for all four forms in Czech, so your app may not have `_Many` for decimals. Take that file only
-together with the helper below.
+Apps that show texts with a number. **If your app has its own helper for this, keep it and skip this note.** Nothing else
+depends on it. If `mzuno-app upgrade --patch` has added `PluralForm.cs`, `PluralText.cs`, `PluralTextTests.cs` and
+`ResourceFileTests.Plurals.cs`, delete those four.
 
 ## Steps
+
+Replace `AppTemplate` with your app's name in every file you copy.
 
 1. Copy [`PluralForm.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate.Core/Services/Localization/PluralForm.cs)
    and [`PluralText.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/src/AppTemplate.Core/Services/Localization/PluralText.cs)
@@ -37,11 +39,18 @@ together with the helper below.
    </data>
    ```
 
-4. If your app has the test project, copy
-   [`PluralTextTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Localization/PluralTextTests.cs)
-   and [`ResourceFileTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Localization/ResourceFileTests.cs)
-   to `tests/AppTemplate.Core.Tests/Localization/`. Keep your own changes to `ResourceFileTests.cs`, such as rows for your
-   enums. Without Czech, remove what is between `//#if (czech)` and `//#endif` here too.
+4. If your app has the test project, copy these files. If your tests use FluentAssertions, change the
+   `using AwesomeAssertions;` lines.
+
+   - [`PluralTextTests.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Localization/PluralTextTests.cs)
+     to `tests/AppTemplate.Core.Tests/Localization/`. Remove the `//#if (czech)` and `//#endif` lines, and what is between
+     them if your app has no Czech.
+   - [`FakeStringLocalizer.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Fakes/FakeStringLocalizer.cs)
+     to `tests/AppTemplate.Core.Tests/Fakes/`, if it isn't there yet. The tests above use it.
+   - [`ResourceFileTests.Plurals.cs`](https://github.com/MartinZikmund/uno-app-template/blob/main/tests/AppTemplate.Core.Tests/Localization/ResourceFileTests.Plurals.cs)
+     to `tests/AppTemplate.Core.Tests/Localization/`. It's the second half of `ResourceFileTests.cs`, so your app needs that
+     file first: see
+     [2026-12-28-translation-tests.md](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-28-translation-tests.md).
 
 5. Replace texts such as `_localizer["WeeksFormat", weeks]` where you find them.
    [localization.md](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/localization.md#texts-with-a-number)
@@ -53,5 +62,5 @@ together with the helper below.
 dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
 ```
 
-Then delete one form of a text, such as `Weeks_One`, and run it again. `PluralForms_InEveryLanguage_AreComplete` has to
-fail and name it.
+Then delete one form of a text that your code passes to `Plural`, such as `Weeks_One`, and run it again.
+`PluralForms_InEveryLanguage_AreComplete` has to fail and name it.
