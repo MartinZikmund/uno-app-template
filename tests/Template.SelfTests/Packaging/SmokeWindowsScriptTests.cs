@@ -14,13 +14,17 @@ public class SmokeWindowsScriptTests
 {
     // The app is a ping that runs for a minute, and `winapp ui` answers from the variables.
     private const string _pretendApp = """
-        param([string] $Scenario, [string] $Script, [string] $Folder, [string] $ThemeBox)
+        param([string] $Scenario, [string] $Script, [string] $Folder, [string] $Options)
 
         $env:LOCALAPPDATA = $Folder
         $global:scenario = $Scenario
         $global:calls = Join-Path $Folder 'calls.txt'
         $global:saved = $global:shown = 'System default'
         $global:searches = 0
+
+        function global:Write-AppLog([datetime] $Time, [string] $Line) {
+            Add-Content "$env:LOCALAPPDATA/Packages/Pretend_1/LocalState/Logs/app.log" "$($Time.ToString('yyyy-MM-dd HH:mm:ss.fff zzz')) $Line"
+        }
 
         function global:winapp {
             $global:LASTEXITCODE = 0
@@ -29,11 +33,23 @@ public class SmokeWindowsScriptTests
                 'run *' {
                     $global:process = Start-Process ping.exe -ArgumentList '-n', '60', '127.0.0.1' -WindowStyle Hidden -PassThru
                     $global:shown = $global:saved
+                    $global:selected = $false
                     $global:broken = "$args" -like '*smoke-broken*'
+                    if ($global:scenario -eq 'LogsAnError') { Write-AppLog (Get-Date) '[ERR] Pretend.MainPage: Reading the notes failed' }
+                    if ($global:scenario -eq 'LoggedAnErrorYesterday') { Write-AppLog (Get-Date).AddDays(-1) '[ERR] Pretend.MainPage: Old' }
                     return @{ AUMID = 'Pretend_1!App'; ProcessId = $global:process.Id } | ConvertTo-Json
                 }
                 'ui invoke SettingsItem *' {
                     if ($global:scenario -eq 'CrashInSettings') { Stop-Process -InputObject $global:process -Force }
+                    # UI Automation takes the exception, so the app carries on. The item stays selected, so a click does nothing.
+                    $global:selected = $true
+                    if ($global:scenario -eq 'SettingsThrow') { $global:LASTEXITCODE = 1 }
+                }
+                'ui click SettingsItem *' {
+                    if ($global:selected) { return }
+                    $global:crashed = $true
+                    Write-AppLog (Get-Date) '[FTL] Pretend.App: Cannot find a Resource with the Name/Key Nope'
+                    Stop-Process -InputObject $global:process -Force
                 }
                 # The real one finds no app window this way, only a left NavigationView's pane, which calls itself a window.
                 'ui wait-for --type Window *' { $global:LASTEXITCODE = 1 }
@@ -49,7 +65,7 @@ public class SmokeWindowsScriptTests
                             { "type": "Button", "name": "OK" }, { "type": "Text", "name": "Pretend couldn\u0027t start.\r\n\r\nDisk full" } ] } ] } ] }'
                     }
                     # A crashed app has no window, but stays around while Windows writes the crash report.
-                    if ($global:scenario -like '*CrashInSettings' -and (Select-String 'ui invoke SettingsItem' $global:calls -Quiet)) {
+                    if ($global:crashed -or ($global:scenario -like '*CrashInSettings' -and (Select-String 'ui invoke SettingsItem' $global:calls -Quiet))) {
                         if ($global:scenario -like 'Slow*') {
                             $null = Start-ThreadJob { Start-Sleep 3; Stop-Process -Id $args[0] -Force } -ArgumentList $global:process.Id
                         }
@@ -80,7 +96,7 @@ public class SmokeWindowsScriptTests
             '{}'
         }
 
-        & $Script -Layout $Folder -Manifest "$Folder/AppxManifest.xml" -Output "$Folder/out" -ThemeBox $ThemeBox
+        Invoke-Expression "& '$Script' -Layout '$Folder' -Manifest '$Folder/AppxManifest.xml' -Output '$Folder/out' $Options"
         exit $LASTEXITCODE
         """;
 
@@ -116,6 +132,8 @@ public class SmokeWindowsScriptTests
     [DataRow("StartupFails", "Start the app: the app shows a message: Pretend couldn't start. Disk full")]
     [DataRow("CrashInSettings", "Open Settings: the app exited with code 0x")]
     [DataRow("SlowCrashInSettings", "Open Settings: the app exited with code 0x")]
+    [DataRow("SettingsThrow", "Open Settings: the app exited with code 0xFFFFFFFF: ")]
+    [DataRow("LogsAnError", "Start the app: the app logged an error: ")]
     [DataRow("NoChoices", "Change the theme: 'ThemeComboBox' opened, but its choices can't be found")]
     [DataRow("ThemeThrows", "Change the theme: picking 'Dark' failed")]
     [DataRow("ThemeIgnored", "Change the theme: picked 'Dark', but the setting shows 'System default'")]
@@ -141,9 +159,56 @@ public class SmokeWindowsScriptTests
     [TestMethod]
     public void NoThemeBox_ThemeSkipped_Passes()
     {
-        var (exitCode, output) = Run("NoThemeBox", themeBox: "");
+        var (exitCode, output) = Run("NoThemeBox", "-ThemeBox ''");
 
         exitCode.Should().Be(0, output);
+    }
+
+    [TestMethod]
+    public void StartOnly_StopsOnceSettingsAreOpen()
+    {
+        var (exitCode, output) = Run("Healthy", "-StartOnly");
+
+        exitCode.Should().Be(0, output);
+        Calls().Should().ContainSingle(call => call.StartsWith("run ", StringComparison.Ordinal), "nothing restarts the app");
+        Calls().Should().Contain(call => call.StartsWith("ui wait-for ThemeComboBox ", StringComparison.Ordinal), "Settings have to be there");
+        Calls().Should().NotContain(call => call.StartsWith("ui invoke dark ", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void StartOnly_NoThemeBox_FailsAndNamesItsWorkflow()
+    {
+        var (exitCode, output) = Run("NoThemeBox", "-StartOnly");
+
+        exitCode.Should().Be(1, output);
+        output.Should().Contain("Open Settings: nothing with the AutomationId 'ThemeComboBox'").And.Contain("workflows/ci.yml");
+    }
+
+    [TestMethod]
+    [DataRow("LogsAnError", "-StartOnly -IgnoreErrors 'Reading the \\w+ failed'")]
+    [DataRow("LoggedAnErrorYesterday", "-StartOnly")]
+    public void LoggedErrorThatDoesNotCount_Passes(string scenario, string options)
+    {
+        var (exitCode, output) = Run(scenario, options);
+
+        exitCode.Should().Be(0, output);
+    }
+
+    [TestMethod]
+    public void AppArguments_ReachTheApp()
+    {
+        Run("Healthy", "-StartOnly -AppArguments '--shell=TopShell'");
+
+        Calls().Should().Contain(call => call.StartsWith("run ", StringComparison.Ordinal) && call.EndsWith(" --shell=TopShell", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void Failure_PrintsTheEndOfTheLog()
+    {
+        var (_, output) = Run("SettingsThrow", "-StartOnly");
+
+        output.Should().MatchRegex("::error .*Cannot find a Resource with the Name/Key Nope", "the reason belongs into the error too");
+        output[output.IndexOf("The end of the app's app.log:", StringComparison.Ordinal)..].Should().Contain("Cannot find a Resource with the Name/Key Nope");
     }
 
     [TestMethod]
@@ -161,13 +226,14 @@ public class SmokeWindowsScriptTests
 
     private string[] Calls() => File.ReadAllLines(Path.Combine(_folder, "calls.txt"));
 
-    private (int ExitCode, string Output) Run(string scenario, string themeBox = "ThemeComboBox")
+    /// <param name="options">More parameters for the script, written as in PowerShell.</param>
+    private (int ExitCode, string Output) Run(string scenario, string options = "")
     {
         ProcessStartInfo info = new("pwsh") { RedirectStandardOutput = true, UseShellExecute = false };
         foreach (var argument in new[]
         {
             "-NoProfile", "-File", Path.Combine(_folder, "pretend.ps1"),
-            "-Scenario", scenario, "-Script", ScriptPath, "-Folder", _folder, "-ThemeBox", themeBox,
+            "-Scenario", scenario, "-Script", ScriptPath, "-Folder", _folder, "-Options", options,
         })
         {
             info.ArgumentList.Add(argument);
