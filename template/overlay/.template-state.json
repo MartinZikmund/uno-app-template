@@ -12,6 +12,7 @@
     "shell": "__opt_shell__",
     "http": "__opt_http__",
     "sqlite": "__opt_sqlite__",
+    "secretStore": "__opt_secretStore__",
     "dialogs": "__opt_dialogs__",
     "launcher": "__opt_launcher__",
     "rating": "__opt_rating__",
