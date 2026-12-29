@@ -134,6 +134,29 @@ that sets `e.Cancel`.
 5. Look for code that uses what `GoBack` returns. `false` now also means that the page refused to be left, so don't close the
    window or navigate elsewhere then. Check `CanGoBack` first if you need to know whether there was a page to go back to.
 
+   With the `explorer` shell, that's `Open` in `src/AppTemplate.Core/ViewModels/ExplorerViewModel.cs`. Without this change,
+   it asks a page that refuses a second time, and opens the folder or item anyway if the page then lets go:
+
+   ```diff
+   -        while (!IsOpen() && Contains(Place) && _pages is [.., { Place: var previous }, _] && Contains(previous))
+   +        while (_navigationService.CanGoBack && !IsOpen() && Contains(Place) && _pages is [.., { Place: var previous }, _] && Contains(previous))
+            {
+   -            var count = _pages.Count;
+                if (!_navigationService.GoBack())
+                {
+   -                break;
+   -            }
+   -
+   -            if (_pages.Count == count)
+   -            {
+                    // The page stays, for example because of unsaved changes.
+                    return;
+                }
+            }
+   ```
+
+   `GoBack` in `tests/AppTemplate.Core.Tests/Explorer/FakeExplorer.cs` has to return `false` too when the page stays.
+
 ## Verify
 
 ```bash
