@@ -54,7 +54,7 @@ public sealed partial class ExplorerShell : UserControl, IShell
             FooterButtons.Children.Add(CreateButton(section));
         }
 
-        Loaded += (_, _) => ShowWidth();
+        Loaded += ExplorerShell_Loaded;
         TreePane.PaneOpened += TreePane_PaneOpened;
         TreePane.PaneClosed += TreePane_PaneClosed;
         List.GotFocus += List_FocusChanged;
@@ -87,6 +87,17 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private Visibility GetBackVisibility(bool canGoBack) => ToVisibility(canGoBack && !WindowShell.HasTitleBar);
 
     private static Visibility ToVisibility(bool isVisible) => isVisible ? Visibility.Visible : Visibility.Collapsed;
+
+    private void ExplorerShell_Loaded(object sender, RoutedEventArgs e)
+    {
+        ShowWidth();
+        if (HasAppleKeyboard && XamlRoot?.Content is { } content)
+        {
+            // On the whole window, because the title bar's Back button isn't in here.
+            content.PreviewKeyDown -= Window_PreviewKeyDown;
+            content.PreviewKeyDown += Window_PreviewKeyDown;
+        }
+    }
 
     private void PageFrame_Navigating(object sender, NavigatingCancelEventArgs e)
     {
@@ -536,7 +547,7 @@ public sealed partial class ExplorerShell : UserControl, IShell
         if (HasAppleKeyboard)
         {
             // Option with an arrow moves the caret there, so it's Command+[ as in Finder, and nothing for going up.
-            AddShortcut((VirtualKey)219, VirtualKeyModifiers.Windows, Back_Invoked);
+            // Window_PreviewKeyDown does it, because a KeyboardAccelerator ignores that key.
             return;
         }
 
@@ -552,24 +563,41 @@ public sealed partial class ExplorerShell : UserControl, IShell
         KeyboardAccelerators.Add(shortcut);
     }
 
-    private void Back_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = Window.CanGoBack && !IsDialogOpen();
-        if (args.Handled)
-        {
-            Window.GoBack();
-        }
-    }
+    private void Back_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) => args.Handled = TryGoBack();
 
     private void Up_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) => args.Handled = TryOpenParent();
+
+    private void Window_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        const VirtualKey openBracket = (VirtualKey)219;
+        if (!e.Handled && e.Key == openBracket
+            && (IsDown(VirtualKey.LeftWindows) || IsDown(VirtualKey.RightWindows))
+            && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Menu))
+        {
+            e.Handled = TryGoBack();
+        }
+    }
 
     // The list and the tree would only move focus up, and the shortcut gets nothing. A page keeps the key, which opens a ComboBox.
     private void Shell_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (!e.Handled && e.Key == VirtualKey.Up && GetFocusState(PagePane) == FocusState.Unfocused && InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down))
+        if (!e.Handled && e.Key == VirtualKey.Up && GetFocusState(PagePane) == FocusState.Unfocused && IsDown(VirtualKey.Menu))
         {
             e.Handled = TryOpenParent();
         }
+    }
+
+    private static bool IsDown(VirtualKey key) => InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+
+    private bool TryGoBack()
+    {
+        if (!Window.CanGoBack || IsDialogOpen())
+        {
+            return false;
+        }
+
+        Window.GoBack();
+        return true;
     }
 
     private bool TryOpenParent()
