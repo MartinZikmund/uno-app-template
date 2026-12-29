@@ -20,7 +20,6 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
 
     private readonly IWindowShellProvider _windowProvider;
     private readonly SectionsViewModel _sections;
-    private readonly List<(ToggleMenuFlyoutItem Item, SectionItem Section)> _sectionItems = [];
 
     public MenuShell(
         AppCommands commands,
@@ -60,16 +59,20 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
 
     private void ShowCommands()
     {
-        _sectionItems.Clear();
-        MenuBar.Items.Clear();
+        var menus = ViewModel.Menus;
+        MenuBar.Items.UpdateTo(menus, (item, menu) => Equals(item.Tag, menu.Id), CreateMenu);
         PhoneMenu.Items.Clear();
-        foreach (var (menu, accessKey) in ViewModel.Menus.Zip(AccessKeys.Pick(ViewModel.Menus.Select(menu => menu.Title))))
+        foreach (var (item, menu, accessKey) in MenuBar.Items.Zip(menus, AccessKeys.Pick(menus.Select(menu => menu.Title))))
         {
-            MenuBarItem item = new() { Title = menu.Title };
             SetAccessKey(item, accessKey);
-            AutomationProperties.SetAutomationId(item, $"{menu.Id}Menu");
+
+            // One by one, because MenuBarItem ignores Clear: https://github.com/microsoft/microsoft-ui-xaml/issues/8106
+            while (item.Items.Count > 0)
+            {
+                item.Items.RemoveAt(item.Items.Count - 1);
+            }
+
             AddItems(item.Items, menu);
-            MenuBar.Items.Add(item);
 
             MenuFlyoutSubItem phoneItem = new() { Text = menu.Title, MinHeight = TouchItemHeight };
             AutomationProperties.SetAutomationId(phoneItem, $"{menu.Id}Menu");
@@ -77,37 +80,35 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
             PhoneMenu.Items.Add(phoneItem);
         }
 
-        CommandBar.PrimaryCommands.Clear();
-        foreach (var command in ViewModel.Bar)
-        {
-            CommandBar.PrimaryCommands.Add(CreateButton(command));
-        }
-
+        ShowButtons(CommandBar.PrimaryCommands, ViewModel.Bar, CreateButton);
+        ShowButtons(CommandBarEnd.Children, ViewModel.BarEnd, CreateEndButton);
+        ShowButtons(PhoneBarButtons.Children, ViewModel.PhoneBar, CreatePhoneButton);
+        ArrangePhoneBar();
         QueueMoreMenu();
+        MarkOpenSection();
+    }
 
-        CommandBarEnd.Children.Clear();
-        foreach (var command in ViewModel.BarEnd)
+    private static void ShowButtons<T>(IList<T> buttons, List<AppCommand> commands, Func<AppCommand, AppBarButton> create)
+        where T : class
+    {
+        buttons.UpdateTo(commands, (button, command) => ((AppBarButton)(object)button).Tag == command, command => (T)(object)create(command));
+
+        // The same page can be open again, with a new view model.
+        foreach (var button in buttons.Cast<AppBarButton>())
         {
-            var button = CreateButton(command);
-            button.LabelPosition = CommandBarLabelPosition.Collapsed;
-            button.Width = button.Height = TouchItemHeight;
-            ToolTipService.SetToolTip(button, command.Title);
-            CommandBarEnd.Children.Add(button);
+            button.Command = ((AppCommand)button.Tag).Command;
         }
+    }
 
-        PhoneBarButtons.Children.Clear();
+    // All buttons get the same width.
+    private void ArrangePhoneBar()
+    {
         PhoneBarButtons.ColumnDefinitions.Clear();
-        foreach (var command in ViewModel.PhoneBar)
+        foreach (var button in PhoneBarButtons.Children.Cast<FrameworkElement>())
         {
-            var button = CreateButton(command);
-            button.HorizontalAlignment = HorizontalAlignment.Stretch;
-            button.Width = double.NaN;
             Grid.SetColumn(button, PhoneBarButtons.ColumnDefinitions.Count);
             PhoneBarButtons.ColumnDefinitions.Add(new());
-            PhoneBarButtons.Children.Add(button);
         }
-
-        MarkOpenSection();
     }
 
     private void CommandBar_DynamicOverflowItemsChanging(CommandBar sender, DynamicOverflowItemsChangingEventArgs args) => QueueMoreMenu();
@@ -127,6 +128,7 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
         }
 
         MoreButton.Visibility = MoreMenu.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        MarkOpenSection();
     }
 
     private void AddItems(IList<MenuFlyoutItemBase> items, AppMenu menu, double minHeight = 0)
@@ -152,8 +154,7 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
         MenuFlyoutItem item;
         if (command.Section is { } section)
         {
-            ToggleMenuFlyoutItem sectionItem = new();
-            _sectionItems.Add((sectionItem, section));
+            ToggleMenuFlyoutItem sectionItem = new() { Tag = section };
 
             // The click has just turned the mark around, also when the section was open already.
             sectionItem.Click += (_, _) => MarkOpenSection();
@@ -179,16 +180,39 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
         return item;
     }
 
+    private static MenuBarItem CreateMenu(AppMenu menu)
+    {
+        MenuBarItem item = new() { Title = menu.Title, Tag = menu.Id };
+        AutomationProperties.SetAutomationId(item, $"{menu.Id}Menu");
+        return item;
+    }
+
     private static AppBarButton CreateButton(AppCommand command)
     {
         AppBarButton button = new()
         {
             Label = command.Title,
             Icon = new FontIcon { Glyph = command.Glyph },
-            Command = command.Command,
             Tag = command,
         };
         AutomationProperties.SetAutomationId(button, $"{command.Id}Item");
+        return button;
+    }
+
+    private static AppBarButton CreateEndButton(AppCommand command)
+    {
+        var button = CreateButton(command);
+        button.LabelPosition = CommandBarLabelPosition.Collapsed;
+        button.Width = button.Height = TouchItemHeight;
+        ToolTipService.SetToolTip(button, command.Title);
+        return button;
+    }
+
+    private static AppBarButton CreatePhoneButton(AppCommand command)
+    {
+        var button = CreateButton(command);
+        button.HorizontalAlignment = HorizontalAlignment.Stretch;
+        button.Width = double.NaN;
         return button;
     }
 
@@ -202,9 +226,12 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
 
     private void MarkOpenSection()
     {
-        foreach (var (item, section) in _sectionItems)
+        var items = MenuBar.Items.SelectMany(menu => menu.Items)
+            .Concat(PhoneMenu.Items.OfType<MenuFlyoutSubItem>().SelectMany(menu => menu.Items))
+            .Concat(MoreMenu.Items);
+        foreach (var item in items.OfType<ToggleMenuFlyoutItem>())
         {
-            item.IsChecked = section == _sections.Selected;
+            item.IsChecked = item.Tag == _sections.Selected;
         }
     }
 
