@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Xml.Linq;
 using AwesomeAssertions;
@@ -115,6 +116,27 @@ public class WizardViewModelTests
         wizard.StartingPoints.Where(item => item.IsSelected == true).Should().Equal(wizard.StartingPoints[0]);
         wizard.CommandLine.Should().Be("dotnet new mzuno-app -n MyApp");
         wizard.IsValid.Should().BeFalse("MyApp is only an example");
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_ServerStaysSilent_ShowsAnError()
+    {
+        WizardViewModel wizard = new(SlowApi(answerAfter: Timeout.InfiniteTimeSpan));
+
+        await wizard.LoadAsync().WaitAsync(TimeSpan.FromSeconds(30));
+
+        wizard.LoadError.Should().Contain("No answer after");
+        wizard.IsLoading.Should().BeFalse("the page offers to try again");
+    }
+
+    [TestMethod]
+    public async Task Create_TakesLongerThanLoadingMay_StillGetsTheAnswer()
+    {
+        var api = SlowApi(answerAfter: TimeSpan.FromSeconds(1));
+
+        var response = await api.CreateAsync(new CreateRequest("Contoso", "", [], [], new Dictionary<string, string>(), InitializeGit: false));
+
+        response.Success.Should().BeTrue();
     }
 
     [TestMethod]
@@ -385,6 +407,22 @@ public class WizardViewModelTests
 
     private static IEnumerable<string> ChoicesOf(JsonProperty option) =>
         option.Value.TryGetProperty("choices", out var choices) ? choices.EnumerateArray().Select(choice => choice.GetProperty("choice").GetString()!) : [];
+
+    /// <summary>The real API with a short limit for loading, and a server that takes its time.</summary>
+    private static WizardApi SlowApi(TimeSpan answerAfter)
+    {
+        HttpClient client = new(new SlowServer(answerAfter)) { BaseAddress = new Uri("http://localhost/"), Timeout = Timeout.InfiniteTimeSpan };
+        return new WizardApi(client, loadTimeout: TimeSpan.FromMilliseconds(100));
+    }
+
+    private sealed class SlowServer(TimeSpan answerAfter) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(answerAfter, cancellationToken);
+            return new HttpResponseMessage { Content = JsonContent.Create(new CreateResponse(true, "Created", null), WizardJsonContext.Default.CreateResponse) };
+        }
+    }
 
     private sealed class FakeApi : IWizardApi
     {
