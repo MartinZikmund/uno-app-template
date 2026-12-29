@@ -5,6 +5,7 @@ using AppTemplate.Core.Tests.Services.Rating;
 //#endif
 using AppTemplate.Core.ViewModels;
 using AwesomeAssertions;
+using Microsoft.UI.Xaml.Navigation;
 
 namespace AppTemplate.Core.Tests.ViewModels;
 
@@ -152,12 +153,37 @@ public class TabsViewModelTests
     }
 
     [TestMethod]
-    public void Open_ItsTabClearedTheWayBack_OpensThereAgain()
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(3)]
+    public void Open_ItsTabClearedTheWayBack_OpensThereAgain(int length)
     {
         OpenDocument("a.txt");
+        for (var i = 1; i < length; i++)
+        {
+            Show($"{i}.txt");
+        }
+
         Show("b.txt");
-        OpenPages.RemoveAt(0);
+        OpenPages.RemoveRange(0, length);
         Show("c.txt");
+        GoBack();
+
+        ReopenFromAnotherTab();
+
+        OpenPages.Should().Equal("b.txt", "a.txt");
+    }
+
+    [TestMethod]
+    public void Open_ItsTabClearedTheWayBackAndWentForward_OpensThereAgain()
+    {
+        OpenDocument("a.txt");
+        Show("1.txt");
+        Show("b.txt");
+        Show("c.txt");
+        GoBack();
+        OpenPages.RemoveRange(0, 2);
+        GoForward("c.txt");
         GoBack();
 
         ReopenFromAnotherTab();
@@ -576,21 +602,21 @@ public class TabsViewModelTests
     private void Show(object page)
     {
         OpenPages.Add(page);
-        _tabs.Active.OnNavigated(OpenPages.Count - 1, isNew: true);
+        _tabs.Active.OnNavigated(OpenPages.Count - 1, NavigationMode.New);
         UpdateSection();
     }
 
     private void GoBack()
     {
         OpenPages.RemoveAt(OpenPages.Count - 1);
-        _tabs.Active.OnNavigated(OpenPages.Count - 1, isNew: false);
+        _tabs.Active.OnNavigated(OpenPages.Count - 1, NavigationMode.Back);
         UpdateSection();
     }
 
     private void GoForward(object page)
     {
         OpenPages.Add(page);
-        _tabs.Active.OnNavigated(OpenPages.Count - 1, isNew: false);
+        _tabs.Active.OnNavigated(OpenPages.Count - 1, NavigationMode.Forward);
         UpdateSection();
     }
 
