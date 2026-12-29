@@ -27,10 +27,12 @@ internal sealed class TemplateRunner
     private readonly string _source;
     private readonly string _key;
     private readonly bool _takesNewest;
+    private readonly CancellationToken _cancellationToken;
     private string? _hive;
 
-    public TemplateRunner(string source)
+    public TemplateRunner(string source, CancellationToken cancellationToken = default)
     {
+        _cancellationToken = cancellationToken;
         if (Directory.Exists(source))
         {
             throw new CliException(
@@ -68,11 +70,11 @@ internal sealed class TemplateRunner
     private static bool NamesOneVersion(string package) =>
         package.Split(["::", "@"], StringSplitOptions.RemoveEmptyEntries) is [_, var version, ..] && !version.Contains('*');
 
-    public static TemplateRunner ForCurrentVersion(string? explicitSource)
+    public static TemplateRunner ForCurrentVersion(string? explicitSource, CancellationToken cancellationToken)
     {
         var source = explicitSource ?? Bundled.TemplatePackage()
             ?? throw new CliException("This build has no bundled template. Pass --template-source <path to .nupkg>.");
-        return new TemplateRunner(source);
+        return new TemplateRunner(source, cancellationToken);
     }
 
     public async Task GenerateAsync(string name, string outputDirectory, IEnumerable<string> optionArguments)
@@ -159,6 +161,13 @@ internal sealed class TemplateRunner
 
         var hive = Path.Combine(HiveRoot(), $"{_key}-{Guid.NewGuid().ToString("N")[..8]}");
         var result = await ProcessRunner.RunAsync("dotnet", ["new", "install", _source, "--force", "--debug:custom-hive", hive]);
+        if (_cancellationToken.IsCancellationRequested)
+        {
+            // Ctrl+C ends dotnet new too, and that isn't a feed that can't be reached.
+            TemplatePatcher.TryDelete(hive);
+            throw new CliException("Stopped.");
+        }
+
         if (!result.Succeeded)
         {
             TemplatePatcher.TryDelete(hive);

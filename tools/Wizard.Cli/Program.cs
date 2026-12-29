@@ -47,7 +47,7 @@ static Command BuildNew()
         command.Options.Add(option);
     }
 
-    command.SetAction(async parse =>
+    command.SetAction(async (parse, cancellationToken) =>
     {
         WizardSelection selection = new(manifest) { Name = parse.GetValue(name) ?? "", OutputDirectory = parse.GetValue(output) ?? "" };
 
@@ -84,7 +84,7 @@ static Command BuildNew()
             return 0;
         }
 
-        var created = await AppCreator.CreateAsync(selection, TemplateRunner.ForCurrentVersion(parse.GetValue(source)), !parse.GetValue(noGit));
+        var created = await AppCreator.CreateAsync(selection, TemplateRunner.ForCurrentVersion(parse.GetValue(source), cancellationToken), !parse.GetValue(noGit));
         Console.WriteLine($"Created {selection.Name} in {created.Path}");
         if (created.Warning is not null)
         {
@@ -128,10 +128,10 @@ static Command BuildWizard()
 
         // Every app gets its own runner. This one is only for the error, which should come now and not with the first app.
         var templateSource = parse.GetValue(source);
-        _ = TemplateRunner.ForCurrentVersion(templateSource);
+        _ = TemplateRunner.ForCurrentVersion(templateSource, cancellationToken);
         WizardServer server = new(
             Bundled.Manifest(),
-            () => TemplateRunner.ForCurrentVersion(templateSource),
+            () => TemplateRunner.ForCurrentVersion(templateSource, cancellationToken),
             Path.GetFullPath(ui),
             parse.GetValue(outputRoot) ?? Environment.CurrentDirectory);
         await server.RunAsync(parse.GetValue(port), !parse.GetValue(noBrowser), cancellationToken);
@@ -171,7 +171,7 @@ static Command BuildUpgrade()
     Option<string?> to = new("--template-source") { Description = "Template package to upgrade to. Defaults to the bundled one." };
 
     Command command = new("upgrade", "See and apply what newer template versions bring.") { path, json, show, markApplied, markAll, patch, from, to };
-    command.SetAction(async parse =>
+    command.SetAction(async (parse, cancellationToken) =>
     {
         var root = Path.GetFullPath(parse.GetValue(path)!);
         var statePath = Path.Combine(root, TemplateState.FileName);
@@ -218,7 +218,11 @@ static Command BuildUpgrade()
         if (parse.GetValue(patch))
         {
             var fromSource = parse.GetValue(from) ?? $"{TemplateState.TemplatePackageId}::{state.TemplateVersion}";
-            var result = await TemplatePatcher.ApplyAsync(root, state, new TemplateRunner(fromSource), TemplateRunner.ForCurrentVersion(parse.GetValue(to)));
+            var result = await TemplatePatcher.ApplyAsync(
+                root,
+                state,
+                new TemplateRunner(fromSource, cancellationToken),
+                TemplateRunner.ForCurrentVersion(parse.GetValue(to), cancellationToken));
             if (!result.Changed)
             {
                 Console.WriteLine("The template's output hasn't changed for this app's options.");
