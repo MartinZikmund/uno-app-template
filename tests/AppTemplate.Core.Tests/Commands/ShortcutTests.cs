@@ -25,6 +25,24 @@ public class ShortcutTests
     }
 
     [TestMethod]
+    [DataRow(Shortcut.Comma, VirtualKeyModifiers.Windows, true, "Cmd+,")]
+    [DataRow(VirtualKey.Z, VirtualKeyModifiers.Menu | VirtualKeyModifiers.Shift, true, "Option+Shift+Z")]
+    [DataRow(VirtualKey.Left, VirtualKeyModifiers.Menu, false, "Alt+Left")]
+    public void ToString_InABrowser_HasNoSymbols(VirtualKey key, VirtualKeyModifiers modifiers, bool isApple, string expected) =>
+        new Shortcut(key, modifiers).ToString(isApple, isBrowser: true).Should().Be(expected, "Uno would download a font of 16 MB for them");
+
+    [TestMethod]
+    [DataRow("MacIntel", true)]
+    [DataRow("iPhone", true)]
+    [DataRow("iPad", true)]
+    [DataRow("Win32", false)]
+    [DataRow("Linux x86_64", false)]
+    [DataRow("", false)]
+    [DataRow(null, false)]
+    public void IsApplePlatform_GoesByWhatTheBrowserSays(string? platform, bool expected) =>
+        Shortcut.IsApplePlatform(platform).Should().Be(expected);
+
+    [TestMethod]
     public void GetMenuText_KeysPeopleCanFind_ReadsLikeOnTheKeyboard()
     {
         Shortcut shortcut = new(VirtualKey.F5, VirtualKeyModifiers.Shift);

@@ -13,6 +13,7 @@ using AppTemplate.Services.Rating;
 //#endif
 using AwesomeAssertions;
 using Moq;
+using Windows.System;
 
 namespace AppTemplate.Core.Tests.Commands;
 
@@ -84,6 +85,29 @@ public class AppCommandsTests
             .And.NotIntersectWith(ofPages.Select(command => command.Id));
         always.Select(command => command.Shortcut).OfType<Shortcut>().Should().OnlyHaveUniqueItems()
             .And.NotIntersectWith(ofPages.Select(command => command.Shortcut).OfType<Shortcut>());
+    }
+
+    [TestMethod]
+    public void Shortcuts_HaveKeysThatWork()
+    {
+        foreach (var command in InMenus.Where(command => command.Shortcut is not null))
+        {
+            // Those with ⌘ don't use a KeyboardAccelerator.
+            var works = command.Shortcut!.HasCommandKey || IsAcceleratorKey(command.Shortcut);
+
+            works.Should().BeTrue("a KeyboardAccelerator ignores the key of {0}, see docs/menu-commands.md", command.Id);
+        }
+
+        // The keys WinUI and Uno accept. They ignore others, such as [, without a word.
+        static bool IsAcceleratorKey(Shortcut shortcut) => shortcut.VirtualKey is
+            (>= VirtualKey.Number0 and <= VirtualKey.Z) or
+            (>= VirtualKey.NumberPad0 and <= VirtualKey.Divide) or
+            (>= VirtualKey.F1 and <= VirtualKey.F24) or
+            (>= VirtualKey.Space and <= VirtualKey.Down) or
+            (>= VirtualKey.Snapshot and <= VirtualKey.Delete) or
+            (>= (VirtualKey)0xBA and <= (VirtualKey)0xBF) or
+            VirtualKey.Enter or VirtualKey.Escape or VirtualKey.Back
+            || (shortcut.VirtualKey == VirtualKey.Tab && shortcut.Modifiers.HasFlag(VirtualKeyModifiers.Control));
     }
 
     [TestMethod]
