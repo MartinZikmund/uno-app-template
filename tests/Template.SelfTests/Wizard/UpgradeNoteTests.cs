@@ -274,7 +274,7 @@ public class UpgradeNoteTests
         var newerFeatures = WizardTestData.RealManifest().Features.Select(feature => feature.Id).Except(_featuresOlderThanTheNotes);
 
         // The note that adds a feature also says how to record it in the state file, which tells it from any other note.
-        var notOffered = newerFeatures.Where(id => !notes.Any(note => !note.Features.Contains(id) && note.Body.Contains($"\"{id}\": \"")));
+        var notOffered = newerFeatures.Where(id => !notes.Any(note => !note.Features.Contains(id) && note.Body.Contains($"\"{id}\": \"True\"")));
 
         notOffered.Should().BeEmpty("each needs a note that doesn't list it under features and says what to set in .template-state.json");
     }

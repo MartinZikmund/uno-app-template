@@ -89,7 +89,7 @@ Say you're adding a "Telemetry" service that apps can leave out.
    - end the steps with setting `"telemetry": "True"` in `.template-state.json`, or `"False"` to stay without it. Later
      patches and notes go by that.
 
-   A test looks for that line in a note that doesn't list the feature. A later note about a change to it does get
+   A test looks for `"telemetry": "True"` in a note that doesn't list the feature. A later note about a change to it does get
    `features: [telemetry]`, because it's only for the apps that have it.
 
 An option that isn't a feature works the same way. A text or a choice of one appears under **Details** in the visual wizard,
@@ -104,6 +104,9 @@ It's one more choice of the `platforms` parameter in `template.json`, with its h
 draw its devices as `PlatformDrawing.{choice}` in `tools/Wizard.Ui/Themes/PlatformDrawings.xaml`. The comment at the top says
 how big the drawing is and which brushes to use. Leave out the logo of whoever makes the platform, because most of them
 have rules for that. A platform without a drawing gets a neutral one, but a test fails.
+
+It needs an upgrade note too, with `platforms: []`. End the steps with adding the platform to `platforms` in
+`.template-state.json`, because later notes about it only reach the apps that have it there.
 
 ## Adding a shell
 

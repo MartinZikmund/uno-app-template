@@ -33,7 +33,7 @@ Skip this if yours doesn't need files. To keep a patch from adding the service, 
 
 ## Steps
 
-`mzuno-app upgrade --patch` delivers steps 1 to 3, except where you've changed the same lines. Step 4 is always yours.
+`mzuno-app upgrade --patch` delivers steps 1 to 3 and 5, except where you've changed the same lines. Step 4 is always yours.
 
 1. Copy these files from the template, and replace `AppTemplate` with your app's name:
 
@@ -97,6 +97,8 @@ Skip this if yours doesn't need files. To keep a patch from adding the service, 
 
    `SaveFileAsync` replaces `FileSavePicker` and writes the content too. Keep your own code where you need the file's path or
    a whole folder, because the service has neither.
+
+5. In `.template-state.json`, add `"filePicker": "True"` to `options`, so that later upgrades include it.
 
 For the Mac App Store, `src/AppTemplate/Platforms/Desktop/macOS/Entitlements.plist` also needs this. A patch leaves it to
 you, because App Review asks about entitlements that an app doesn't use:
