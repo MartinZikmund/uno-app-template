@@ -30,7 +30,8 @@ markers in SVG files, so the icon didn't load anymore. It now keeps every pictur
    The tool brings the template version it upgrades to, so the new one has both the new logo and the code that keeps your
    icon. An older tool that gets a newer template through `--template-source` doesn't warn you. It leaves up to 12 conflicts.
 2. Run `mzuno-app upgrade --patch`. It lists the pictures it kept under "Skipped", with "your app has its own picture, so yours
-   was kept". There's nothing to do for those.
+   was kept". There's nothing to do for those. If it kept one because git doesn't track it, because it's read-only or because it
+   can't be written, look at that one yourself: it can still be the Uno logo.
 3. Look at `git status`. If the patch changed pictures under `src/AppTemplate/Assets` or in
    `src/AppTemplate/Platforms/Desktop/macOS/AppIcon`, your app still had the template's. This also happens for a part of them,
    for example if you replaced the icon but never rendered the one for the Mac. Before your next release, replace them as

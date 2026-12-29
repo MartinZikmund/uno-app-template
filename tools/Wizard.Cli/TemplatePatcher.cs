@@ -86,6 +86,15 @@ internal static class TemplatePatcher
             List<SkippedFile> skipped = [];
             foreach (var (kind, path) in changes)
             {
+                // Before git runs, because git overwrites a read-only file without asking.
+                var appFile = Path.Combine(appRoot, path);
+                if (IsPicture(path) && File.Exists(appFile) &&
+                    await FindReasonToKeepAsync(kind, path, Path.Combine(baseTree, path), appFile, topLevel, prefix + path) is { } reasonToKeep)
+                {
+                    skipped.Add(new SkippedFile(path, reasonToKeep));
+                    continue;
+                }
+
                 var patch = await repository.PatchForAsync(path, work);
                 string[] arguments = prefix.Length > 0
                     ? ["apply", "--3way", "--whitespace=nowarn", $"--directory={prefix}", patch]
@@ -112,15 +121,24 @@ internal static class TemplatePatcher
                     await GitAsync(topLevel, "checkout", "-q", "HEAD", "--", prefix + path);
                 }
 
-                // With Git LFS, git has only a pointer, which never matches the template's picture. The file on disk can.
-                if (IsPicture(path) && TryReplaceUntouchedPicture(Path.Combine(baseTree, path), Path.Combine(targetTree, path), Path.Combine(appRoot, path)))
+                var reason = ReasonFor(kind, path, File.Exists(appFile));
+                try
                 {
-                    await GitAsync(topLevel, "-c", "core.safecrlf=false", "add", "-A", "--", prefix + path);
-                    merged.Add(path);
-                    continue;
+                    // With Git LFS, git has only a pointer, which never matches the template's picture. The file on disk can.
+                    if (IsPicture(path) && TryReplaceUntouchedPicture(Path.Combine(baseTree, path), Path.Combine(targetTree, path), appFile))
+                    {
+                        // Not -A, which fails for a tracked file in an ignored folder.
+                        await GitAsync(topLevel, "-c", "core.safecrlf=false", "add", "-u", "--", prefix + path);
+                        merged.Add(path);
+                        continue;
+                    }
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    reason = $"the template {(kind == 'D' ? "removed" : "changed")} it, but yours can't be written, maybe because another program has it open";
                 }
 
-                skipped.Add(new SkippedFile(path, ReasonFor(kind, path, File.Exists(Path.Combine(appRoot, path)))));
+                skipped.Add(new SkippedFile(path, reason));
             }
 
             await WriteStateAsync(appRoot, state, targetState);
@@ -144,18 +162,43 @@ internal static class TemplatePatcher
 
     private static bool IsPicture(string path) => Path.GetExtension(path).ToLowerInvariant() is ".svg" or ".png" or ".ico" or ".jpg";
 
+    /// <summary>
+    /// Says why a picture has to stay as it is, or returns null if it may change. Git has no copy of a file it doesn't
+    /// track. Git LFS makes a lockable file read-only until it's locked, because somebody else may be working on it.
+    /// </summary>
+    private static async Task<string?> FindReasonToKeepAsync(char kind, string path, string oldFile, string appFile, string topLevel, string gitPath)
+    {
+        var isTracked = (await ProcessRunner.RunAsync("git", ["ls-files", "--error-unmatch", "--", gitPath], topLevel)).Succeeded;
+        if (isTracked && !File.GetAttributes(appFile).HasFlag(FileAttributes.ReadOnly))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (!IsUntouchedPicture(oldFile, appFile))
+            {
+                return ReasonFor(kind, path, existsInApp: true);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // It can't be compared, but what's below is true either way.
+        }
+
+        var (change, byHand) = kind == 'D' ? ("removed", "delete") : ("changed", "replace");
+        return isTracked
+            ? $"the template {change} it, but yours is read-only, so it was kept. If it's in Git LFS, lock it before you {byHand} it"
+            : $"the template {change} it, but git doesn't track your copy, so it was kept";
+    }
+
+    private static bool IsUntouchedPicture(string oldFile, string appFile) =>
+        File.Exists(oldFile) && File.Exists(appFile) && ReadPicture(oldFile) == ReadPicture(appFile);
+
     /// <summary>Gives the app the new picture, or removes it, if the app still has the one from the old template.</summary>
     private static bool TryReplaceUntouchedPicture(string oldFile, string newFile, string appFile)
     {
-        if (!File.Exists(oldFile) || !File.Exists(appFile))
-        {
-            return false;
-        }
-
-        // An SVG is text, so the same picture can have other line endings. Latin-1 keeps every other byte as it is.
-        var isText = Path.GetExtension(appFile).Equals(".svg", StringComparison.OrdinalIgnoreCase);
-        var current = Read(appFile);
-        if (Normalize(current) != Normalize(Read(oldFile)))
+        if (!IsUntouchedPicture(oldFile, appFile))
         {
             return false;
         }
@@ -166,19 +209,24 @@ internal static class TemplatePatcher
             return true;
         }
 
-        var replacement = Normalize(Read(newFile));
-        if (isText && current.Contains("\r\n"))
+        var replacement = ReadPicture(newFile);
+        if (IsSvg(appFile) && File.ReadAllBytes(appFile).AsSpan().IndexOf("\r\n"u8) >= 0)
         {
             replacement = replacement.Replace("\n", "\r\n");
         }
 
         File.WriteAllBytes(appFile, Encoding.Latin1.GetBytes(replacement));
         return true;
-
-        static string Read(string file) => Encoding.Latin1.GetString(File.ReadAllBytes(file));
-
-        string Normalize(string content) => isText ? content.Replace("\r\n", "\n") : content;
     }
+
+    /// <summary>An SVG is text, so the same picture can have other line endings. Latin-1 keeps every other byte as it is.</summary>
+    private static string ReadPicture(string file)
+    {
+        var content = Encoding.Latin1.GetString(File.ReadAllBytes(file));
+        return IsSvg(file) ? content.Replace("\r\n", "\n") : content;
+    }
+
+    private static bool IsSvg(string path) => Path.GetExtension(path).Equals(".svg", StringComparison.OrdinalIgnoreCase);
 
     private static Task WriteStateAsync(string appRoot, TemplateState state, TemplateState targetState)
     {
