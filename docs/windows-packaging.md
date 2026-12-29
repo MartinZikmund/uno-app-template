@@ -146,6 +146,10 @@ rest of the smoke test is about trimming. It adds 20 to 30 seconds.
 | An exception while the app starts or opens those pages, also in an `async void` method | What only breaks in the trimmed app, which the smoke test on `main` finds |
 | An app that hangs for a minute or ends early | What only breaks on another platform |
 | An error in the app's log, if it writes one, until three seconds after Settings opened and while the app closes | An error that's logged later than that, such as after a slow download |
+| A crash while the app closes | An exception in the window's `Closed` event, if the app writes no log. The app still ends with code 0 then |
+
+An app that's still running 10 seconds after it was asked to close gets a warning and doesn't fail the check, because it may
+ask whether to save, or stay in the tray.
 
 WinUI ends an app when a page throws while it opens. So when the app still runs and shows its navigation, the first page is
 there. It runs on Windows because on the other platforms Uno leaves out a missing resource without saying so.

@@ -91,10 +91,21 @@ function Start-App([string] $From = $Layout) {
 }
 
 function Stop-App {
-    if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(10000)) {
-        Stop-Process -InputObject $app -Force -ErrorAction SilentlyContinue
-        $null = $app.WaitForExit(5000)
+    Stop-Process -InputObject $app -Force -ErrorAction SilentlyContinue
+    $null = $app.WaitForExit(5000)
+}
+
+# Closes the app as its user would. Errors and crashes count here too, because that's when apps save things.
+function Close-App {
+    if ($app.CloseMainWindow() -and $app.WaitForExit(10000)) {
+        if ($app.ExitCode -ne 0) { throw Get-ExitReason }
     }
+    else {
+        # Not a failure, because an app may ask whether to save, or stay in the tray.
+        Write-Host "::warning title=Smoke test::$step`: the app was still running 10 s after it was asked to close, so it was ended by force"
+        Stop-App
+    }
+    Assert-NothingLogged
 }
 
 function Get-AppWindow {
@@ -129,8 +140,12 @@ function Assert-Healthy {
         }
         if (-not $app.WaitForExit(30000)) { throw 'the app has no window any more, but is still running' }
     }
-    $reason = Get-LoggedError
-    throw ('the app exited with code 0x{0:X8}' -f $app.ExitCode) + ($reason ? ": $reason" : '')
+    throw Get-ExitReason
+}
+
+function Get-ExitReason {
+    $logged = Get-LoggedError
+    ('the app exited with code 0x{0:X8}' -f $app.ExitCode) + ($logged ? ": $logged" : '')
 }
 
 function Get-AppLog { Get-ChildItem "$env:LOCALAPPDATA/Packages/$family/LocalState/Logs" -Filter *.log -ErrorAction SilentlyContinue }
@@ -297,8 +312,7 @@ try {
         Save-Screenshot 'theme'
 
         Start-Step 'Restart the app'
-        Stop-App
-        Assert-NothingLogged
+        Close-App
         Start-App
 
         Start-Step 'Check that the theme was kept'
@@ -310,10 +324,8 @@ try {
     Assert-Healthy
     Save-Screenshot 'smoke'
 
-    # Errors while closing count too, because that's when apps save things.
     Start-Step 'Close the app'
-    Stop-App
-    Assert-NothingLogged
+    Close-App
 
     if ($BreakStart -and -not $StartOnly) {
         Start-Step 'Break the start'

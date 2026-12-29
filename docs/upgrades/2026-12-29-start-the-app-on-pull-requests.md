@@ -12,7 +12,7 @@ the app starts, and no check on a pull request started it. So an app that didn't
 green.
 
 `ci.yml` now starts the Windows app it has just built, waits for the first page, opens Settings and closes the app again. It
-fails when the app ends early, hangs, shows the message that it can't start, or logs an error.
+fails when the app ends early, hangs, shows the message that it can't start, logs an error, or crashes while it closes.
 
 ## Who is affected
 
