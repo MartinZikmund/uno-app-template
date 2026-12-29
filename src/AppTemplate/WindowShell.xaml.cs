@@ -8,6 +8,7 @@ using AppTemplate.Shells;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Data;
+using Uno.UI.Behaviors;
 using Windows.Foundation.Metadata;
 
 namespace AppTemplate;
@@ -62,6 +63,10 @@ public sealed partial class WindowShell : Page, IWindowShell
         AppTitleBar.Loaded += (_, _) => UpdateTitleBarInput();
         AppTitleBar.SizeChanged += AppTitleBar_SizeChanged;
         SizeChanged += (_, _) => UpdateSubtitle();
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
+        {
+            Root.LayoutUpdated += (_, _) => RestoreBottomPadding();
+        }
 
         UpdateWindowTitle();
         UpdateSubtitle();
@@ -217,6 +222,16 @@ public sealed partial class WindowShell : Page, IWindowShell
 
         // The pages unload after the shell and may still use their services. Low priority waits for all of them.
         Unloaded += (_, _) => DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, _windowScope.Dispose);
+    }
+
+    // The on-screen keyboard moves the window up. VisibleBoundsPadding then leaves out the bottom, and a text box down there
+    // slides behind the keyboard, so this puts back what's missing. Remove it once Uno has fixed
+    // https://github.com/unoplatform/uno/issues/28107.
+    private void RestoreBottomPadding()
+    {
+        var isPadded = VisibleBoundsPadding.GetPaddingMask(Root).HasFlag(VisibleBoundsPadding.PaddingMask.Bottom);
+        var missing = isPadded ? VisibleBoundsPadding.WindowPadding.Bottom - Root.Padding.Bottom : 0;
+        ShellHost.Margin = new(0, 0, 0, Math.Max(0, missing));
     }
 
     // The Android theme asks for dark status bar icons, which vanish against the dark theme.
