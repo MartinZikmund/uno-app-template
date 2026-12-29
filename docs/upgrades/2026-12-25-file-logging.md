@@ -18,9 +18,8 @@ New apps get this through the `fileLogging` option, which is on by default.
 Any app that doesn't have its own file logging or crash reporting. Skip this if it does.
 
 `mzuno-app upgrade --patch` brings the feature in, because a new option starts switched on. It also adds the dialog
-services if your app left them out. If you don't want it, discard those changes and set `"fileLogging": "false"` under
-`options` in `.template-state.json` after the patch has run. Don't add it before, because the older template doesn't
-know the option.
+services if your app left them out. To keep a patch from adding them, set `"fileLogging": "False"` in
+`.template-state.json`.
 
 ## Steps
 
@@ -103,6 +102,8 @@ replacing `AppTemplate` with your app's name.
 8. Add these strings from each of the template's `Resources.resw` files to yours: `Close`, `OpenLogsFolder`,
    `OpenLogsFolderDescription`, `OpenLogsFolderFailed` and `ErrorDialogLogHintFormat`. Keep your own `Close` if
    you already have one. Translate the values for any other language your app ships.
+
+9. In `.template-state.json`, add `"fileLogging": "True"` to `options`, so that later upgrades include it.
 
 ## Verify
 

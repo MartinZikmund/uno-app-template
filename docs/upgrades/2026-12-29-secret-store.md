@@ -24,7 +24,7 @@ If you skip it, set `"secretStore": "False"` in `.template-state.json`, so that 
 
 ## Steps
 
-`mzuno-app upgrade --patch` delivers steps 1 to 4, except where you've changed the same lines.
+`mzuno-app upgrade --patch` delivers steps 1 to 4 and 7, except where you've changed the same lines.
 
 1. Copy these from the template, and replace `AppTemplate` with your app's name:
 
@@ -83,6 +83,8 @@ If you skip it, set `"secretStore": "False"` in `.template-state.json`, so that 
 
 6. If your app has a store of its own, keep it, or read the old entry once and save it here before you delete the old code. The
    places differ, so signed-in users would be signed out otherwise.
+
+7. In `.template-state.json`, add `"secretStore": "True"` to `options`, so that later upgrades include it.
 
 ## Verify
 

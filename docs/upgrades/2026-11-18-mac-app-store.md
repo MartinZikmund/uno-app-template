@@ -20,9 +20,9 @@ Apps with the `desktop` platform that want to be on the Mac App Store. Skip this
 
 ## Steps
 
-`mzuno-app upgrade --patch` brings the files in, because the option is new and takes its default. To leave the Mac App
-Store out after a patch, delete the files listed in step 1, undo the changes from steps 2 to 4, and set
-`"macAppStore": "false"` in `.template-state.json`.
+`mzuno-app upgrade --patch` brings the files in, because the option is new and takes its default. To keep a patch from
+adding them, set `"macAppStore": "False"` in `.template-state.json`. To leave the Mac App Store out after a patch, also
+delete the files listed in step 1 and undo the changes from steps 2 to 4.
 
 By hand, from the template at https://github.com/MartinZikmund/uno-app-template/tree/main:
 
@@ -95,6 +95,8 @@ By hand, from the template at https://github.com/MartinZikmund/uno-app-template/
    - set the `APPLE_MAC_INSTALLER_P12_BASE64` and `APPLE_MACOS_PROVISIONING_PROFILE_BASE64` secrets, plus
      `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD` and the `APPSTORE_*` secrets if iOS hasn't set them. Until
      they're set, CI builds an unsigned bundle and the Mac App Store jobs skip green.
+
+7. In `.template-state.json`, add `"macAppStore": "True"` to `options`, so that later upgrades include it.
 
 ## Verify
 
