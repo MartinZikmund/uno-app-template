@@ -13,7 +13,6 @@ public partial class WindowShellViewModel : ObservableObject
     private readonly IAppRatingService _rating;
     //#endif
     private readonly IStringLocalizer _localizer;
-    private ViewModelBase? _currentPage;
     //#if (rating)
     private bool _mainPageShown;
     private bool _mainPageLeft;
@@ -32,6 +31,12 @@ public partial class WindowShellViewModel : ObservableObject
         //#endif
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
     }
+
+    /// <summary>
+    /// View model of the page that's shown now, if any.
+    /// </summary>
+    [ObservableProperty]
+    public partial ViewModelBase? CurrentPage { get; private set; }
 
     /// <summary>
     /// Title of the current page, empty when the page has none.
@@ -63,18 +68,18 @@ public partial class WindowShellViewModel : ObservableObject
     /// </summary>
     public void ShowPage(ViewModelBase? page)
     {
-        if (_currentPage is not null)
+        if (CurrentPage is not null)
         {
-            _currentPage.PropertyChanged -= OnPagePropertyChanged;
+            CurrentPage.PropertyChanged -= OnPagePropertyChanged;
         }
 
-        _currentPage = page;
+        CurrentPage = page;
 
-        if (_currentPage is not null)
+        if (CurrentPage is not null)
         {
-            _currentPage.PropertyChanged += OnPagePropertyChanged;
+            CurrentPage.PropertyChanged += OnPagePropertyChanged;
             //#if (rating)
-            _ = AskForRatingOnReturnAsync(_currentPage);
+            _ = AskForRatingOnReturnAsync(CurrentPage);
             //#endif
         }
 
@@ -86,7 +91,7 @@ public partial class WindowShellViewModel : ObservableObject
     /// </summary>
     public void LeavePage(ViewModelBase page)
     {
-        if (_currentPage == page)
+        if (CurrentPage == page)
         {
             ShowPage(null);
         }
@@ -115,7 +120,7 @@ public partial class WindowShellViewModel : ObservableObject
         }
 
         await Task.Delay(PauseBeforeRating);
-        if (_currentPage == page)
+        if (CurrentPage == page)
         {
             await _rating.TryPromptForRatingAsync();
         }
@@ -139,5 +144,5 @@ public partial class WindowShellViewModel : ObservableObject
         }
     }
 
-    private void UpdateTitle() => Title = _currentPage?.PageTitle ?? "";
+    private void UpdateTitle() => Title = CurrentPage?.PageTitle ?? "";
 }

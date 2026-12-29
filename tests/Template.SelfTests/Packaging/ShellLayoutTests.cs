@@ -60,7 +60,7 @@ public class ShellLayoutTests
         var files = File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml"))
             + File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml.cs"));
 
-        files.Should().MatchRegex(@"\.ShowSections\(|""SettingsItem""|\{x:Bind AutomationId\}|section\.AutomationId");
+        files.Should().MatchRegex(@"\.ShowSections\(|""SettingsItem""|\{x:Bind AutomationId\}|section\.AutomationId|\$""\{command\.Id\}Item""");
     }
 
     // Apps may choose other sizes, so this isn't in their tests.

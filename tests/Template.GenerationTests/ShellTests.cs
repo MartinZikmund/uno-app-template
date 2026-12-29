@@ -11,6 +11,7 @@ public class ShellTests
         ["left"] = "LeftShell",
         ["top"] = "TopShell",
         ["store"] = "StoreShell",
+        ["menu"] = "MenuShell",
     };
 
     public static IEnumerable<object[]> Choices => _shells.Keys.Select(choice => new object[] { choice });
@@ -24,6 +25,7 @@ public class ShellTests
         ShellFiles(app).Should().Equal(_shells[choice]);
         app.Read("src/App1/App.xaml.cs").Should().Contain($"services.AddScoped<IShell, {_shells[choice]}>();");
         app.Read(".template-state.json").Should().Contain($"\"shell\": \"{choice}\"");
+        app.Exists("src/App1.Core/Infrastructure/Keyboard.cs").Should().Be(choice is "menu", "the others don't listen for keys themselves");
 
         // docs/shells.md compares them all, so an app can switch later.
         foreach (var file in app.TextFiles().Where(file => !file.EndsWith("shells.md", StringComparison.Ordinal)))
@@ -43,17 +45,20 @@ public class ShellTests
     [DynamicData(nameof(Choices))]
     [TestCategory("Build")]
     [DoNotParallelize]
-    public void Shell_WithEveryOptionOff_Builds(string choice)
+    public void Shell_WithEveryOptionOff_BuildsAndItsTestsPass(string choice)
     {
         var app = TemplateFixture.Generate(
             $"b-shell-{choice}", "Contoso", "--platforms", "desktop", "--shell", choice,
             "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
             "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--dev-assets", "false",
-            "--worktree-identity", "false", "--xaml-styler", "false", "--tests", "false", "--ci", "false",
+            "--worktree-identity", "false", "--xaml-styler", "false", "--ci", "false",
             "--packaging", "false", "--agents", "false", "--spec-kit", "false", "--community", "false");
         try
         {
             TemplateFixture.Run("dotnet", ["build", app.Path("src/Contoso/Contoso.csproj"), "-f", "net11.0-desktop", "-v", "q", "-nologo"], app.Root);
+
+            // A shell can bring tests that expect something an option removes.
+            TemplateFixture.Run("dotnet", ["test", app.Path("tests/Contoso.Core.Tests/Contoso.Core.Tests.csproj")], app.Root);
         }
         finally
         {

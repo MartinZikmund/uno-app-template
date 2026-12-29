@@ -39,6 +39,9 @@ One page per topic. Keep it that way.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
 <!--#endif-->
+<!--#if (menuShell)-->
+- [menu-commands.md](./menu-commands.md) — the menus, the row of commands and the shortcuts: adding a command, also one that belongs to a page.
+<!--#endif-->
 - [privacy-policy.md](./privacy-policy.md) — the Privacy policy link in Settings, the `AppConfig:PrivacyPolicyUrl` setting behind it, and what each store asks for.
 - [reduced-motion.md](./reduced-motion.md) — asking on each platform whether the user turned animations off, before the app animates something itself.
 <!--#if (displayRequest)-->

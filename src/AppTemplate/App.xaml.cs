@@ -1,3 +1,6 @@
+//#if (menuShell)
+using AppTemplate.Core.Commands;
+//#endif
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
 using AppTemplate.Core.Navigation;
@@ -213,6 +216,11 @@ public partial class App : Application, IApplication
         //#endif
         //#if (storeShell)
         services.AddScoped<IShell, StoreShell>();
+        //#endif
+        //#if (menuShell)
+        services.AddScoped<IShell, MenuShell>();
+        services.AddScoped<AppCommands>();
+        services.AddScoped<MenuViewModel>();
         //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);

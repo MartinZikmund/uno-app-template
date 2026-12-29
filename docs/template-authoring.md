@@ -137,11 +137,12 @@ A new app picks one shell, and this repository compiles them all. Say you're add
    ```
 
 5. **Add its line** to `_shells` in `tests/Template.GenerationTests/ShellTests.cs`. That checks that an app with it has
-   nothing of the others, and that it compiles with every option off.
+   nothing of the others, and that with every option off, it compiles and its own tests pass.
 6. **Add its row** to both tables in [shells.md](./shells.md), and write an upgrade note.
 
 If a shell needs a control of its own, put it next to the shell and name it after it, such as `RailShellButton`, so the
-modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too.
+modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too. If it listens for ⌘ itself,
+use `Keyboard` in `AppTemplate.Core`, and add your shell to the condition that leaves `Keyboard.cs` out.
 
 **To run one,** build the Dev channel and choose it in **Settings > Shell**, then restart. That card and
 `RepositoryShells.cs` exist only here. CI starts only the first shell, so try yours yourself, on every kind of head. On
