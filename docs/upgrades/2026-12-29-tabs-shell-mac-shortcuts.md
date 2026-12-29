@@ -50,11 +50,16 @@ only shows progress. The shell did nothing, as it should, but the browser took t
    - `tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs`
    - `docs/document-tabs.md`
 
-2. In `src/AppTemplate/Shells/TabsShell.xaml.cs`, add `using AppTemplate.Core.Infrastructure;` and this field:
+2. In `src/AppTemplate/Shells/TabsShell.xaml.cs`, add `using AppTemplate.Core.Infrastructure;` and these fields:
 
    ```csharp
    // Those with ⌘. All others are accelerators.
    private readonly Dictionary<VirtualKey, Action> _commandShortcuts = [];
+
+   #if HAS_UNO
+   // Gets the focus back before the next shortcut runs, see Top_PreviewKeyDown.
+   private Control? _textBox;
+   #endif
    ```
 
 3. In `AddShortcuts` in the same file, replace this line:
@@ -135,12 +140,39 @@ only shows progress. The shell did nothing, as it should, but the browser took t
    // Not KeyDown, because a text box goes by the key's place: on a French keyboard, it would undo with ⌘W.
    private void Top_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
    {
-       if (!e.Handled && Keyboard.GetModifiers(e) == VirtualKeyModifiers.Windows
-           && _commandShortcuts.TryGetValue(Keyboard.GetKey(e), out var action))
+       var key = Keyboard.GetKey(e);
+       if (e.Handled || Keyboard.GetModifiers(e) != VirtualKeyModifiers.Windows
+           || !_commandShortcuts.TryGetValue(key, out var action))
        {
-           e.Handled = true;
-           Run(action);
+           return;
        }
+
+       e.Handled = true;
+
+       // Uno's text boxes act on it all the same, by its place, and with a French ⌘W, the last typing would be lost: in this
+       // tab, in the next one or in a dialog. So the focus is elsewhere until the key press is over.
+       // This can go once https://github.com/unoplatform/uno/issues/27026 is fixed.
+       var focused = FocusManager.GetFocusedElement(XamlRoot!);
+       if (key != e.Key && focused is TextBox or PasswordBox or RichEditBox)
+       {
+           _textBox = (Control)focused;
+           IsTabStop = true;
+           Focus(FocusState.Programmatic);
+       }
+
+       // All of them wait, so that they run in the order somebody pressed them.
+       var isDialogOpen = IsDialogOpen();
+       DispatcherQueue.TryEnqueue(() =>
+       {
+           _textBox?.Focus(FocusState.Programmatic);
+           _textBox = null;
+           IsTabStop = false;
+
+           if (!isDialogOpen)
+           {
+               Run(action);
+           }
+       });
    }
    #endif
 
