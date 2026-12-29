@@ -47,7 +47,7 @@ public sealed partial class AppCommands
         AppCommand about = new("About", localizer["About"], ShowAboutCommand, "\uE946");
         //#endif
 
-        AppCommand back = new("Back", localizer["Back"], GoBackCommand, shortcut: new(VirtualKey.Left, VirtualKeyModifiers.Menu));
+        AppCommand back = new("Back", localizer["Back"], GoBackCommand, shortcut: Shortcut.Back());
         List<AppCommand> exit = [];
         if (HasExit)
         {

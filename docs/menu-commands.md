@@ -75,12 +75,14 @@ If several pages can save, give their view models an interface with a `SaveComma
 ## Shortcuts
 
 - `Shortcut.Ctrl(VirtualKey.S)` is Ctrl+S, and ⌘S on macOS and iOS. For other keys, write `new(VirtualKey.F5)`.
+- Back is Alt+Left, and ⌘+[ on macOS and iOS, because ⌥+Left goes back one word in a text box there.
 - They work in the whole window and at every width, also while someone types in a text box. While a dialog is open, they do
   nothing.
 - Two pages can have the same shortcut for different things. Two commands that are there at the same time can't, and
   `AppCommandsTests` checks that.
 <!--#if (hasWasm)-->
 - A browser keeps some for itself, such as Ctrl+N, Ctrl+T and Ctrl+W.
+- In a browser on a Mac, they are the same as on Windows, so ⌥+Left is Back there.
 <!--#endif-->
 <!--#if (hasWindows)-->
 - On Windows, Alt shows a letter on each menu and each command in it. The shell picks the first letter of the title that's
