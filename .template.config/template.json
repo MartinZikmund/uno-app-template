@@ -55,7 +55,8 @@
         { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." },
         { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." },
         { "choice": "tabs", "displayName": "Document tabs", "description": "A tab for each open page, like in a browser. For several documents at once." },
-        { "choice": "menu", "displayName": "Menu bar", "description": "Menus and a row of commands above the page. For editors and tools with many commands." }
+        { "choice": "menu", "displayName": "Menu bar", "description": "Menus and a row of commands above the page. For editors and tools with many commands." },
+        { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
@@ -63,6 +64,7 @@
     "storeShell": { "type": "computed", "value": "(shell == store)" },
     "tabsShell": { "type": "computed", "value": "(shell == tabs)" },
     "menuShell": { "type": "computed", "value": "(shell == menu)" },
+    "singleShell": { "type": "computed", "value": "(shell == single)" },
 
     "title": {
       "type": "parameter",
@@ -617,7 +619,13 @@
           ]
         },
         {
-          "condition": "(storeShell || tabsShell || menuShell)",
+          "condition": "(!singleShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/SingleShell.*"
+          ]
+        },
+        {
+          "condition": "(storeShell || tabsShell || menuShell || singleShell)",
           "exclude": [
             "src/AppTemplate/Shells/NavigationViewSections.cs"
           ]

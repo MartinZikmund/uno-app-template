@@ -293,6 +293,9 @@ public sealed partial class WindowShell : Page, IWindowShell
             {
                 content.SizeChanged += (_, _) => UpdateTitleBarInput();
             }
+
+            TitleBarEnd.Child = _shell.TitleBarEnd;
+            TitleBarEnd.SizeChanged += (_, _) => UpdateTitleBarInput();
         }
         else
         {

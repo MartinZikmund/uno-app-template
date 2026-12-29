@@ -12,14 +12,15 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 | `store` | A narrow bar on the left with an icon above each title | Three to seven sections with short titles that should always show, as in the Microsoft Store. |
 | `tabs` | A tab for each open page, in the title bar | Several documents or records open at once, like in a browser. |
 | `menu` | Menus such as File and Help, and a row of commands below them | Editors and tools with many commands and one place to work, like Notepad. |
+| `single` | Only a button for Settings. With several sections, also a small row above the page | Small tools with one to three sections, such as a calculator, a timer or a converter. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `store` | `tabs` | `menu` |
-|---|---|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands |
+| Width | `left` | `top` | `store` | `tabs` | `menu` | `single` |
+|---|---|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row | The whole row, if there is one |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" | The row scrolls, and "More" lists all sections |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands | Bottom bar. With one section, only the button for Settings |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
@@ -40,6 +41,15 @@ With `menu`, the bottom bar has the main commands instead, and the sections are 
 How to add your own commands is in [menu-commands.md](./menu-commands.md).
 <!--#endif-->
 
+The `single` shell has the button for Settings in the title bar. Linux, the web and phones don't have one, so there it's in a
+row above the page. The row with the sections hides while Settings is open, and the back button leads back. The shell still
+works with four or more sections, but `top` shows them better. With about nine or more, you can scroll the row so far that Tab
+skips the open section and goes to "More", and Shift+Tab stops there.
+
+<!--#if (hasWindows || hasDesktop)-->
+For a small tool you may also want [a smaller window](./window.md#size).
+
+<!--#endif-->
 ## Add a section
 
 1. Add the page: view model, view and registration, as in [views.md](./views.md#adding-a-view).
@@ -79,6 +89,13 @@ public UIElement? TitleBarContent => _search;
 
 Linux, the web and phones have no title bar to draw into, so there it's a row above the shell. In a narrow window, the title
 bar hides it, so don't make it the only way to something.
+
+`TitleBarEnd` is for a button or two next to the window's own, such as Settings. The title bar never hides it, and shortens a
+long app name instead. It's only for heads with a title bar. On the others, the shell has to show its buttons itself, as
+`SingleShell` does when `WindowShell.HasTitleBar` is `false`.
+
+Use `TitleBarContent` and `TitleBarEnd` together only if your app's name is short. The title bar doesn't shorten the name
+then, and in a narrow window on Windows, a long one pushes the button under the window's own.
 
 When something inside it moves without the whole content changing its size, such as a new tab that pushes a button along,
 call `IWindowShell.UpdateTitleBarInput()`. Otherwise the mouse drags the window where the button is now.

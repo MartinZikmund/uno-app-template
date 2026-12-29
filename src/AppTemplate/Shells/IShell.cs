@@ -29,4 +29,11 @@ public interface IShell
     /// What to show in the middle of the title bar, such as a search box. Heads without a title bar show it above the shell.
     /// </summary>
     UIElement? TitleBarContent => null;
+
+    /// <summary>
+    /// What to show at the end of the title bar, such as a Settings button. A long app name is shortened to make room for it,
+    /// but not next to <see cref="TitleBarContent"/>. Heads without a title bar don't use it, so there the shell has to show
+    /// the same itself.
+    /// </summary>
+    UIElement? TitleBarEnd => null;
 }

@@ -13,6 +13,7 @@ public class ShellTests
         ["store"] = "StoreShell",
         ["tabs"] = "TabsShell",
         ["menu"] = "MenuShell",
+        ["single"] = "SingleShell",
     };
 
     public static IEnumerable<object[]> Choices => _shells.Keys.Select(choice => new object[] { choice });

@@ -226,6 +226,9 @@ public partial class App : Application, IApplication
         services.AddScoped<AppCommands>();
         services.AddScoped<MenuViewModel>();
         //#endif
+        //#if (singleShell)
+        services.AddScoped<IShell, SingleShell>();
+        //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);
         //#endif
