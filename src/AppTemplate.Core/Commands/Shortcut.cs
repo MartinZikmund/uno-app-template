@@ -20,8 +20,20 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     private static readonly bool _isApple = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ||
         (OperatingSystem.IsBrowser() && IsApplePlatform(JSHost.GlobalThis.GetPropertyAsJSObject("navigator")?.GetPropertyAsString("platform")));
 
+    // Ctrl, or ⌘ on Apple's systems
+    private static readonly VirtualKeyModifiers _ctrl = _isApple ? VirtualKeyModifiers.Windows : VirtualKeyModifiers.Control;
+
     /// <summary>Whether it's one with ⌘. A KeyboardAccelerator ignores ⌘+[, and on Uno also any with ⌘ in a text box.</summary>
     public bool HasCommandKey => Modifiers.HasFlag(VirtualKeyModifiers.Windows);
+
+    /// <summary>Whether a text box cuts, copies or pastes with it.</summary>
+    public bool IsForClipboard => VirtualKey switch
+    {
+        VirtualKey.X or VirtualKey.C or VirtualKey.V => Modifiers.HasFlag(_ctrl),
+        VirtualKey.Insert => Modifiers.HasFlag(_ctrl) || Modifiers.HasFlag(VirtualKeyModifiers.Shift),
+        VirtualKey.Delete => Modifiers == VirtualKeyModifiers.Shift,
+        _ => false,
+    };
 
     /// <summary>Whether this is what a browser calls a Mac, an iPhone or an iPad.</summary>
     public static bool IsApplePlatform(string? platform) =>
@@ -29,7 +41,7 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
 
     /// <summary>A key with Ctrl, or with ⌘ on Apple's systems.</summary>
     public static Shortcut Ctrl(VirtualKey key, VirtualKeyModifiers others = VirtualKeyModifiers.None) =>
-        new(key, others | (_isApple ? VirtualKeyModifiers.Windows : VirtualKeyModifiers.Control));
+        new(key, others | _ctrl);
 
     /// <summary>Goes back to the last page: Alt+Left, or ⌘+[ on Apple's systems.</summary>
     public static Shortcut Back() => Back(_isApple);

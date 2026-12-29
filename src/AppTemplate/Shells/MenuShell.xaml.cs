@@ -254,10 +254,14 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
     }
 
     // While a dialog is open, shortcuts do nothing. They count as handled then, or a browser would go back itself.
-    private bool TryRun(Shortcut shortcut) => IsDialogOpen() || ViewModel.TryRun(shortcut);
+    private bool TryRun(Shortcut shortcut) => IsDialogOpen() || (!IsForTextBox(shortcut) && ViewModel.TryRun(shortcut));
 
     private bool IsDialogOpen() =>
         VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog);
+
+    // A text box cuts, copies and pastes itself, but doesn't mark the key as handled.
+    private bool IsForTextBox(Shortcut shortcut) =>
+        shortcut.IsForClipboard && FocusManager.GetFocusedElement(XamlRoot!) is TextBox or PasswordBox or RichEditBox;
 
 #if HAS_UNO
     // On the topmost element, because Uno sends keys there when nothing has the focus:

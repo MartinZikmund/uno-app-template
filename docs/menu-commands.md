@@ -85,8 +85,10 @@ If several pages can save, give their view models an interface with a `SaveComma
   which types ú on a Czech keyboard and ü on a German one. So Back works with that key, but the menu doesn't show it.
 - Letters go by their place too, but the menus do show them. On Czech and German keyboards, Y and Z are swapped. On French
   ones, A, Q, W, Z, M and the comma are elsewhere, so ⌘+comma for Settings is on another key there.
-- They work in the whole window and at every width, also while someone types in a text box. Only Alt+Left moves the cursor
-  there, and on Windows, Ctrl+comma starts a letter such as ç. While a dialog is open, shortcuts do nothing.
+- They work in the whole window and at every width, also while someone types in a text box. While a dialog is open, they do
+  nothing.
+- A text box keeps its own: Ctrl+Z, Y, A, X, C and V, or the same with ⌘, and Insert with Ctrl or Shift. There, your Cut runs
+  from the menu, but not with Ctrl+X. Alt+Left moves the cursor, and on Windows, Ctrl+comma starts a letter such as ç.
 - Two pages can have the same shortcut for different things. Two commands that are there at the same time can't, and
   `AppCommandsTests` checks that.
 <!--#if (hasWasm)-->
