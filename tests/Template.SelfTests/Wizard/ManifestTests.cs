@@ -53,6 +53,19 @@ public class ManifestTests
     }
 
     [TestMethod]
+    [DataRow("""{ "groups": [ { "id": "g", "title": "G", "description": "D", "icon": "x", "features": [ "a" ] } ], "requires": {} }""", "")]
+    [DataRow("""{ "groups": [ { "id": "g", "title": "G", "description": "D", "icon": "x", "features": [ "a" ] } ], "icons": { "a": "y" }, "requires": {} }""", "y")]
+    public void Parse_FeatureIcon_IsOptional(string wizard, string expected)
+    {
+        var manifest = TemplateManifest.Parse(
+            """{ "shortName": "x", "symbols": { "platforms": { "type": "parameter", "datatype": "choice", "choices": [] }, "a": { "type": "parameter", "datatype": "bool", "defaultValue": "true", "displayName": "A", "description": "A" } } }""",
+            """{ "symbolInfo": {} }""",
+            wizard);
+
+        manifest.FindFeature("a")!.Icon.Should().Be(expected);
+    }
+
+    [TestMethod]
     public void RealConfig_EveryFeatureHasACliNameAndAnIdeEntry()
     {
         var manifest = WizardTestData.RealManifest();

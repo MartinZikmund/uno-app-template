@@ -34,19 +34,48 @@ public class WizardViewModelTests
     }
 
     [TestMethod]
-    public void EveryShell_HasADrawing()
+    [DataRow("shell", "ShellDrawing", "Adding a shell")]
+    [DataRow("platforms", "PlatformDrawing", "Adding a platform")]
+    public void EveryShellAndPlatform_HasADrawing(string option, string drawing, string section)
     {
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var drawings = XDocument.Load(Path.Combine(WizardTestData.RepoRoot, "tools", "Wizard.Ui", "Themes", "ShellDrawings.xaml"))
+        var drawings = XDocument.Load(Path.Combine(WizardTestData.RepoRoot, "tools", "Wizard.Ui", "Themes", $"{drawing}s.xaml"))
             .Root!.Elements()
             .Select(element => element.Attribute(x + "Key")?.Value)
             .ToList();
 
-        drawings.Should().Contain("ShellDrawing.other", "it stands in for a shell without one");
-        foreach (var shell in ChoicesOf(TemplateOptions().Single(option => option.Name == "shell")))
+        drawings.Should().Contain($"{drawing}.other", "it stands in for one without a drawing");
+        foreach (var choice in ChoicesOf(TemplateOptions().Single(candidate => candidate.Name == option)))
         {
-            drawings.Should().Contain($"ShellDrawing.{shell}", "the wizard shows a picture of each shell. See \"Adding a shell\" in docs/template-authoring.md");
+            drawings.Should().Contain($"{drawing}.{choice}", $"the wizard shows a picture of it. See \"{section}\" in docs/template-authoring.md");
         }
+    }
+
+    [TestMethod]
+    public void EveryFeature_HasAnIconOfItsOwn()
+    {
+        var manifest = WizardTestData.RealManifest();
+        var characters = SymbolFont.ReadCharacters();
+        var icons = manifest.Features.Select(feature => (feature.Id, feature.Icon))
+            .Concat(manifest.Groups.Select(group => (group.Id, group.Icon)))
+            .Append((Id: "the neutral one", Icon: Picture.NeutralGlyph))
+            .ToList();
+
+        foreach (var (id, icon) in icons)
+        {
+            icon.Should().HaveLength(1, $"the wizard shows an icon for '{id}'. See \"Adding a feature\" in docs/template-authoring.md");
+            characters.Contains(icon[0]).Should().BeTrue($"a browser shows an empty box for '{id}' if its font doesn't have the icon");
+        }
+
+        icons.Select(icon => icon.Icon).Should().OnlyHaveUniqueItems("people recognize what they picked by them");
+    }
+
+    [TestMethod]
+    public void AFeatureWithoutAnIcon_GetsTheNeutralOne()
+    {
+        ManifestFeature feature = new("new", "new", "New", "New.", true);
+
+        Picture.Of(feature).Glyph.Should().Be(Picture.NeutralGlyph);
     }
 
     [TestMethod]
@@ -180,6 +209,36 @@ public class WizardViewModelTests
 
         wizard.SelectedStep.Kind.Should().Be(StepKind.App);
         wizard.RequestedField.Should().Be("NameTextBox");
+    }
+
+    [TestMethod]
+    public void TheOverview_ShowsThePicturesOfTheChoices()
+    {
+        var wizard = Load();
+        wizard.StartingPoints.Single(item => item.Point.Id == "mobile").IsSelected = true;
+        Feature(wizard, "rating").IsOn = false;
+
+        wizard.PlatformPictures.Should().Equal(new Picture("Android", Platform: "android"), new Picture("iOS", Platform: "ios"));
+        var share = Feature(wizard, "share");
+        wizard.FeaturePictures.Should().Contain(new Picture(share.Title, Glyph: share.Glyph));
+        wizard.FeaturePictures.Select(picture => picture.Name).Should().NotContain(Feature(wizard, "rating").Title);
+        wizard.Overview.Single(item => item.Title == "Platforms").Pictures.Should().Equal(wizard.PlatformPictures);
+        wizard.Overview.Single(item => item.Title == "Features").Pictures.Should().Equal(wizard.FeaturePictures);
+        wizard.Overview.Single(item => item.Title == "App shell").Shell.Should().Be(wizard.SelectedShell!.Id);
+    }
+
+    [TestMethod]
+    public void ThePreview_FollowsTheDetails()
+    {
+        var wizard = Load();
+        wizard.Name = "contoso";
+        wizard.Preview.Should().Be(new AppPreview("contoso", wizard.Preview.Publisher, "com.example.contoso"));
+        wizard.Preview.Initial.Should().Be("C");
+
+        wizard.Details.Single(item => item.Id == "title").Value = "Photos";
+        wizard.Details.Single(item => item.Id == "publisher").Value = "Contoso Ltd.";
+
+        wizard.Preview.Should().Be(new AppPreview("Photos", "Contoso Ltd.", "com.example.contoso"));
     }
 
     [TestMethod]
