@@ -305,11 +305,8 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
             KeyboardAccelerator shortcut = new() { Modifiers = VirtualKeyModifiers.Control, Key = key };
             shortcut.Invoked += (_, args) =>
             {
-                args.Handled = !IsDialogOpen();
-                if (args.Handled)
-                {
-                    action();
-                }
+                args.Handled = true;
+                Run(action);
             };
             window.KeyboardAccelerators.Add(shortcut);
         }
@@ -329,20 +326,31 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
             top = parent;
         }
 
-        top.KeyDown -= Top_KeyDown;
-        top.KeyDown += Top_KeyDown;
+        top.PreviewKeyDown -= Top_PreviewKeyDown;
+        top.PreviewKeyDown += Top_PreviewKeyDown;
     }
 
-    private void Top_KeyDown(object sender, KeyRoutedEventArgs e)
+    // Not KeyDown, because a text box goes by the key's place: on a French keyboard, it would undo with ⌘W.
+    private void Top_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (!e.Handled && Keyboard.GetModifiers(e) == VirtualKeyModifiers.Windows && !IsDialogOpen()
+        if (!e.Handled && Keyboard.GetModifiers(e) == VirtualKeyModifiers.Windows
             && _commandShortcuts.TryGetValue(Keyboard.GetKey(e), out var action))
         {
             e.Handled = true;
-            action();
+            Run(action);
         }
     }
 #endif
+
+    // Shortcuts do nothing while a dialog is open, but still count as handled. Otherwise, a browser would take Ctrl+W or ⌘W
+    // and close an installed app.
+    private void Run(Action action)
+    {
+        if (!IsDialogOpen())
+        {
+            action();
+        }
+    }
 
     // On Uno, shortcuts work behind a dialog too. Everywhere, the focus stays in the window when the dialog has nothing to
     // focus, and so do the keys.
