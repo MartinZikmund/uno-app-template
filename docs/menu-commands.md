@@ -82,7 +82,8 @@ If several pages can save, give their view models an interface with a `SaveComma
   fails for them. ⌘+[ works because the shell listens for shortcuts with ⌘ itself.
 - Back is Alt+Left, and ⌘+[ on macOS, because ⌥+Left goes back one word in a text box there.
 - On macOS, a shortcut goes by the key's place on a US keyboard, not by what the key types. ⌘+[ is the key right of P,
-  which types ú on a Czech keyboard and ü on a German one. So Back works with that key, but the menu doesn't show it.
+  which types ú on a Czech keyboard and ü on a German one. So Back works with that key, but the menu doesn't show it
+  ([unoplatform/uno#28125](https://github.com/unoplatform/uno/issues/28125)).
 - Letters go by their place too, but the menus do show them. On Czech and German keyboards, Y and Z are swapped. On French
   ones, A, Q, W, Z, M and the comma are elsewhere, so ⌘+comma for Settings is on another key there.
 - They work in the whole window and at every width, also while someone types in a text box. While a dialog is open, they do

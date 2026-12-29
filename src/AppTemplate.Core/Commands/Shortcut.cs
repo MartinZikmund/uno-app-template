@@ -24,6 +24,7 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     private static readonly VirtualKeyModifiers _ctrl = _isApple ? VirtualKeyModifiers.Windows : VirtualKeyModifiers.Control;
 
     /// <summary>Whether it's one with ⌘. A KeyboardAccelerator ignores ⌘+[, and on Uno also any with ⌘ in a text box.</summary>
+    /// <remarks>https://github.com/unoplatform/uno/issues/28124</remarks>
     public bool HasCommandKey => Modifiers.HasFlag(VirtualKeyModifiers.Windows);
 
     /// <summary>Whether a text box cuts, copies or pastes with it.</summary>
@@ -55,7 +56,7 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     public static Shortcut From(KeyRoutedEventArgs e) => new(e.Key, GetModifiers(e));
 
     // Internal in Uno, but the public InputKeyboardSource is wrong on macOS: it forgets ⌘ when ⇧, ⌥ or ⌃ goes up or down,
-    // and doesn't know the ⌘ on the right.
+    // and doesn't know the ⌘ on the right. See https://github.com/unoplatform/uno/issues/28126
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_KeyboardModifiers")]
     private static extern VirtualKeyModifiers GetModifiers(KeyRoutedEventArgs e);
 #endif
