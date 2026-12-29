@@ -1,7 +1,7 @@
 ---
 title: Generate the Dev icon and splash at build time
 impact: optional
-features: [devAssets]
+features: []
 platforms: []
 ---
 
@@ -25,6 +25,7 @@ Apps with hand-made Dev artwork, or with none. Skip this if `src/DevAssets.targe
 
 3. Remove any per-channel `UnoIconForegroundFile` or `UnoIconBackgroundFile` overrides from your head project, and
    delete the Dev artwork they pointed at.
+4. In `.template-state.json`, set `"devAssets": "True"`, so that later changes to this reach your app too.
 
 ## Verify
 

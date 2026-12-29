@@ -131,6 +131,51 @@ jobs:
       # not on a release branch.
       - name: Build ${{ matrix.name }}
         run: dotnet build src/AppTemplate/AppTemplate.csproj -c Release -f ${{ matrix.tfm }} -p:AppChannel=Dev
+      #if (hasWindows)
+
+      # A missing service or XAML resource only shows when the app runs, so start it once and open Settings. On Windows,
+      # because WinUI fails where Uno carries on without the resource. See docs/windows-packaging.md.
+      - uses: microsoft/setup-WinAppCli@v0.3
+        if: matrix.name == 'windows'
+        with:
+          # Pinned, because winapp is a preview.
+          version: 'v0.8.0'
+
+      - name: Start the app
+        if: matrix.name == 'windows'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $build = 'src/AppTemplate/bin/Release/${{ matrix.tfm }}'
+          ./.github/scripts/smoke_windows.ps1 -StartOnly -Layout $build -Manifest "$build/AppxManifest.xml" -Output "$env:RUNNER_TEMP/smoke"
+      #if (false)
+
+      # Only here: an app has one shell, this repository has them all.
+      - name: Start the app with each of the other shells
+        if: matrix.name == 'windows'
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $build = 'src/AppTemplate/bin/Release/${{ matrix.tfm }}'
+          $failed = 0
+          foreach ($shell in (Get-ChildItem src/AppTemplate/Shells/*Shell.xaml).BaseName -ne 'LeftShell') {
+            Write-Host "--- $shell"
+            ./.github/scripts/smoke_windows.ps1 -StartOnly -Layout $build -Manifest "$build/AppxManifest.xml" `
+              -Output "$env:RUNNER_TEMP/smoke/$shell" -AppArguments "--shell=$shell"
+            if ($LASTEXITCODE -ne 0) { $failed = 1; Write-Host "::error::The app doesn't start with $shell." }
+          }
+          exit $failed
+      #endif
+
+      # A screenshot, the elements on the screen and the app's log.
+      - uses: actions/upload-artifact@v7
+        if: failure() && matrix.name == 'windows'
+        with:
+          name: start-failure
+          path: ${{ runner.temp }}/smoke
+          retention-days: 14
+          if-no-files-found: ignore
+      #endif
   #endif
 
 # Keep this line last: the template engine can't close a block on a file's final line.

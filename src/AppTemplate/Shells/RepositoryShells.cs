@@ -1,3 +1,5 @@
+using AppTemplate.Core.Navigation;
+using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Xaml.Automation;
@@ -11,6 +13,7 @@ namespace AppTemplate.Shells;
 internal static class RepositoryShells
 {
     private const string SettingKey = "RepositoryShell";
+    private const string Option = "--shell=";
 
     public static IReadOnlyList<string> Names { get; private set; } = [];
 
@@ -21,16 +24,37 @@ internal static class RepositoryShells
         set => ApplicationData.Current.LocalSettings.Values[SettingKey] = value;
     }
 
-    /// <summary>Leaves one of the registered shells: the chosen one, or the first.</summary>
+    /// <summary>
+    /// Leaves one of the registered shells: the one from the command line, which CI uses, the chosen one, or the first.
+    /// </summary>
     public static void KeepChosen(IServiceCollection services)
     {
         var shells = services.Where(service => service.ServiceType == typeof(IShell)).ToList();
         Names = shells.Select(shell => shell.ImplementationType!.Name).ToList();
 
-        var kept = shells.Find(shell => AppEnvironment.IsDevChannel && shell.ImplementationType!.Name == Chosen) ?? shells[0];
+        var requested = Environment.GetCommandLineArgs().FirstOrDefault(argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
+        if (requested is not null && !Names.Contains(requested))
+        {
+            throw new InvalidOperationException($"There is no shell called {requested}.");
+        }
+
+        var name = requested ?? Chosen;
+        var kept = shells.Find(shell => AppEnvironment.IsDevChannel && shell.ImplementationType!.Name == name) ?? shells[0];
         foreach (var other in shells.Where(shell => shell != kept))
         {
             services.Remove(other);
+        }
+    }
+
+    /// <summary>Only the explorer shell can show the folders.</summary>
+    public static void LeaveOutSectionsOfOtherShells(IServiceCollection services)
+    {
+        if (services.Single(service => service.ServiceType == typeof(IShell)).ImplementationType != typeof(ExplorerShell))
+        {
+            services.AddScoped(sp => new SectionsViewModel(
+                AppSections.All.Where(section => section.Section != NavigationSection.Folders),
+                sp.GetRequiredService<INavigationService>(),
+                sp.GetRequiredService<IStringLocalizer>()));
         }
     }
 }

@@ -19,6 +19,9 @@
     <PackageVersion Include="sqlite-net-e" Version="1.11.285" />
     <PackageVersion Include="SourceGear.sqlite3" Version="3.53.4" />
     <!--#endif-->
+    <!--#if (secretStore && (hasWindows || hasDesktop))-->
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
+    <!--#endif-->
     <!--#if (rating)-->
     <!--#if (hasAndroid)-->
     <PackageVersion Include="Xamarin.Google.Android.Play.Review" Version="2.0.2.10" />

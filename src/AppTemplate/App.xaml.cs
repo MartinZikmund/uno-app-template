@@ -1,6 +1,9 @@
 //#if (menuShell)
 using AppTemplate.Core.Commands;
 //#endif
+//#if (explorerShell)
+using AppTemplate.Core.Explorer;
+//#endif
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
 using AppTemplate.Core.Navigation;
@@ -23,6 +26,9 @@ using AppTemplate.Services.Logging;
 using AppTemplate.Services.Navigation;
 //#if (rating)
 using AppTemplate.Services.Rating;
+//#endif
+//#if (secretStore)
+using AppTemplate.Services.Secrets;
 //#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
@@ -170,6 +176,9 @@ public partial class App : Application, IApplication
         services.AddSingleton<IBackupService, BackupService>();
 #endif
         //#endif
+        //#if (secretStore)
+        services.AddSingleton(SecretStores.Create);
+        //#endif
         //#if (fileLogging)
         services.AddSingleton<ILogFolderProvider>(new LogFolderProvider(_logFolder));
         services.AddSingleton<IFolderLauncher, FolderLauncher>();
@@ -204,6 +213,10 @@ public partial class App : Application, IApplication
             var service = new NavigationService(sp.GetRequiredService<IFrameProvider>());
             service.RegisterView(typeof(Views.MainView), typeof(MainViewModel));
             service.RegisterView(typeof(Views.SettingsView), typeof(SettingsViewModel));
+            //#if (explorerShell)
+            service.RegisterView(typeof(Views.FolderView), typeof(FolderViewModel));
+            service.RegisterView(typeof(Views.SampleItemView), typeof(SampleItemViewModel));
+            //#endif
             return service;
         });
 
@@ -229,6 +242,14 @@ public partial class App : Application, IApplication
         //#if (singleShell)
         services.AddScoped<IShell, SingleShell>();
         //#endif
+        //#if (explorerShell)
+        services.AddScoped<IShell, ExplorerShell>();
+        services.AddScoped<ExplorerViewModel>();
+        services.AddScoped<IExplorerSource, SampleFolders>();
+        //#endif
+        //#if (canvasShell)
+        services.AddScoped<IShell, CanvasShell>();
+        //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);
         //#endif
@@ -239,10 +260,17 @@ public partial class App : Application, IApplication
             AppSections.All,
             sp.GetRequiredService<INavigationService>(),
             sp.GetRequiredService<IStringLocalizer>()));
+        //#if (false)
+        RepositoryShells.LeaveOutSectionsOfOtherShells(services);
+        //#endif
 
         // Transient ViewModels (new instance per navigation)
         services.AddTransient<MainViewModel>();
         services.AddTransient<SettingsViewModel>();
+        //#if (explorerShell)
+        services.AddTransient<FolderViewModel>();
+        services.AddTransient<SampleItemViewModel>();
+        //#endif
     }
 
     private static void ConfigureLogging(HostBuilderContext context, ILoggingBuilder logBuilder)

@@ -83,7 +83,14 @@ Say you're adding a "Telemetry" service that apps can leave out.
    A test compares every option in `template.json` with what the visual wizard shows. It fails for an option of a kind
    the wizards have no control for, such as a number.
 
-7. **Write an upgrade note** with `features: [telemetry]`.
+7. **Write an upgrade note** with `features: []`. `mzuno-app upgrade` shows a note only to apps that have one of its
+   features, and no app has yours yet, so with `[telemetry]` nobody would see it. In the note:
+   - say under "Who is affected" who can skip it, such as apps that already have something like it
+   - end the steps with setting `"telemetry": "True"` in `.template-state.json`, or `"False"` to stay without it. Later
+     patches and notes go by that.
+
+   A test looks for that line in a note that doesn't list the feature. A later note about a change to it does get
+   `features: [telemetry]`, because it's only for the apps that have it.
 
 An option that isn't a feature works the same way. A text or a choice of one appears under **Details** in the visual wizard,
 and as an option of `mzuno-app new` with the name from `dotnetcli.host.json`.
@@ -145,8 +152,11 @@ modifier covers it. If it doesn't use one of the shared parts, exclude that part
 use `Keyboard` in `AppTemplate.Core`, and add your shell to the condition that leaves `Keyboard.cs` out.
 
 **To run one,** build the Dev channel and choose it in **Settings > Shell**, then restart. That card and
-`RepositoryShells.cs` exist only here. CI starts only the first shell, so try yours yourself, on every kind of head. On
-Windows, run [the smoke test](./windows-packaging.md#the-smoke-test) on a build with your shell chosen.
+`RepositoryShells.cs` exist only here. For one start, pass the name on the command line instead: `--shell=RailShell`.
+
+Every pull request [starts the Windows app](./windows-packaging.md#starting-the-app-on-every-pull-request) once with each
+shell and opens Settings. That finds a shell that doesn't start, not one that looks wrong, so try yours yourself, on every kind
+of head.
 
 ## Testing
 

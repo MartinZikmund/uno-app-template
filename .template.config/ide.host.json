@@ -10,6 +10,7 @@
     { "id": "shell", "isVisible": true },
     { "id": "http", "isVisible": true },
     { "id": "sqlite", "isVisible": true },
+    { "id": "secretStore", "isVisible": true },
     { "id": "dialogs", "isVisible": true },
     { "id": "launcher", "isVisible": true },
     { "id": "rating", "isVisible": true },
