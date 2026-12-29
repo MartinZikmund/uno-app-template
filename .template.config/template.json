@@ -47,18 +47,20 @@
       "datatype": "choice",
       "enableQuotelessLiterals": true,
       "displayName": "App shell",
-      "description": "How people move between the app's sections. Every shell has a bottom bar on phones.",
+      "description": "How people move between the app's sections. All of them fit phones too.",
       "defaultValue": "left",
       "replaces": "__opt_shell__",
       "choices": [
         { "choice": "left", "displayName": "Left navigation", "description": "A pane with the sections on the left. Fits most apps." },
         { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." },
-        { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." }
+        { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." },
+        { "choice": "canvas", "displayName": "Canvas", "description": "The page fills the window. Sections, tools and details float over it. For maps, drawings and photos." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
     "topShell": { "type": "computed", "value": "(shell == top)" },
     "storeShell": { "type": "computed", "value": "(shell == store)" },
+    "canvasShell": { "type": "computed", "value": "(shell == canvas)" },
 
     "title": {
       "type": "parameter",
@@ -615,6 +617,21 @@
           "condition": "(storeShell)",
           "exclude": [
             "src/AppTemplate/Shells/NavigationViewSections.cs"
+          ]
+        },
+        {
+          "condition": "(!canvasShell)",
+          "exclude": [
+            "docs/canvas-shell.md",
+            "src/AppTemplate/Shells/CanvasShell*"
+          ]
+        },
+        {
+          "condition": "(canvasShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/BottomBar.*",
+            "src/AppTemplate/Shells/NavigationViewSections.cs",
+            "src/AppTemplate/Shells/PageHost.*"
           ]
         },
         {

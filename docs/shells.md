@@ -1,6 +1,6 @@
 # Shells
 
-The shell is the navigation around your pages: a pane or a row with the app's sections, and a bottom bar on phones.
+The shell is the navigation around your pages, such as a pane with the app's sections and a bottom bar on phones.
 You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and `WindowShell` shows it under the title bar.
 
 ## Which shell fits
@@ -10,20 +10,25 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 | `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
 | `store` | A narrow bar on the left with an icon above each title | Three to seven sections with short titles that should always show, as in the Microsoft Store. |
+| `canvas` | Icons that float over the page | A page that should fill the whole window, such as a map, a drawing or a photo. It can have its own tools and details, which float too. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `store` |
-|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The bar |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar |
+| Width | `left` | `top` | `store` | `canvas` |
+|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | Icons at the top, details on the right |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | The same |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | Icons at the top, details above the tools |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
 
 The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
 the on-screen keyboard is open.
+<!--#if (canvasShell)-->
+
+How a page fills the window, and how it gets tools and details, is in [canvas-shell.md](./canvas-shell.md).
+<!--#endif-->
 
 The bar of the `store` shell is as wide as the longest title, up to 120. A longer title is cut off, and on Windows,
 pointing at it shows all of it. The bar scrolls when the window is too low for all sections, for example on a phone held
@@ -84,8 +89,8 @@ the newest template. Then:
    ```
 
 2. Copy its `src/AppTemplate/Shells/TopShell.xaml` and `TopShell.xaml.cs` into yours, and delete `LeftShell.xaml` and
-   `LeftShell.xaml.cs`. If only one of the two apps has `NavigationViewSections.cs`, copy or delete that too. Then delete
-   the second app.
+   `LeftShell.xaml.cs`. If only one of the two apps has `NavigationViewSections.cs`, `PageHost`, `BottomBar` or
+   `SectionButton` there, copy or delete that too.
 3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
 
    ```csharp
@@ -94,8 +99,13 @@ the newest template. Then:
 
 4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one. `mzuno-app upgrade --patch` stops if
    the template has no shell of that name.
+5. Only for `canvas`: also copy `CanvasShellOverlay.cs` next to the shell, `docs/canvas-shell.md`, and the texts `FullScreen`,
+   `ExitFullScreen` and `CloseDetails` from every `Resources.resw`. Then
+   [say which pages fill the window](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/canvas-shell.md). Coming
+   from `canvas`, delete these, and remove `CanvasShell.Overlay` from your pages.
+6. Delete the second app.
 
-Your sections and pages stay as they are.
+Otherwise, your sections and pages stay as they are.
 
 ## Write your own shell
 
@@ -107,7 +117,11 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `PageHost` | The open page. On heads without a title bar, it also has the back button. |
 | `BottomBar` | The sections on phones, with "More" |
 | `ShowSections` | The sections in a `NavigationView`. Comes with the `left` and `top` shells |
-| `SectionButton` | One section as an icon above its title, for a bar of your own. `isInSideBar` puts the mark of the open one beside it |
+| `SectionButton` | One section as an icon above its title, for a bar of your own. `isInSideBar` puts the mark of the open one beside it, `isIconOnly` moves the title into the tooltip |
+
+An app with `canvas` doesn't have the first three, because that shell doesn't use them. If yours needs one, copy it from an
+app with `top`, and enter `top` in `.template-state.json`, as described below. With `canvas` there, upgrades would leave out
+changes to it.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 
@@ -134,6 +148,8 @@ A few rules keep it working everywhere:
 - **Let it scroll when the window is low.** A phone held sideways is wider than 640, but only about 370 high. Bring the open
   section into view again when the bar appears or its height changes.
 - **Call `UpdateTitleBarInput()`** as described above, if you put something in the title bar.
+- **To go behind the title bar and a phone's notch,** return `true` from `FillsWindow`. `WindowShell` then leaves it to you to
+  keep your parts clear of them. It calls `OnTitleBarHeightChanged` for the one, and `VisibleBoundsPadding` tells the other.
 - **Leave the window's title to `WindowShell`.** It has the open page's name. With something in the title bar, WinUI writes
   the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back.
 <!--#if (rating)-->

@@ -7,7 +7,7 @@
     xmlns:toolkit="using:Uno.UI.Behaviors"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
-    <Grid toolkit:VisibleBoundsPadding.PaddingMask="All">
+    <Grid x:Name="Root" toolkit:VisibleBoundsPadding.PaddingMask="All">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />

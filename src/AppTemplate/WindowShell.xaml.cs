@@ -6,7 +6,9 @@ using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using AppTemplate.Shells;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
+using Uno.UI.Behaviors;
 using Windows.Foundation.Metadata;
 
 namespace AppTemplate;
@@ -18,6 +20,10 @@ public sealed partial class WindowShell : Page, IWindowShell
     private readonly SectionsViewModel _sections;
     private readonly IShell _shell;
     private bool _isWindowClosed;
+    private bool _isFullScreen;
+#if WINDOWS
+    private IconSource? _titleBarIcon;
+#endif
 
     public WindowShell(IServiceProvider serviceProvider, Window associatedWindow)
     {
@@ -46,6 +52,10 @@ public sealed partial class WindowShell : Page, IWindowShell
         _associatedWindow.Closed += OnWindowClosed;
 #endif
         CustomizeWindow();
+        if (_shell.FillsWindow)
+        {
+            FillWindow();
+        }
 
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
@@ -283,6 +293,41 @@ public sealed partial class WindowShell : Page, IWindowShell
         {
             _associatedWindow.SystemBackdrop = new MicaBackdrop();
             Background = null;
+        }
+    }
+
+    // Puts the shell behind the title bar.
+    private void FillWindow()
+    {
+        VisibleBoundsPadding.SetPaddingMask(Root, VisibleBoundsPadding.PaddingMask.None);
+        Grid.SetRow(ShellHost, 0);
+        Grid.SetRowSpan(ShellHost, 2);
+        Canvas.SetZIndex(ShellHost, -1);
+
+        if (HasTitleBar)
+        {
+            AppTitleBar.SizeChanged += (_, e) => _shell.OnTitleBarHeightChanged(e.NewSize.Height);
+            _associatedWindow.AppWindow.Changed += HideTitleBarInFullScreen;
+        }
+    }
+
+    private void HideTitleBarInFullScreen(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        var isFullScreen = sender.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+        if (args.DidPresenterChange && isFullScreen != _isFullScreen)
+        {
+            _isFullScreen = isFullScreen;
+            AppTitleBar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+
+#if WINDOWS
+            // Hidden, it would still take the mouse where it was, and open the window's menu instead of its icon.
+            (AppTitleBar.IconSource, _titleBarIcon) = (_titleBarIcon, AppTitleBar.IconSource);
+            if (isFullScreen)
+            {
+                InputNonClientPointerSource.GetForWindowId(sender.Id).ClearRegionRects(NonClientRegionKind.Caption);
+            }
+#endif
+            _shell.OnTitleBarHeightChanged(isFullScreen ? 0 : AppTitleBar.ActualHeight);
         }
     }
 
