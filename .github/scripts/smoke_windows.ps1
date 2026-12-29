@@ -105,7 +105,7 @@ function Get-AppWindow {
 function Wait-AppWindow {
     $limit = $clock.Elapsed.TotalSeconds + 60
     while (-not (Get-AppWindow)) {
-        if ($app.WaitForExit(500)) { Assert-Running }
+        if ($app.WaitForExit(500)) { Assert-Healthy }
         if ($clock.Elapsed.TotalSeconds -gt $limit) { throw 'the app showed no window within 60 s' }
     }
 }
@@ -117,13 +117,14 @@ function Get-Message($Window) {
 }
 
 # A crashed app lingers for seconds while Windows writes the crash report, but it has no window any more. So let the app
-# settle, then ask for its windows.
-function Assert-Running {
+# settle, then ask for its windows. An app can also carry on after an error, so this reads its log too.
+function Assert-Healthy {
     if (-not $app.WaitForExit(1500)) {
         $window = Get-AppWindow
         if ($window) {
             $message = Get-Message $window
             if ($message) { throw "the app shows a message: $message" }
+            Assert-NothingLogged
             return
         }
         if (-not $app.WaitForExit(30000)) { throw 'the app has no window any more, but is still running' }
@@ -142,7 +143,6 @@ function Get-LoggedError {
     } | Select-Object -First 1
 }
 
-# An app can carry on after an error.
 function Assert-NothingLogged {
     $logged = Get-LoggedError
     if ($logged) { throw "the app logged an error: $logged. If it's fine, pass -IgnoreErrors with a part of it, $where" }
@@ -152,7 +152,7 @@ function Assert-NothingLogged {
 function Invoke-Ui([string[]] $Arguments, $Problem) {
     $result = winapp ui @Arguments -a $app.Id --json 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
-        Assert-Running
+        Assert-Healthy
         Write-Host "winapp ui $Arguments`: $($result.Trim())"
         throw ($Problem -is [scriptblock] ? (& $Problem) : $Problem)
     }
@@ -169,11 +169,10 @@ function Open-Item([string] $Id, [string] $Hint) {
         Wait-AppWindow
         $null = winapp ui wait-for $Id --timeout 30000 -a $app.Id --json 2>&1
         $null = winapp ui click $Id -a $app.Id --json 2>&1
-        Assert-Running
+        Assert-Healthy
         "'$Id' could not be opened. The page behind it may throw an exception"
     }
-    Assert-Running
-    Assert-NothingLogged
+    Assert-Healthy
 }
 
 function Open-Settings {
@@ -195,7 +194,7 @@ function Find-ThemeChoice([string] $Current) {
         Start-Sleep -Milliseconds 250
     }
     if ($LASTEXITCODE -ne 0) {
-        Assert-Running
+        Assert-Healthy
         Write-Host "winapp ui search: $($result.Trim())"
         throw "'$ThemeBox' opened, but its choices can't be found"
     }
@@ -273,8 +272,7 @@ try {
     Start-Step 'Start the app'
     Start-App
     Wait-AppWindow
-    Assert-Running
-    Assert-NothingLogged
+    Assert-Healthy
 
     foreach ($id in $Open) {
         Start-Step "Open $id"
@@ -295,11 +293,12 @@ try {
         $null = Invoke-Ui 'invoke', $choice.selector, '--action', 'select' "picking '$($choice.name)' failed inside the app"
         $null = Invoke-Ui 'invoke', $box, '--action', 'collapse' "'$ThemeBox' did not close"
         Assert-Theme $box $choice.name "picked '$($choice.name)', but the setting shows"
-        Assert-Running
+        Assert-Healthy
         Save-Screenshot 'theme'
 
         Start-Step 'Restart the app'
         Stop-App
+        Assert-NothingLogged
         Start-App
 
         Start-Step 'Check that the theme was kept'
@@ -307,11 +306,17 @@ try {
         Assert-Theme (Find-ThemeBox) $choice.name "picked '$($choice.name)' before the restart, but it wasn't kept: the setting shows"
     }
 
+    # What a page has started can fail a moment later. This gives it that moment.
+    Assert-Healthy
     Save-Screenshot 'smoke'
+
+    # Errors while closing count too, because that's when apps save things.
+    Start-Step 'Close the app'
+    Stop-App
+    Assert-NothingLogged
 
     if ($BreakStart -and -not $StartOnly) {
         Start-Step 'Break the start'
-        Stop-App
         Assert-FailedStart
     }
 

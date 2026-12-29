@@ -94,7 +94,7 @@ python .github/scripts/check_windows_bundle.py AppTemplate_1.2.3.msixbundle --ve
 [Trimming](#what-trimming-needs-from-your-code) can leave an app that starts fine and breaks on the first list it shows or
 the first setting it saves. So on `main`, after packaging, `.github/scripts/smoke_windows.ps1` runs the x64 folder that
 went into the bundle. It opens Settings, picks another theme, restarts the app and checks that the theme was kept. After
-each step it checks that the app is still running.
+each step it checks that the app is still running and has logged no error.
 
 Then it leaves one file out of a copy of the app and checks that this copy [says it can't start](./startup-failure.md) and
 ends when the message is closed.
@@ -137,7 +137,7 @@ It opens the app's window, and removes the app with its settings at the end.
 
 A missing service or XAML resource doesn't fail the build, only the start. So `ci.yml` starts every Release build it makes of
 the Windows app, using the same script with `-StartOnly`. That opens the first page and Settings and stops there, because the
-rest of the smoke test is about trimming. It adds about 20 seconds.
+rest of the smoke test is about trimming. It adds 20 to 30 seconds.
 
 | It finds | It doesn't find |
 |---|---|
@@ -145,7 +145,7 @@ rest of the smoke test is about trimming. It adds about 20 seconds.
 | A XAML resource or a file that's missing in `App.xaml`, the shell, the first page or Settings | A page that opens but looks wrong |
 | An exception while the app starts or opens those pages, also in an `async void` method | What only breaks in the trimmed app, which the smoke test on `main` finds |
 | An app that hangs for a minute or ends early | What only breaks on another platform |
-| An error in the app's log, if it writes one | |
+| An error in the app's log, if it writes one, until three seconds after Settings opened and while the app closes | An error that's logged later than that, such as after a slow download |
 
 WinUI ends an app when a page throws while it opens. So when the app still runs and shows its navigation, the first page is
 there. It runs on Windows because on the other platforms Uno leaves out a missing resource without saying so.

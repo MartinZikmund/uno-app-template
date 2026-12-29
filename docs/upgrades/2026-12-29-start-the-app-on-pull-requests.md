@@ -16,7 +16,7 @@ fails when the app ends early, hangs, shows the message that it can't start, or 
 
 ## Who is affected
 
-Apps with the Windows head and `.github/workflows/ci.yml`. It adds about 20 seconds to the Windows build.
+Apps with the Windows head and `.github/workflows/ci.yml`. It adds 20 to 30 seconds to the Windows build.
 
 In a private repository `ci.yml` runs only when you start it by hand, so there it costs nothing until you do.
 
