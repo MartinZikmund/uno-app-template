@@ -631,6 +631,13 @@
           ]
         },
         {
+          "condition": "(!menuShell)",
+          "exclude": [
+            "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
+            "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"
+          ]
+        },
+        {
           "condition": "(menuShell)",
           "exclude": [
             "src/AppTemplate/Shells/BottomBar.*",

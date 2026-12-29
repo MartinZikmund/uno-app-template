@@ -90,6 +90,9 @@ If several pages can save, give their view models an interface with a `SaveComma
   nothing.
 - A text box keeps its own: Ctrl+Z, Y, A, X, C and V, or the same with ⌘, and Insert with Ctrl or Shift. There, your Cut runs
   from the menu, but not with Ctrl+X. Alt+Left moves the cursor, and on Windows, Ctrl+comma starts a letter such as ç.
+- If `KeyboardTests` fails after an update of Uno, `Keyboard.GetModifiers` can't find a property of Uno's any more. Enter its new
+  name there, or once [unoplatform/uno#28126](https://github.com/unoplatform/uno/issues/28126) is fixed, ask
+  `InputKeyboardSource` which modifiers are down.
 - Two pages can have the same shortcut for different things. Two commands that are there at the same time can't, and
   `AppCommandsTests` checks that.
 <!--#if (hasWasm)-->

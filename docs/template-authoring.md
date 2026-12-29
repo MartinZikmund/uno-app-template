@@ -141,7 +141,8 @@ A new app picks one shell, and this repository compiles them all. Say you're add
 6. **Add its row** to both tables in [shells.md](./shells.md), and write an upgrade note.
 
 If a shell needs a control of its own, put it next to the shell and name it after it, such as `RailShellButton`, so the
-modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too.
+modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too. If it listens for ⌘ itself,
+use `Keyboard` in `AppTemplate.Core`, and add your shell to the condition that leaves `Keyboard.cs` out.
 
 **To run one,** build the Dev channel and choose it in **Settings > Shell**, then restart. That card and
 `RepositoryShells.cs` exist only here. CI starts only the first shell, so try yours yourself, on every kind of head. On

@@ -1,7 +1,5 @@
-using System.Runtime.CompilerServices;
 using AppTemplate.Core.Commands;
 using AwesomeAssertions;
-using Microsoft.UI.Xaml.Input;
 using Windows.System;
 
 namespace AppTemplate.Core.Tests.Commands;
@@ -34,17 +32,6 @@ public class ShortcutTests
         new Shortcut(key, modifiers).ToString(isApple, isBrowser: true).Should().Be(expected, "Uno would download a font of 16 MB for them");
 
     [TestMethod]
-    [DataRow("MacIntel", true)]
-    [DataRow("iPhone", true)]
-    [DataRow("iPad", true)]
-    [DataRow("Win32", false)]
-    [DataRow("Linux x86_64", false)]
-    [DataRow("", false)]
-    [DataRow(null, false)]
-    public void IsApplePlatform_GoesByWhatTheBrowserSays(string? platform, bool expected) =>
-        Shortcut.IsApplePlatform(platform).Should().Be(expected);
-
-    [TestMethod]
     [DataRow(VirtualKey.X, VirtualKeyModifiers.None, true)]
     [DataRow(VirtualKey.C, VirtualKeyModifiers.None, true)]
     [DataRow(VirtualKey.V, VirtualKeyModifiers.None, true)]
@@ -62,12 +49,6 @@ public class ShortcutTests
     [DataRow(VirtualKey.C, VirtualKeyModifiers.Menu, false)]
     public void IsForClipboard_WithoutCtrlOrCommand_IsOnlyForShift(VirtualKey key, VirtualKeyModifiers modifiers, bool expected) =>
         new Shortcut(key, modifiers).IsForClipboard.Should().Be(expected);
-
-    // It has no public constructor.
-    [TestMethod]
-    public void From_KeyEvent_FindsTheModifiersInUno() =>
-        Shortcut.From((KeyRoutedEventArgs)RuntimeHelpers.GetUninitializedObject(typeof(KeyRoutedEventArgs)))
-            .Should().Be(new Shortcut(VirtualKey.None), "it throws if an update of Uno renames them");
 
     [TestMethod]
     public void GetMenuText_KeysPeopleCanFind_ReadsLikeOnTheKeyboard()

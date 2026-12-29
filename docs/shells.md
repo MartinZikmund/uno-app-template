@@ -99,9 +99,10 @@ the newest template. Then:
 
 4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one. `mzuno-app upgrade --patch` stops if
    the template has no shell of that name.
-5. Only for `menu`: also copy `src/AppTemplate.Core/Commands/`, `MenuViewModel.cs` and `WindowShellViewModel.cs` from
-   `src/AppTemplate.Core/ViewModels/`, their tests, `docs/menu-commands.md`, and the texts `FileMenu`, `GoMenu`, `HelpMenu`,
-   `Menu`, `Exit` and `VersionFormat` from every `Resources.resw`. Register these next to the shell:
+5. Only for `menu`: also copy `src/AppTemplate.Core/Commands/`, `Keyboard.cs` from `src/AppTemplate.Core/Infrastructure/`,
+   `MenuViewModel.cs` and `WindowShellViewModel.cs` from `src/AppTemplate.Core/ViewModels/`, their tests,
+   `docs/menu-commands.md`, and the texts `FileMenu`, `GoMenu`, `HelpMenu`, `Menu`, `Exit` and `VersionFormat` from every
+   `Resources.resw`. Register these next to the shell:
 
    ```csharp
    services.AddScoped<AppCommands>();

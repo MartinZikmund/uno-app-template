@@ -37,7 +37,9 @@ If your app doesn't have `src/AppTemplate/Shells/` yet, start with
    - `src/AppTemplate/Shells/MenuShell.xaml` and `MenuShell.xaml.cs`
    - `src/AppTemplate.Core/Commands/`, the whole folder
    - `src/AppTemplate.Core/ViewModels/MenuViewModel.cs`
-   - `tests/AppTemplate.Core.Tests/Commands/`, the whole folder, and `ViewModels/MenuViewModelTests.cs`
+   - `src/AppTemplate.Core/Infrastructure/Keyboard.cs`
+   - `tests/AppTemplate.Core.Tests/Commands/`, the whole folder, `ViewModels/MenuViewModelTests.cs` and
+     `Infrastructure/KeyboardTests.cs`
    - `docs/menu-commands.md` and `docs/shells.md`
 
    If your app was created with other options, such as no dialogs, create the new one with the same.
