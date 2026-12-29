@@ -20,8 +20,13 @@ internal sealed class TemplateRunner
     /// </summary>
     private const string NoUpdateCheck = "--no-update-check";
 
+    /// <summary>Written last, so a hive with this file is finished.</summary>
+    private const string Marker = ".installed";
+
     private readonly string _source;
     private readonly string _key;
+    private readonly bool _takesNewest;
+    private string? _hive;
 
     public TemplateRunner(string source)
     {
@@ -33,9 +38,15 @@ internal sealed class TemplateRunner
         }
 
         _source = source;
-        var key = File.Exists(source) ? $"{Path.GetFullPath(source)}|{File.GetLastWriteTimeUtc(source):O}" : source;
+        var isFile = File.Exists(source);
+        var key = isFile ? $"{Path.GetFullPath(source)}|{File.GetLastWriteTimeUtc(source):O}" : source;
         _key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
+        _takesNewest = !isFile && !NamesOneVersion(source);
     }
+
+    /// <summary>Splits the name like dotnet new, which takes the newest package if there's no version, or one with a *.</summary>
+    private static bool NamesOneVersion(string package) =>
+        package.Split(["::", "@"], StringSplitOptions.RemoveEmptyEntries) is [_, var version, ..] && !version.Contains('*');
 
     public static TemplateRunner ForCurrentVersion(string? explicitSource)
     {
@@ -56,10 +67,7 @@ internal sealed class TemplateRunner
     public async Task<TemplateManifest> ReadManifestAsync()
     {
         var hive = await GetHiveAsync();
-
-        // dotnet new keeps the package it installed in the hive.
-        var package = Directory.GetFiles(Path.Combine(hive, "packages"), "*.nupkg").Single();
-        using var archive = ZipFile.OpenRead(package);
+        using var archive = ZipFile.OpenRead(PackageIn(hive));
         string Read(string name)
         {
             using StreamReader reader = new(archive.Entries.Single(entry => entry.FullName.EndsWith($".template.config/{name}", StringComparison.Ordinal)).Open());
@@ -80,6 +88,20 @@ internal sealed class TemplateRunner
             ? root
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "mzuno-app", "hives");
 
+    /// <summary>dotnet new keeps the package it installed in the hive.</summary>
+    private static string PackageIn(string hive) => Directory.GetFiles(Path.Combine(hive, "packages"), "*.nupkg").Single();
+
+    /// <summary>Not only the version, because a local feed can get a new package with an old number.</summary>
+    private static bool HaveSamePackage(string hive, string other) =>
+        File.ReadAllBytes(PackageIn(hive)).AsSpan().SequenceEqual(File.ReadAllBytes(PackageIn(other)));
+
+    /// <summary>The latest one first. A package name without a version has one for every version it ever got.</summary>
+    private List<string> InstalledHives() => Directory.Exists(HiveRoot())
+        ? [.. Directory.EnumerateDirectories(HiveRoot(), $"{_key}-*")
+            .Where(folder => File.Exists(Path.Combine(folder, Marker)))
+            .OrderByDescending(folder => File.GetLastWriteTimeUtc(Path.Combine(folder, Marker)))]
+        : [];
+
     /// <summary>
     /// Every installation gets a folder of its own, and other runs only use it once its marker is there. So runs can start at the
     /// same time, and one that was ended halfway breaks nothing. Moving a finished hive into place wouldn't work, because
@@ -87,25 +109,50 @@ internal sealed class TemplateRunner
     /// </summary>
     private async Task<string> GetHiveAsync()
     {
-        const string marker = ".installed";
-        var root = HiveRoot();
-        if (Directory.Exists(root) &&
-            Directory.EnumerateDirectories(root, $"{_key}-*").FirstOrDefault(folder => File.Exists(Path.Combine(folder, marker))) is { } installed)
+        // One run stays with one version, even if a newer one comes out in the middle of it.
+        if (_hive is not null && File.Exists(Path.Combine(_hive, Marker)))
         {
-            return installed;
+            return _hive;
         }
 
-        var hive = Path.Combine(root, $"{_key}-{Guid.NewGuid().ToString("N")[..8]}");
+        var installed = InstalledHives();
+        if (installed.Count > 0 && !_takesNewest)
+        {
+            return _hive = installed[0];
+        }
+
+        if (_takesNewest)
+        {
+            // It can take minutes on a network that swallows requests.
+            Console.WriteLine($"Looking for the newest {_source}");
+        }
+
+        var hive = Path.Combine(HiveRoot(), $"{_key}-{Guid.NewGuid().ToString("N")[..8]}");
         var result = await ProcessRunner.RunAsync("dotnet", ["new", "install", _source, "--force", "--debug:custom-hive", hive]);
         if (!result.Succeeded)
         {
             TemplatePatcher.TryDelete(hive);
+            if (installed.Count > 0)
+            {
+                Console.WriteLine(
+                    $"Couldn't get the newest {_source}, so this uses {Path.GetFileNameWithoutExtension(PackageIn(installed[0]))} " +
+                    $"from an earlier run.\n{result.Output}");
+                return _hive = installed[0];
+            }
+
             throw new CliException(
                 $"Could not install the template from {_source} into {hive}. If that version was never published, " +
                 $"pass its package with --from-source <path to .nupkg>.\n{result.Output}");
         }
 
-        await File.WriteAllTextAsync(Path.Combine(hive, marker), _source);
-        return hive;
+        // Asked again, because another run may have installed the same one by now.
+        if (_takesNewest && InstalledHives().FirstOrDefault(other => HaveSamePackage(hive, other)) is { } same)
+        {
+            TemplatePatcher.TryDelete(hive);
+            return _hive = same;
+        }
+
+        await File.WriteAllTextAsync(Path.Combine(hive, Marker), _source);
+        return _hive = hive;
     }
 }
