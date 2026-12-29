@@ -728,7 +728,6 @@
           "condition": "(!ci)",
           "exclude": [
             ".github/workflows/ci.yml",
-            ".github/workflows/todo.yml",
             ".github/dependabot.yml"
           ]
         },
