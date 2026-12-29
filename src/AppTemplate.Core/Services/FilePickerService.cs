@@ -8,6 +8,9 @@ public sealed class FilePickerService(IFilePickerPlatform platform, ILogger<File
 {
     private const string AnyFile = "*";
 
+    // With the extension. File systems allow no more, and the Windows dialog throws for a suggestion of over 260.
+    private const int MaxNameLength = 255;
+
     // Windows allows the fewest characters, and files travel between systems.
     private static readonly SearchValues<char> _invalidNameCharacters = SearchValues.Create("<>:\"/\\|?*");
 
@@ -84,7 +87,15 @@ public sealed class FilePickerService(IFilePickerPlatform platform, ILogger<File
             name = name[..^extension.Length];
         }
 
+        name = string.Concat(name.Select(c => char.IsControl(c) || _invalidNameCharacters.Contains(c) ? '_' : c)).Trim(' ', '.');
+        var maxLength = MaxNameLength - extension.Length;
+        if (name.Length > maxLength)
+        {
+            // Not through the middle of an emoji.
+            name = name[..(char.IsHighSurrogate(name[maxLength - 1]) ? maxLength - 1 : maxLength)];
+        }
+
         // Windows drops dots and spaces at the end.
-        return string.Concat(name.Select(c => char.IsControl(c) || _invalidNameCharacters.Contains(c) ? '_' : c)).Trim(' ', '.');
+        return name.TrimEnd(' ', '.');
     }
 }

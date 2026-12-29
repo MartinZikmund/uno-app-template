@@ -45,12 +45,15 @@ internal sealed class FilePickerPlatform(IWindowShellProvider windowShellProvide
             return false;
         }
 
-        await using var target = File.Create(file.Path);
-        await content.CopyToAsync(target);
+        await Task.Run(async () =>
+        {
+            await using var target = File.Create(file.Path);
+            await content.CopyToAsync(target);
+        });
         return true;
     }
 
-    // Opening a file that's only in the cloud waits for its download, so not on the UI thread.
+    // Opening a file that's only in the cloud waits for its download, so not on the UI thread. The same goes for saving.
     private static PickedFile ToPickedFile(PickFileResult file) =>
         new(Path.GetFileName(file.Path), () => Task.Run<Stream>(() => File.OpenRead(file.Path)));
 }

@@ -58,7 +58,7 @@ Reading or writing can fail, for example when the disk is full. Catch that and t
 ## Photos
 
 Pass `PickerLocationId.PicturesLibrary` as the start location, and Android and iOS show the user's photos instead of their
-files. Neither needs a permission for it.
+files. Neither needs a permission for it. If none of the extensions is a photo or a video, iOS shows the files instead.
 
 ```csharp
 var photo = await filePicker.PickFileAsync([".jpg", ".png"], PickerLocationId.PicturesLibrary);

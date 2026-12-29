@@ -23,6 +23,13 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
 
     public Task<bool> SaveAsync(string name, string extension, string typeName, Stream content) => throw new NotSupportedException();
 #else
+    // What Uno 7.0 takes for photos and videos on iOS.
+    private static readonly string[] _mediaExtensions =
+    [
+        "*", ".jpg", ".jpeg", ".png", ".gif", ".tiff", ".tif", ".bmp", ".heic", ".heif", ".webp", ".ico", ".raw", ".svg", ".pdf",
+        ".mov", ".mp4", ".m4v", ".avi", ".mkv", ".3gp", ".3g2", ".wmv", ".flv", ".f4v", ".mpg", ".mpeg", ".ts", ".webm",
+    ];
+
     public bool CanOpen => true;
 
     // Uno 7.0 can't save on iOS, but a later version will: https://github.com/unoplatform/uno/issues/25667
@@ -30,6 +37,15 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
 
     public async Task<IReadOnlyList<PickedFile>> OpenAsync(string[] extensions, PickerLocationId startLocation, bool allowMultiple)
     {
+        // For any other type, the photo library can't open on iOS, and Uno 7.0 never returns:
+        // https://github.com/unoplatform/uno/pull/25890
+        if (OperatingSystem.IsIOS()
+            && startLocation is PickerLocationId.PicturesLibrary or PickerLocationId.VideosLibrary
+            && !extensions.Any(extension => _mediaExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)))
+        {
+            startLocation = PickerLocationId.DocumentsLibrary;
+        }
+
         FileOpenPicker picker = new() { SuggestedStartLocation = startLocation };
         foreach (var extension in extensions)
         {
@@ -76,30 +92,40 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
             return false;
         }
 
+#if __WASM__
+        await WriteAsync(file, content);
+#else
+        await Task.Run(() => WriteAsync(file, content));
+#endif
+        return true;
+    }
+
+    private static async Task WriteAsync(StorageFile file, Stream content)
+    {
         await using var target = await file.OpenStreamForWriteAsync();
 
         // The file may exist and be longer.
         target.SetLength(0);
         await content.CopyToAsync(target);
-        return true;
+
+        // In Chrome and Edge, this is what writes the file. Without it, Uno 7.0 does so after closing, and only logs an error.
+        await target.FlushAsync();
     }
 
     private static PickedFile ToPickedFile(StorageFile file) => new(file.Name, () => OpenReadAsync(file));
 
     private static async Task<Stream> OpenReadAsync(StorageFile file)
     {
-        var stream = await file.OpenStreamForReadAsync();
 #if __WASM__
         // The browser's stream throws on every read that isn't async, and most parsers have some.
-        await using (stream)
-        {
-            MemoryStream copy = new();
-            await stream.CopyToAsync(copy);
-            copy.Position = 0;
-            return copy;
-        }
+        await using var stream = await file.OpenStreamForReadAsync();
+        MemoryStream copy = new();
+        await stream.CopyToAsync(copy);
+        copy.Position = 0;
+        return copy;
 #else
-        return stream;
+        // Opening a file that's only in the cloud waits for its download, so not on the UI thread. The same goes for saving.
+        return await Task.Run(() => file.OpenStreamForReadAsync());
 #endif
     }
 #if __WASM__
