@@ -97,7 +97,10 @@ public sealed class NavigationService : INavigationService
             return false;
         }
 
-        var backEntry = Frame.BackStack.LastOrDefault();
+        // The page can open another tab, which has a frame of its own.
+        var frame = Frame;
+        var depth = frame.BackStackDepth;
+        var backEntry = frame.BackStack.LastOrDefault();
         var transition = NavigationTransition.Default;
 
         if (backEntry is not null)
@@ -105,13 +108,13 @@ public sealed class NavigationService : INavigationService
             transition = PageSections.GetInfo(backEntry.SourcePageType)?.Transition ?? NavigationTransition.Default;
         }
 
-        Frame.GoBack(GetTransitionInfo(transition, isForward: false));
+        frame.GoBack(GetTransitionInfo(transition, isForward: false));
 
 #if HAS_UNO
 		UpdateBackRequestedSubscription();
 #endif
 
-        return true;
+        return frame.BackStackDepth < depth;
     }
 
     public void ClearBackStack()
@@ -172,9 +175,11 @@ public sealed class NavigationService : INavigationService
 
 	private void OnBackRequested(object? sender, BackRequestedEventArgs e)
 	{
-		if (GoBack())
+		if (CanGoBack)
 		{
+			// Also when the page refuses to be left. Android would close the app.
 			e.Handled = true;
+			GoBack();
 		}
 	}
 #endif
