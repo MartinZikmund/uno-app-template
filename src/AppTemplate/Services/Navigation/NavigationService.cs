@@ -30,6 +30,8 @@ public sealed class NavigationService : INavigationService
 
     public NavigationSection? CurrentSection { get; private set; }
 
+    public bool HasPage => Frame.Content is not null;
+
     public void Initialize()
     {
         _initialized = true;

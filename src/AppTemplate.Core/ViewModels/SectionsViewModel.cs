@@ -32,6 +32,9 @@ public partial class SectionsViewModel : ObservableObject
 
     public List<SectionItem> FooterItems { get; }
 
+    /// <summary>The section the app starts in.</summary>
+    public SectionItem First => _items[0];
+
     /// <summary>The sections with a place of their own in the bottom bar.</summary>
     public List<SectionItem> BottomBarItems { get; }
 
@@ -45,9 +48,9 @@ public partial class SectionsViewModel : ObservableObject
     /// <summary>Opens the app's first page, unless a page is open already.</summary>
     public void OpenFirst()
     {
-        if (_navigationService.CurrentSection is null)
+        if (!_navigationService.HasPage)
         {
-            Choose(_items[0]);
+            Choose(First);
         }
     }
 

@@ -8,6 +8,9 @@ public interface INavigationService
 
     NavigationSection? CurrentSection { get; }
 
+    /// <summary>Whether the open frame shows a page. That page may have no section.</summary>
+    bool HasPage { get; }
+
     /// <summary>
     /// Starts navigating in the window's open frame. Call it again when another one is open.
     /// </summary>
