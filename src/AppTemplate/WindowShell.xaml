@@ -7,7 +7,7 @@
     xmlns:toolkit="using:Uno.UI.Behaviors"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
-    <Grid toolkit:VisibleBoundsPadding.PaddingMask="All">
+    <Grid x:Name="Root" toolkit:VisibleBoundsPadding.PaddingMask="All">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -32,7 +32,10 @@
                 badge can never overlap the close button the way a corner overlay does.
             -->
             <TitleBar.RightHeader>
-                <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                    <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
+                    <Border x:Name="TitleBarEnd" />
+                </StackPanel>
             </TitleBar.RightHeader>
         </TitleBar>
 

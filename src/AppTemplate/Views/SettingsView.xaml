@@ -69,6 +69,22 @@
                     </StackPanel>
                 </toolkit:SettingsCard>
 
+                <!--  Hidden unless AppConfig:PrivacyPolicyUrl is set  -->
+                <toolkit:SettingsCard
+                    AutomationProperties.AutomationId="PrivacyPolicyCard"
+                    Command="{x:Bind ViewModel.OpenPrivacyPolicyCommand}"
+                    Description="{markup:Localize Key=PrivacyPolicyDescription}"
+                    Header="{markup:Localize Key=PrivacyPolicy}"
+                    IsClickEnabled="True"
+                    Visibility="{x:Bind ViewModel.HasPrivacyPolicy}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xEA18;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <toolkit:SettingsCard.ActionIcon>
+                        <FontIcon Glyph="&#xE8A7;" />
+                    </toolkit:SettingsCard.ActionIcon>
+                </toolkit:SettingsCard>
+
                 <!--  #if (rating)  -->
                 <toolkit:SettingsCard
                     AutomationProperties.AutomationId="RateAppCard"

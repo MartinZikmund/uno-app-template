@@ -1,0 +1,75 @@
+﻿<UserControl
+    x:Class="AppTemplate.Shells.SingleShell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AppTemplate.Shells">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="SwitcherRow">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!--  Scrolls when the sections don't fit  -->
+                <ScrollViewer
+                    x:Name="SwitcherScroller"
+                    HorizontalScrollBarVisibility="Auto"
+                    HorizontalScrollMode="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <SelectorBar
+                        x:Name="Switcher"
+                        Margin="12,0"
+                        AutomationProperties.LandmarkType="Navigation"
+                        GettingFocus="Switcher_GettingFocus"
+                        PreviewKeyDown="Switcher_PreviewKeyDown">
+                        <SelectorBar.Resources>
+                            <Style TargetType="SelectorBarItem">
+                                <!--  Without one, a tap between the icon and the title does nothing.  -->
+                                <Setter Property="Background" Value="Transparent" />
+                                <!--  Makes it 44 high.  -->
+                                <Setter Property="Padding" Value="12,12,12,9" />
+                            </Style>
+                        </SelectorBar.Resources>
+                    </SelectorBar>
+                </ScrollViewer>
+            </Grid>
+
+            <!--  The title bar has the footer's buttons where there is one.  -->
+            <Border x:Name="FooterHost" Grid.Column="1" />
+        </Grid>
+
+        <local:PageHost x:Name="PageHost" Grid.Row="1" />
+
+        <local:BottomBar x:Name="BottomBar" Grid.Row="2" />
+
+        <VisualStateManager.VisualStateGroups>
+            <!--  Which parts show also depends on the sections, so UpdateParts decides.  -->
+            <VisualStateGroup x:Name="Widths" CurrentStateChanged="Widths_CurrentStateChanged">
+                <VisualState x:Name="WideOrMedium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource MediumWindowWidth}" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="Phone">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>

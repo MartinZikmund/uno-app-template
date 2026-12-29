@@ -137,6 +137,13 @@ public partial class SettingsViewModel : ViewModelBase
 
     public string AppVersion => _application.AppVersion;
 
+    private Uri? PrivacyPolicyUri => WebAddress.Parse(_application.PrivacyPolicyUrl);
+
+    public bool HasPrivacyPolicy => PrivacyPolicyUri is not null;
+
+    [RelayCommand]
+    private Task OpenPrivacyPolicyAsync() => OpenLinkAsync(PrivacyPolicyUri);
+
     //#if (worktreeIdentity)
     /// <summary>
     /// Localized "Worktree: {name}" line shown under the version, or <see langword="null"/> when

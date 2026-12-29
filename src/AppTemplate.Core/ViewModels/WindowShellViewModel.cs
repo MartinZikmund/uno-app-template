@@ -13,10 +13,12 @@ public partial class WindowShellViewModel : ObservableObject
     private readonly IAppRatingService _rating;
     //#endif
     private readonly IStringLocalizer _localizer;
-    private ViewModelBase? _currentPage;
     //#if (rating)
     private bool _mainPageShown;
     private bool _mainPageLeft;
+    //#if (tabsShell)
+    private int _pagesShown;
+    //#endif
     //#endif
 
     public WindowShellViewModel(
@@ -32,6 +34,12 @@ public partial class WindowShellViewModel : ObservableObject
         //#endif
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
     }
+
+    /// <summary>
+    /// View model of the page that's shown now, if any.
+    /// </summary>
+    [ObservableProperty]
+    public partial ViewModelBase? CurrentPage { get; private set; }
 
     /// <summary>
     /// Title of the current page, empty when the page has none.
@@ -63,18 +71,24 @@ public partial class WindowShellViewModel : ObservableObject
     /// </summary>
     public void ShowPage(ViewModelBase? page)
     {
-        if (_currentPage is not null)
+        // Showing the same page again doesn't mean that people came back to it.
+        if (page == CurrentPage)
         {
-            _currentPage.PropertyChanged -= OnPagePropertyChanged;
+            return;
         }
 
-        _currentPage = page;
-
-        if (_currentPage is not null)
+        if (CurrentPage is not null)
         {
-            _currentPage.PropertyChanged += OnPagePropertyChanged;
+            CurrentPage.PropertyChanged -= OnPagePropertyChanged;
+        }
+
+        CurrentPage = page;
+
+        if (CurrentPage is not null)
+        {
+            CurrentPage.PropertyChanged += OnPagePropertyChanged;
             //#if (rating)
-            _ = AskForRatingOnReturnAsync(_currentPage);
+            _ = AskForRatingOnReturnAsync(CurrentPage);
             //#endif
         }
 
@@ -86,7 +100,7 @@ public partial class WindowShellViewModel : ObservableObject
     /// </summary>
     public void LeavePage(ViewModelBase page)
     {
-        if (_currentPage == page)
+        if (CurrentPage == page)
         {
             ShowPage(null);
         }
@@ -96,12 +110,22 @@ public partial class WindowShellViewModel : ObservableObject
     /// <summary>How long the user has to stay on the main page before the store's rating prompt.</summary>
     public TimeSpan PauseBeforeRating { get; init; } = TimeSpan.FromSeconds(2);
 
+    //#if (tabsShell)
+    /// <summary>Set it before showing a page that nobody came back to, such as the next one after closing a tab.</summary>
+    public bool SkipNextRating { get; set; }
+
+    //#endif
     /// <summary>
     /// Coming back to the main page is a pause in any app. If yours has a better moment, call
     /// <see cref="IAppRatingService.TryPromptForRatingAsync"/> there and remove this. See docs/app-rating.md.
     /// </summary>
     private async Task AskForRatingOnReturnAsync(ViewModelBase page)
     {
+        //#if (tabsShell)
+        var skip = SkipNextRating;
+        SkipNextRating = false;
+        var shown = ++_pagesShown;
+        //#endif
         if (page is not MainViewModel)
         {
             _mainPageLeft = _mainPageShown;
@@ -115,8 +139,16 @@ public partial class WindowShellViewModel : ObservableObject
         }
 
         await Task.Delay(PauseBeforeRating);
-        if (_currentPage == page)
+        if (CurrentPage == page)
         {
+            //#if (tabsShell)
+            // People may have been in another tab in the meantime, and be back on the same page.
+            if (skip || shown != _pagesShown)
+            {
+                return;
+            }
+
+            //#endif
             await _rating.TryPromptForRatingAsync();
         }
     }
@@ -139,5 +171,5 @@ public partial class WindowShellViewModel : ObservableObject
         }
     }
 
-    private void UpdateTitle() => Title = _currentPage?.PageTitle ?? "";
+    private void UpdateTitle() => Title = CurrentPage?.PageTitle ?? "";
 }

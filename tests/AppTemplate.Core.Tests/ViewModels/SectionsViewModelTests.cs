@@ -43,6 +43,18 @@ public class SectionsViewModelTests
     }
 
     [TestMethod]
+    public void OpenFirst_PageWithoutASectionIsOpen_LeavesItOpen()
+    {
+        var sections = Create(menuCount: 2);
+        _navigation.Navigate<ViewModelBase>();
+        _navigation.Navigated.Clear();
+
+        sections.OpenFirst();
+
+        _navigation.Navigated.Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void Choose_OtherSection_NavigatesOnceAndSelectsIt()
     {
         var sections = Create(menuCount: 2);
@@ -55,6 +67,36 @@ public class SectionsViewModelTests
         sections.Choose(sections.Selected!);
 
         _navigation.Navigated.Should().ContainSingle();
+        sections.Selected.Should().Be(sections.MenuItems[1]);
+    }
+
+    [TestMethod]
+    public void Choose_OpenPageStays_ReportsItsSectionAgain()
+    {
+        var sections = Create(menuCount: 2);
+        sections.OpenFirst();
+        var first = sections.Selected;
+
+        // The control has selected the other one already, so it has to hear that it should go back.
+        List<SectionItem?> reported = [];
+        sections.PropertyChanged += (_, _) => reported.Add(sections.Selected);
+        _navigation.PageStays = true;
+        sections.Choose(sections.MenuItems[1]);
+
+        reported.Should().Equal(first);
+    }
+
+    [TestMethod]
+    public void Choose_AfterThePageStayed_OpensTheSection()
+    {
+        var sections = Create(menuCount: 2);
+        sections.OpenFirst();
+        _navigation.PageStays = true;
+        sections.Choose(sections.MenuItems[1]);
+
+        _navigation.PageStays = false;
+        sections.Choose(sections.MenuItems[1]);
+
         sections.Selected.Should().Be(sections.MenuItems[1]);
     }
 
@@ -117,8 +159,12 @@ public class SectionsViewModelTests
 
     private static AppSection Section(int id, string title) => new((NavigationSection)id, title, "", navigation =>
     {
-        // Like the real service, which takes the section from the page it opens.
-        ((FakeNavigationService)navigation).CurrentSection = (NavigationSection)id;
-        navigation.Navigate<ViewModelBase>();
+        // Like the real service, which takes the section from the page that's open.
+        var fake = (FakeNavigationService)navigation;
+        if (!fake.PageStays)
+        {
+            fake.CurrentSection = (NavigationSection)id;
+            fake.Navigate<ViewModelBase>();
+        }
     });
 }

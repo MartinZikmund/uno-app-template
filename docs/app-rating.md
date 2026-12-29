@@ -53,6 +53,9 @@ the next time it runs. Apple doesn't report anything.
 
 The template can't know what counts as success in your app, so it uses a moment every app has: the user comes back to
 the main page from another page and stays there for two seconds. That's never during startup.
+<!--#if (tabsShell)-->
+Going back to a [tab](./document-tabs.md) with the main page counts too, but a new tab and the next one after closing a tab don't.
+<!--#endif-->
 
 **Replace it with a better moment**, such as a finished workout, an exported file or a completed list. Call the service
 there, and remove `AskForRatingOnReturnAsync` from `WindowShellViewModel`:
@@ -63,6 +66,11 @@ await _rating.TryPromptForRatingAsync();
 
 Call it on the UI thread, as often as that moment comes. It does nothing until it's time, asks at most once in each run
 of the app, stops once the store accepted the request, and never throws.
+<!--#if (explorerShell)-->
+
+This app starts in the folders, so many people never open the main page. `AskForRatingAsync` in `ExplorerViewModel` therefore
+does the same when the user comes back to the top folder. If you have a better moment, remove that too.
+<!--#endif-->
 
 ## What the stores don't allow
 

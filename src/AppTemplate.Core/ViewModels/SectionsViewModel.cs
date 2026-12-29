@@ -32,22 +32,28 @@ public partial class SectionsViewModel : ObservableObject
 
     public List<SectionItem> FooterItems { get; }
 
+    /// <summary>The section the app starts in.</summary>
+    public SectionItem First => _items[0];
+
     /// <summary>The sections with a place of their own in the bottom bar.</summary>
     public List<SectionItem> BottomBarItems { get; }
 
     /// <summary>The sections the bottom bar shows under "More". Empty when all of them fit.</summary>
     public List<SectionItem> MoreItems { get; }
 
-    /// <summary>The open section, or <see langword="null"/> when the page isn't in <see cref="AppSections"/>.</summary>
+    /// <summary>
+    /// The open section, or <see langword="null"/> when the page isn't in <see cref="AppSections"/>. Also reported when a page
+    /// refused to be left, so the shell should always show it again, even if it's the same.
+    /// </summary>
     [ObservableProperty]
     public partial SectionItem? Selected { get; private set; }
 
     /// <summary>Opens the app's first page, unless a page is open already.</summary>
     public void OpenFirst()
     {
-        if (_navigationService.CurrentSection is null)
+        if (!_navigationService.HasPage)
         {
-            Choose(_items[0]);
+            Choose(First);
         }
     }
 
@@ -60,6 +66,12 @@ public partial class SectionsViewModel : ObservableObject
         {
             item.Definition.Open(_navigationService);
             UpdateSelection();
+
+            if (Selected != item)
+            {
+                // The page refused to be left, but the control that was used may show the other section already.
+                OnPropertyChanged(nameof(Selected));
+            }
         }
     }
 

@@ -6,7 +6,10 @@ using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using AppTemplate.Shells;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml.Data;
+using Uno.UI.Behaviors;
 using Windows.Foundation.Metadata;
 
 namespace AppTemplate;
@@ -17,7 +20,11 @@ public sealed partial class WindowShell : Page, IWindowShell
     private readonly Window _associatedWindow;
     private readonly SectionsViewModel _sections;
     private readonly IShell _shell;
+    private readonly INavigationService _navigationService;
+    private Frame _openFrame;
     private bool _isWindowClosed;
+    private bool _isFullScreen;
+    private IconSource? _titleBarIcon;
 
     public WindowShell(IServiceProvider serviceProvider, Window associatedWindow)
     {
@@ -32,8 +39,8 @@ public sealed partial class WindowShell : Page, IWindowShell
         _shell = ServiceProvider.GetRequiredService<IShell>();
         ShellHost.Child = (UIElement)_shell;
 
-        var navigationService = ServiceProvider.GetRequiredService<INavigationService>();
-        navigationService.Initialize();
+        _navigationService = ServiceProvider.GetRequiredService<INavigationService>();
+        _navigationService.Initialize();
 
         // Restore saved theme
         var settings = ServiceProvider.GetRequiredService<IAppPreferences>();
@@ -46,10 +53,16 @@ public sealed partial class WindowShell : Page, IWindowShell
         _associatedWindow.Closed += OnWindowClosed;
 #endif
         CustomizeWindow();
+        if (_shell.FillsWindow)
+        {
+            FillWindow();
+        }
 
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
-        RootFrame.Navigated += RootFrame_Navigated;
+        _openFrame = RootFrame;
+        _openFrame.Navigated += RootFrame_Navigated;
+        _shell.RootFrameChanged += Shell_RootFrameChanged;
         Loading += WindowShell_Loading;
         Loaded += (_, _) => _sections.OpenFirst();
         Loaded += (_, _) => UpdateStatusBarForeground();
@@ -103,7 +116,7 @@ public sealed partial class WindowShell : Page, IWindowShell
     // A narrow window has room for the app's name only.
     // Not a visual state: WinUI's TitleBar crashes when a setter empties its subtitle.
     private void UpdateSubtitle() =>
-        AppTitleBar.Subtitle = ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
+        AppTitleBar.Subtitle = !_shell.ShowsTitle || ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
 
     // TitleBar works out where its buttons and search box are before it lays them out again. In their new places, the
     // mouse then drags the window instead of using them. Queued, because this runs a layout pass.
@@ -177,7 +190,19 @@ public sealed partial class WindowShell : Page, IWindowShell
         }
     }
 
-    private void RootFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    private void RootFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e) => UpdateNavigation();
+
+    private void Shell_RootFrameChanged(object? sender, EventArgs e)
+    {
+        _openFrame.Navigated -= RootFrame_Navigated;
+        _openFrame = RootFrame;
+        _openFrame.Navigated += RootFrame_Navigated;
+
+        _navigationService.Initialize();
+        UpdateNavigation();
+    }
+
+    private void UpdateNavigation()
     {
         ViewModel.NotifyCanGoBackChanged();
         _sections.UpdateSelection();
@@ -193,7 +218,8 @@ public sealed partial class WindowShell : Page, IWindowShell
 
         _isWindowClosed = true;
         _associatedWindow.Closed -= OnWindowClosed;
-        RootFrame.Navigated -= RootFrame_Navigated;
+        _shell.RootFrameChanged -= Shell_RootFrameChanged;
+        _openFrame.Navigated -= RootFrame_Navigated;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.ShowPage(null);
 
@@ -266,10 +292,18 @@ public sealed partial class WindowShell : Page, IWindowShell
             _associatedWindow.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
             _associatedWindow.SetTitleBar(AppTitleBar);
             AppTitleBar.Content = titleBarContent;
+            if (!_shell.ShowsTitle)
+            {
+                AppTitleBar.Title = "";
+            }
+
             if (titleBarContent is FrameworkElement content)
             {
                 content.SizeChanged += (_, _) => UpdateTitleBarInput();
             }
+
+            TitleBarEnd.Child = _shell.TitleBarEnd;
+            TitleBarEnd.SizeChanged += (_, _) => UpdateTitleBarInput();
         }
         else
         {
@@ -279,10 +313,55 @@ public sealed partial class WindowShell : Page, IWindowShell
 
         // With a backdrop set, the macOS desktop head leaves stale frames on screen while scrolling and navigating
         // (https://github.com/unoplatform/uno/issues/24495), so the page keeps its own background there.
-        if (ApiInformation.IsPropertyPresent("Microsoft.UI.Xaml.Window", "SystemBackdrop") && !OperatingSystem.IsMacOS())
+        if (_shell is Control { Background: not null })
+        {
+            SetBinding(BackgroundProperty, new Binding { Source = _shell, Path = new("Background") });
+        }
+        else if (ApiInformation.IsPropertyPresent("Microsoft.UI.Xaml.Window", "SystemBackdrop") && !OperatingSystem.IsMacOS())
         {
             _associatedWindow.SystemBackdrop = new MicaBackdrop();
             Background = null;
+        }
+    }
+
+    // Puts the shell behind the title bar.
+    private void FillWindow()
+    {
+        VisibleBoundsPadding.SetPaddingMask(Root, VisibleBoundsPadding.PaddingMask.None);
+        Grid.SetRow(ShellHost, 0);
+        Grid.SetRowSpan(ShellHost, 2);
+        Canvas.SetZIndex(ShellHost, -1);
+
+        if (HasTitleBar)
+        {
+            AppTitleBar.SizeChanged += (_, e) => _shell.OnTitleBarHeightChanged(e.NewSize.Height);
+            _associatedWindow.AppWindow.Changed += HideTitleBarInFullScreen;
+        }
+    }
+
+    private void HideTitleBarInFullScreen(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        var isFullScreen = sender.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+        if (args.DidPresenterChange && isFullScreen != _isFullScreen)
+        {
+            _isFullScreen = isFullScreen;
+            AppTitleBar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
+
+            // Hidden, it would still take the mouse where it was, and open the window's menu instead of its icon.
+            (AppTitleBar.IconSource, _titleBarIcon) = (_titleBarIcon, AppTitleBar.IconSource);
+#if WINDOWS
+            if (isFullScreen)
+            {
+                InputNonClientPointerSource.GetForWindowId(sender.Id).ClearRegionRects(NonClientRegionKind.Caption);
+            }
+#elif __DESKTOP__
+            // Uno would leave the window's own buttons over the page, and a click on Settings would close the app.
+            if (OperatingSystem.IsWindows())
+            {
+                sender.TitleBar.PreferredHeightOption = isFullScreen ? TitleBarHeightOption.Collapsed : TitleBarHeightOption.Tall;
+            }
+#endif
+            _shell.OnTitleBarHeightChanged(isFullScreen ? 0 : AppTitleBar.ActualHeight);
         }
     }
 
