@@ -28,21 +28,38 @@ Only apps that want the tabs. Skip this if your app has another shell and should
    dotnet new mzuno-app -n AppTemplate --shell tabs -o ../fresh-app
    ```
 
+   Create it with the same options as your app, because they change these files. For example, an app without the rating prompt
+   needs `--rating false`, otherwise it doesn't compile afterwards. Your options are under `options` in `.template-state.json`.
+
    Copy these into your app, then delete it:
 
    - `src/AppTemplate/Shells/TabsShell.xaml`, `TabsShell.xaml.cs` and `IShell.cs`
    - `src/AppTemplate.Core/ViewModels/DocumentTab.cs`, `TabsViewModel.cs` and `WindowShellViewModel.cs`. If you've changed the
-     last one, add only `CurrentPage`, which replaces the `_currentPage` field, and with the rating prompt `SkipNextRating`.
-   - `tests/AppTemplate.Core.Tests/ViewModels/TabsViewModelTests.cs`
+     last one, add only `CurrentPage`, which replaces the `_currentPage` field, and with the rating prompt `SkipNextRating` and
+     `_pagesShown`.
+   - `src/AppTemplate.Core/ViewModels/SectionsViewModel.cs`. If you've changed it, add only `First`, and let `OpenFirst` check
+     `!_navigationService.HasPage` instead of `CurrentSection`. Without that, the first section covers an open document when
+     the shell is loaded again.
+   - `tests/AppTemplate.Core.Tests/ViewModels/TabsViewModelTests.cs`, `SectionsViewModelTests.cs` and
+     `tests/AppTemplate.Core.Tests/Fakes/FakeNavigationService.cs`
    - `docs/document-tabs.md` and `docs/shells.md`
 
-2. In `src/AppTemplate/Services/Navigation/NavigationService.cs`, let `Initialize` be called again for another frame. Add the
-   field and the method, and replace the line `Frame.Navigated += OnFrameNavigated;`:
+2. In `src/AppTemplate.Core/Services/INavigationService.cs`, add:
+
+   ```csharp
+   /// <summary>Whether the open frame shows a page. That page may have no section.</summary>
+   bool HasPage { get; }
+   ```
+
+   In `src/AppTemplate/Services/Navigation/NavigationService.cs`, add it too, and let `Initialize` be called again for another
+   frame. Add the field and the method, and replace the line `Frame.Navigated += OnFrameNavigated;`:
 
    ```csharp
    #if HAS_UNO
        private Frame? _openFrame;
    #endif
+
+   public bool HasPage => Frame.Content is not null;
    ```
 
    ```csharp

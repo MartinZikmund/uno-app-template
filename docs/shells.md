@@ -83,6 +83,9 @@ the newest template. Then:
    dotnet new mzuno-app -n AppTemplate --shell top -o ../other-shell
    ```
 
+   Create it with the same options as your app, because they change the files you copy. They're under `options` in
+   `.template-state.json`: `"rating": "false"` there is `--rating false` here.
+
 2. Replace your `src/AppTemplate/Shells/` with the one from there.
 3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
 
@@ -117,7 +120,8 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `ShowSections` | The sections in a `NavigationView` |
 | `SectionButton` | One section as an icon above its title, for a bar of your own |
 
-An app with `tabs` doesn't have these, because that shell uses none of them. Copy them from an app with `top`.
+An app with `tabs` doesn't have these, because that shell uses none of them. If yours needs one, copy it from an app with
+`top`, and enter `top` in `.template-state.json`, as described below. With `tabs` there, upgrades would leave out changes to it.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 

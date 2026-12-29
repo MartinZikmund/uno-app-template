@@ -19,8 +19,12 @@ public partial class NotesViewModel(TabsViewModel tabs) : ViewModelBase
 }
 ```
 
-`key` says what the tab shows. If a tab with an equal key is open already, `Open` switches to it instead of opening the note
-twice. Leave it out to always get a new tab.
+`key` says what the tab shows, so that each note gets only one. If a tab with an equal key is open already, `Open` switches to
+it. If that tab has moved on to another page by now, the note opens there again, and Back leads to the page it replaced. Leave
+the key out to always get a new tab.
+
+If the page can't be opened, `Open` removes the new tab, goes back to the one before it, and throws the exception. Catch it to
+tell people what went wrong.
 
 The tab's title is the page's `PageTitle`, and follows it. So in `NoteViewModel`, set it once you know the note's name:
 
