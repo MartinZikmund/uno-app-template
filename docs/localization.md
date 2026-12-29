@@ -76,7 +76,8 @@ The tests find your languages themselves. Two things need your attention:
   that way too: it turns `ElementTheme.Dark` into `ElementTheme_Dark`. Add a `[DataRow]` to `Keys_OfEnumValues_Exist` for
   each enum you show with it.
 - **Plural forms** differ between languages. Each language needs the forms that its rule in `PluralText` can pick, and may
-  leave out the rest. The tests check every key you pass to `Plural`, and every key that has `_Other` and another form.
+  leave out the rest. The tests in `ResourceFileTests.Plurals.cs` check every key you pass to `Plural`, and every key that
+  has `_Other` and another form.
 <!--#endif-->
 
 ## Adding a language
