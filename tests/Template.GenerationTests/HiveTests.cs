@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using AwesomeAssertions;
+using MZikmund.UnoApp.Cli;
 
 namespace Template.GenerationTests;
 
@@ -34,6 +36,37 @@ public class HiveTests
         run.Should().NotThrow();
     }
 
+    [TestMethod]
+    public void Tool_EndedDuringItsFirstInstallation_WorksTheNextTime()
+    {
+        var hives = Path.Combine(TemplateFixture.WorkRoot, "hives-ended");
+        ProcessStartInfo info = new("dotnet", NewArguments("tool-ended", TemplateFixture.PackagePath));
+        info.Environment[TemplateRunner.HiveRootVariable] = hives;
+        using (var tool = Process.Start(info)!)
+        {
+            SpinWait.SpinUntil(() => tool.HasExited || InstallationStarted(), TimeSpan.FromMinutes(1));
+
+            // Only the tool. The dotnet new it started goes on installing.
+            tool.Kill();
+        }
+
+        var run = () => New("tool-after-ended", TemplateFixture.PackagePath, hives);
+
+        run.Should().NotThrow();
+
+        bool InstallationStarted() => Directory.Exists(hives) && Directory.EnumerateDirectories(hives, "packages", SearchOption.AllDirectories).Any();
+    }
+
+    [TestMethod]
+    public void Tool_CannotCreateItsHive_NamesTheFolderWithoutAStackTrace()
+    {
+        var hives = Path.Combine(TemplateFixture.PackagePath, "not-a-folder");
+
+        var run = () => New("tool-no-hive", TemplateFixture.PackagePath, hives);
+
+        run.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain(hives).And.NotContain("   at ");
+    }
+
     /// <summary>The other tests run side by side with the same hives, and one that writes to a hive can stop another that reads it.</summary>
     [TestMethod]
     public void InstalledTemplate_MakingAnApp_ChangesNothingInItsHive()
@@ -61,8 +94,12 @@ public class HiveTests
         return package;
     }
 
-    private static void New(string folder, string package) => TemplateFixture.Run(
+    private static void New(string folder, string package, string? hives = null) => TemplateFixture.Run(
         "dotnet",
-        [_tool, "new", "ContosoNotes", "-o", Path.Combine(TemplateFixture.WorkRoot, folder), "--yes", "--no-git", "--platforms", "desktop", "--template-source", package],
-        TemplateFixture.WorkRoot);
+        NewArguments(folder, package),
+        TemplateFixture.WorkRoot,
+        hives is null ? null : new Dictionary<string, string> { [TemplateRunner.HiveRootVariable] = hives });
+
+    private static string[] NewArguments(string folder, string package) =>
+        [_tool, "new", "ContosoNotes", "-o", Path.Combine(TemplateFixture.WorkRoot, folder), "--yes", "--no-git", "--platforms", "desktop", "--template-source", package];
 }
