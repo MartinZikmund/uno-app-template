@@ -47,7 +47,7 @@ public class ShellTests
     {
         var app = TemplateFixture.Generate(
             $"b-shell-{choice}", "Contoso", "--platforms", "desktop", "--shell", choice,
-            "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
+            "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--file-picker", "false", "--rating", "false",
             "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--dev-assets", "false",
             "--worktree-identity", "false", "--xaml-styler", "false", "--tests", "false", "--ci", "false",
             "--packaging", "false", "--agents", "false", "--spec-kit", "false", "--community", "false");
