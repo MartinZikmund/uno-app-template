@@ -25,8 +25,40 @@ internal static class InteractiveWizard
                 }));
         }
 
-        foreach (var parameter in manifest.Parameters.Where(p => selection.GetParameter(p.Id).Length == 0))
+        // Before the details, because the platforms decide which application ids work.
+        if (askPlatforms)
         {
+            MultiSelectionPrompt<ManifestChoice> prompt = new MultiSelectionPrompt<ManifestChoice>()
+                .Title("Which [green]platforms[/]?")
+                .Required()
+                .InstructionsText("[grey](space to toggle, enter to accept)[/]")
+                .UseConverter(platform => $"{Markup.Escape(platform.DisplayName)} [grey]{Markup.Escape(platform.Description)}[/]")
+                .AddChoices(manifest.Platforms);
+            foreach (var platform in manifest.Platforms.Where(p => selection.IsPlatformEnabled(p.Id)))
+            {
+                prompt.Select(platform);
+            }
+
+            var platforms = console.Prompt(prompt);
+            foreach (var platform in manifest.Platforms)
+            {
+                selection.SetPlatform(platform.Id, platforms.Contains(platform));
+            }
+        }
+
+        foreach (var parameter in manifest.Parameters)
+        {
+            if (selection.GetParameter(parameter.Id).Length > 0)
+            {
+                if (ProblemWith(selection, parameter.Id) is not { } passedProblem)
+                {
+                    continue;
+                }
+
+                console.MarkupLineInterpolated($"[red]{passedProblem}[/]");
+                selection.SetParameter(parameter.Id, "");
+            }
+
             if (parameter.Choices is { } choices)
             {
                 selection.SetParameter(parameter.Id, console.Prompt(new SelectionPrompt<ManifestChoice>()
@@ -56,26 +88,6 @@ internal static class InteractiveWizard
 
             var value = console.Prompt(prompt);
             selection.SetParameter(parameter.Id, value == fallback && parameter.DefaultValue.Length == 0 ? "" : value);
-        }
-
-        if (askPlatforms)
-        {
-            MultiSelectionPrompt<ManifestChoice> prompt = new MultiSelectionPrompt<ManifestChoice>()
-                .Title("Which [green]platforms[/]?")
-                .Required()
-                .InstructionsText("[grey](space to toggle, enter to accept)[/]")
-                .UseConverter(platform => $"{Markup.Escape(platform.DisplayName)} [grey]{Markup.Escape(platform.Description)}[/]")
-                .AddChoices(manifest.Platforms);
-            foreach (var platform in manifest.Platforms.Where(p => selection.IsPlatformEnabled(p.Id)))
-            {
-                prompt.Select(platform);
-            }
-
-            var platforms = console.Prompt(prompt);
-            foreach (var platform in manifest.Platforms)
-            {
-                selection.SetPlatform(platform.Id, platforms.Contains(platform));
-            }
         }
 
         if (askFeatures)

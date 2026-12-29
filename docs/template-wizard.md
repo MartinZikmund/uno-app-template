@@ -56,7 +56,7 @@ deploy, and later runs only upload versions. This needs no extra secrets beyond 
 ## In your terminal
 
 ```bash
-mzuno-app new              # asks for name, identity, platforms and features
+mzuno-app new              # asks for name, platforms, identity and features
 ```
 
 Anything you pass isn't asked again, and `--yes` skips the questions entirely, which suits scripts and agents:
