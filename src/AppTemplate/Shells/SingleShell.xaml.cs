@@ -137,15 +137,32 @@ public sealed partial class SingleShell : UserControl, IShell
         }
     }
 
-    // SelectorBar would continue from the section it had the focus on last. On Uno, it would also stop after the first key:
-    // https://github.com/unoplatform/uno/issues/27208
+    // SelectorBar would continue from the section it had the focus on last. On Uno, it would also stop after the first key,
+    // and run the others later: https://github.com/unoplatform/uno/issues/27208
     private void Switcher_PreviewKeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key is VirtualKey.Left or VirtualKey.Right && args.OriginalSource is SelectorBarItem focused)
+        if (args.OriginalSource is not SelectorBarItem focused)
         {
-            var isNext = (args.Key == VirtualKey.Right) == (FlowDirection == FlowDirection.LeftToRight);
-            var index = Switcher.Items.IndexOf(focused) + (isNext ? 1 : -1);
-            Switcher.Items[Math.Clamp(index, 0, Switcher.Items.Count - 1)].Focus(FocusState.Keyboard);
+            return;
+        }
+
+        var index = Switcher.Items.IndexOf(focused);
+        var last = Switcher.Items.Count - 1;
+        var toRight = FlowDirection == FlowDirection.LeftToRight ? 1 : -1;
+        int? target = args.Key switch
+        {
+            VirtualKey.Left => index - toRight,
+            VirtualKey.Right => index + toRight,
+            VirtualKey.Home or VirtualKey.PageUp => 0,
+            VirtualKey.End or VirtualKey.PageDown => last,
+            _ => null,
+        };
+
+        if (target is { } next)
+        {
+            var item = Switcher.Items[Math.Clamp(next, 0, last)];
+            ScrollTo(item);
+            item.Focus(FocusState.Keyboard);
             args.Handled = true;
         }
     }
