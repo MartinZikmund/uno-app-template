@@ -10,6 +10,9 @@ using AppTemplate.Core.Services;
 using AppTemplate.Core.Services.Data;
 #endif
 //#endif
+//#if (languagePicker)
+using AppTemplate.Core.Services.Localization;
+//#endif
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Models;
@@ -69,6 +72,9 @@ public partial class App : Application, IApplication
         {
             //#if (fileLogging)
             StartFileLogging();
+            //#endif
+            //#if (languagePicker)
+            ApplyChosenLanguage();
             //#endif
             this.InitializeComponent();
         }
@@ -157,6 +163,9 @@ public partial class App : Application, IApplication
         services.AddSingleton(sp => new RepositoryLinks(sp.GetRequiredService<IOptions<AppConfig>>().Value.RepositoryUrl));
         services.AddSingleton<MZikmund.Toolkit.WinUI.Services.IPreferences, Preferences>();
         services.AddSingleton<IAppPreferences, AppPreferences>();
+        //#if (languagePicker)
+        services.AddSingleton<LanguageChoice>();
+        //#endif
         //#if (displayRequest)
         services.AddSingleton<IDisplayWakeLock, DisplayWakeLock>();
         services.AddSingleton<IDisplayRequestManager, DisplayRequestManager>();

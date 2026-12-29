@@ -253,6 +253,14 @@
       "defaultValue": "true",
       "replaces": "__opt_czech__"
     },
+    "languagePicker": {
+      "type": "parameter",
+      "datatype": "bool",
+      "displayName": "Language picker",
+      "description": "Lets people choose the app's language in Settings. It appears once the app has two languages.",
+      "defaultValue": "true",
+      "replaces": "__opt_languagePicker__"
+    },
     "devAssets": {
       "type": "parameter",
       "datatype": "bool",
@@ -757,6 +765,18 @@
             "src/AppTemplate/Platforms/Android/Resources/values-cs/**",
             "src/AppTemplate/Platforms/iOS/Resources/cs.lproj/**",
             "src/AppTemplate/Platforms/tvOS/Resources/cs.lproj/**"
+          ]
+        },
+        {
+          "condition": "(!languagePicker)",
+          "exclude": [
+            "docs/language-picker.md",
+            "src/AppTemplate/App.Language.cs",
+            "src/AppTemplate.Core/Services/Localization/AppLanguage.cs",
+            "src/AppTemplate.Core/Services/Localization/LanguageChoice.cs",
+            "tests/AppTemplate.Core.Tests/Fakes/FakeLanguages.cs",
+            "tests/AppTemplate.Core.Tests/Localization/LanguageChoiceTests.cs",
+            "tests/AppTemplate.Core.Tests/ViewModels/SettingsViewModelLanguageTests.cs"
           ]
         },
         {

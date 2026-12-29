@@ -133,6 +133,17 @@
   <data name="Theme" xml:space="preserve">
     <value>Theme</value>
   </data>
+  <!--#if (languagePicker)-->
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="SystemLanguage" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="LanguageNeedsRestart" xml:space="preserve">
+    <value>Restart the app to change the language.</value>
+  </data>
+  <!--#endif-->
   <data name="About" xml:space="preserve">
     <value>About</value>
   </data>

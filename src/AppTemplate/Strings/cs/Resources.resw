@@ -133,6 +133,17 @@
   <data name="Theme" xml:space="preserve">
     <value>Motiv</value>
   </data>
+  <!--#if (languagePicker)-->
+  <data name="Language" xml:space="preserve">
+    <value>Jazyk</value>
+  </data>
+  <data name="SystemLanguage" xml:space="preserve">
+    <value>Syst&#233;mov&#253; v&#253;choz&#237;</value>
+  </data>
+  <data name="LanguageNeedsRestart" xml:space="preserve">
+    <value>Jazyk se zm&#283;n&#237;, a&#382; aplikaci spust&#237;te znovu.</value>
+  </data>
+  <!--#endif-->
   <data name="About" xml:space="preserve">
     <value>O aplikaci</value>
   </data>

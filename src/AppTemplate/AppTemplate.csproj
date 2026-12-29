@@ -178,6 +178,13 @@
     <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
         <WasmShellPWAPrecacheExclude>$(WasmShellPWAPrecacheExclude);OpenSans_*.ttf;OpenSans.ttf</WasmShellPWAPrecacheExclude>
     </PropertyGroup>
+
+    <!--#if (languagePicker)-->
+    <!-- .NET would download the dates and number formats of the browser's language only. See docs/language-picker.md. -->
+    <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
+    </PropertyGroup>
+    <!--#endif-->
     <!--#endif-->
 
     <ItemGroup>

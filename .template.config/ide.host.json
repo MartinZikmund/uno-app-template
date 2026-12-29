@@ -17,6 +17,7 @@
     { "id": "displayRequest", "isVisible": true },
     { "id": "fileLogging", "isVisible": true },
     { "id": "czech", "isVisible": true },
+    { "id": "languagePicker", "isVisible": true },
     { "id": "devAssets", "isVisible": true },
     { "id": "worktreeIdentity", "isVisible": true },
     { "id": "xamlStyler", "isVisible": true },

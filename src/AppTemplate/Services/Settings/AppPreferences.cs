@@ -47,4 +47,13 @@ public sealed class AppPreferences : IAppPreferences
         get => _preferences.GetComplex(ThemeKey, ElementTheme.Default);
         set => _preferences.SetComplex(ThemeKey, value);
     }
+    //#if (languagePicker)
+
+    private const string LanguageKey = "AppLanguage";
+    public string Language
+    {
+        get => _preferences.Get(LanguageKey, "");
+        set => _preferences.Set(LanguageKey, value);
+    }
+    //#endif
 }

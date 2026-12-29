@@ -100,4 +100,8 @@ Until then, `Plural` throws an exception that names the language. German works l
 `("en" or "de", 1) when isWhole` and `("en" or "de", _)` cover both. Don't guess the others: Polish uses `_Few` for 22,
 and `_Other` only for decimals.
 
+<!--#if (languagePicker)-->
+The [language picker](./language-picker.md) in Settings offers the new language on its own.
+
+<!--#endif-->
 Then switch the device or system language and check that the app follows.

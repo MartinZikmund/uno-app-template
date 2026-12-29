@@ -1,5 +1,8 @@
 using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.Models;
+//#if (languagePicker)
+using AppTemplate.Core.Services.Localization;
+//#endif
 //#if (fileLogging)
 using AppTemplate.Services;
 using AppTemplate.Services.Dialogs;
@@ -23,6 +26,9 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IPreferences _preferences;
     private readonly IApplication _application;
     private readonly ILogger<SettingsViewModel> _logger;
+    //#if (languagePicker)
+    private readonly LanguageChoice _languageChoice;
+    //#endif
     //#if (fileLogging)
     private readonly IFolderLauncher _folderLauncher;
     private readonly ILogFolderProvider _logFolder;
@@ -40,6 +46,9 @@ public partial class SettingsViewModel : ViewModelBase
         IPreferences preferences,
         IApplication application,
         ILogger<SettingsViewModel> logger,
+        //#if (languagePicker)
+        LanguageChoice languageChoice,
+        //#endif
         //#if (fileLogging)
         IFolderLauncher folderLauncher,
         ILogFolderProvider logFolder,
@@ -56,6 +65,9 @@ public partial class SettingsViewModel : ViewModelBase
         _preferences = preferences;
         _application = application;
         _logger = logger;
+        //#if (languagePicker)
+        _languageChoice = languageChoice;
+        //#endif
         //#if (fileLogging)
         _folderLauncher = folderLauncher;
         _logFolder = logFolder;
@@ -75,6 +87,9 @@ public partial class SettingsViewModel : ViewModelBase
         {
             _isInitializing = true;
             Theme = _appPreferences.Theme;
+            //#if (languagePicker)
+            Language = _languageChoice.Selected;
+            //#endif
         }
         finally
         {
@@ -98,6 +113,28 @@ public partial class SettingsViewModel : ViewModelBase
         _appPreferences.Theme = value;
     }
 
+    //#if (languagePicker)
+    public bool CanChooseLanguage => _languageChoice.IsAvailable;
+
+    public IReadOnlyList<AppLanguage> LanguageOptions => _languageChoice.Languages;
+
+    [ObservableProperty]
+    public partial AppLanguage? Language { get; set; }
+
+    partial void OnLanguageChanged(AppLanguage? value)
+    {
+        if (_isInitializing || value is null)
+        {
+            return;
+        }
+
+        _languageChoice.Selected = value;
+        OnPropertyChanged(nameof(LanguageNeedsRestart));
+    }
+
+    public bool LanguageNeedsRestart => _languageChoice.NeedsRestart;
+
+    //#endif
     public RepositoryLinks RepositoryLinks { get; }
 
     public bool HasRepositoryLinks => RepositoryLinks.IsAvailable;
