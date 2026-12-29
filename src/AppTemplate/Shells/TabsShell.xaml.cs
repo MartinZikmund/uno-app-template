@@ -281,12 +281,19 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
             KeyboardAccelerator shortcut = new() { Modifiers = command, Key = key };
             shortcut.Invoked += (_, args) =>
             {
-                args.Handled = true;
-                action();
+                args.Handled = !IsDialogOpen();
+                if (args.Handled)
+                {
+                    action();
+                }
             };
             window.KeyboardAccelerators.Add(shortcut);
         }
     }
+
+    // On Uno, shortcuts work behind a dialog too.
+    private bool IsDialogOpen() =>
+        VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog);
 
     // Not in the visual states: once the row is in the title bar, a setter changes it only the first time.
     private void UpdateRow()
