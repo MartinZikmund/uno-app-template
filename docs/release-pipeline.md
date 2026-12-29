@@ -147,8 +147,12 @@ every problem it found, when:
 <!--#endif-->
 
 It only warns when the certificate or the profile expires within 30 days, and when a Dev build has an expired profile or an
-App Store one, because it still builds, but nobody can install it. The log shows dates and what to fix, never a name, a team
-id or a password.
+App Store one, because it still builds, but nobody can install it.
+
+Anyone can read the logs of a public repository, so the check shows dates and what to fix, never a name, a team id or a
+password. The build and Apple's tools do print who signs, so the check also has GitHub replace the certificate's owner, the
+team id and the profile's name with `***` in the rest of the job. The certificate's SHA-1 and the profile's UUID stay, and
+tell you which files the build used. If you sign anything in another job, run the check there first too.
 
 <!--#if (hasTvos)-->
 A tvOS release with an expired profile, or without an App Store one, only gets a warning too, because nothing uploads that
