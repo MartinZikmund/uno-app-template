@@ -13,7 +13,8 @@ dotnet tool update -g MZikmund.UnoApp.Cli    # or: dotnet tool install -g
 mzuno-app upgrade                                     # lists the notes this app hasn't applied
 ```
 
-The list only includes notes for features you actually have.
+The list leaves out changes to features you don't have. Features that are new in the template are on it, so you can
+decide whether you want them.
 
 ## Apply the changes
 

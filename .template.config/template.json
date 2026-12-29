@@ -919,7 +919,7 @@
             ".github/workflows/store-ops.yml",
             ".github/workflows/store-health.yml",
             ".github/workflows/wasm-pr-preview.yml",
-            ".github/scripts/**",
+            ".github/scripts/*.py",
             ".github/actions/publish-once/**",
             ".github/actions/prepare-wasm-assets/**",
             ".github/actions/start-in-simulator/**",
@@ -946,6 +946,7 @@
         {
           "condition": "(!ci && !packaging)",
           "exclude": [
+            ".github/scripts/**",
             ".github/actions/**"
           ]
         },

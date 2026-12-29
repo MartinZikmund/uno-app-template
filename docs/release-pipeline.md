@@ -28,6 +28,11 @@ about them.
 | `wasm-pr-preview.yml` | PR to `main` | Per-PR preview version on Cloudflare Workers, aliased `pr-<number>`, with no teardown job. |
 | `_build-*.yml` | called | One reusable workflow per head. Never publishes; only ever produces an artifact. |
 
+<!--#if (ci && hasWindows)-->
+`ci.yml` also [starts the Windows app](./windows-packaging.md#starting-the-app-on-every-pull-request), because many mistakes
+only show then.
+
+<!--#endif-->
 The five `_build-*.yml` workflows are the only place a head is *packaged*. `build-main.yml`
 and `release.yml` both call them, so a Dev package and a Prod package are produced by
 identical code paths — the channel is an input, not a different script. (`ci.yml` and
