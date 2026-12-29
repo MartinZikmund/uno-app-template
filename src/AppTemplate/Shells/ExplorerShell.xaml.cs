@@ -365,9 +365,8 @@ public sealed partial class ExplorerShell : UserControl, IShell
             return;
         }
 
-        var folder = _shownPlace is { Folder.IsRemoved: false } ? _shownPlace.Folder : null;
+        SelectOpenFolder();
         _isShowing = true;
-        Tree.SelectedNode = folder is null ? null : _treeNodes[folder];
         SectionList.SelectedItem = _otherSections.Find(section => section == _sections.Selected);
         if (_shownPlace is not null)
         {
@@ -375,6 +374,18 @@ public sealed partial class ExplorerShell : UserControl, IShell
         }
 
         _isShowing = false;
+    }
+
+    private void SelectOpenFolder()
+    {
+        // Only if it isn't selected yet, because focus would go there from another folder.
+        var node = _shownPlace is { Folder.IsRemoved: false } ? _treeNodes[_shownPlace.Folder] : null;
+        if (!_isPageOpening && Tree.SelectedNode != node)
+        {
+            _isShowing = true;
+            Tree.SelectedNode = node;
+            _isShowing = false;
+        }
     }
 
     private void BringPlaceIntoView()
@@ -405,6 +416,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
         var children = folder.Folders.Select(child => _treeNodes.GetValueOrDefault(child) ?? CreateTreeNode(child)).ToList();
         if (!node.Children.SequenceEqual(children))
         {
+            var focusState = GetFocusState(Tree);
+            var focused = GetFocusedElement() is TreeViewItem row ? Tree.NodeFromContainer(row) : null;
+
             // One by one, because a node collapses when its children are cleared.
             foreach (var removed in node.Children.Except(children).ToList())
             {
@@ -415,12 +429,25 @@ public sealed partial class ExplorerShell : UserControl, IShell
             {
                 if (i == node.Children.Count || node.Children[i] != children[i])
                 {
-                    node.Children.Remove(children[i]);
+                    if (node.Children.Contains(children[i]))
+                    {
+                        // The tree deselects a folder that moves, but Uno's only does it later.
+                        Tree.SelectedNode = null;
+                        node.Children.Remove(children[i]);
+                    }
+
                     node.Children.Insert(i, children[i]);
                 }
             }
 
             node.IsExpanded |= folder.Parent is null;
+            SelectOpenFolder();
+            if (focused is not null)
+            {
+                // The row of a folder that moved is a new one, and focus went elsewhere.
+                Tree.UpdateLayout();
+                (Tree.ContainerFromNode(focused) as Control ?? Tree).Focus(focusState);
+            }
         }
 
         node.HasUnrealizedChildren = folder.CanExpand && children.Count == 0;
