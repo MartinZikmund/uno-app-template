@@ -250,7 +250,7 @@ public sealed partial class CanvasShell : UserControl, IShell
     // couldn't leave them on Uno.
     private void SectionsPanel_GettingFocus(UIElement sender, GettingFocusEventArgs args)
     {
-        if (args.OldFocusedElement is not SectionButton
+        if ((args.OldFocusedElement as FrameworkElement)?.Parent != SectionsPanel
             && args.Direction is FocusNavigationDirection.Next or FocusNavigationDirection.Previous
             && SectionsPanel.Children.OfType<SectionButton>().FirstOrDefault(button => button is { IsSelected: true, Visibility: Visibility.Visible }) is { } selected)
         {
