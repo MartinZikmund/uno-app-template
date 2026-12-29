@@ -81,19 +81,30 @@ On Linux it always says no, because there's no setting that every desktop shares
 
 ## Use it
 
-Begin the storyboard as usual and skip to its end. The page then looks the same as after the animation, and `Completed` still
-runs:
+Don't begin the storyboard. Set the values it ends with, and call the method that its `Completed` event calls:
 
 ```csharp
-storyboard.Begin();
-if (ReducedMotion.IsRequested)
+private void ShowCard()
 {
-    storyboard.SkipToFill();
+    if (ReducedMotion.IsRequested)
+    {
+        Card.Opacity = 1;
+        OnCardShown();
+        return;
+    }
+
+    ShowCardStoryboard.Begin(); // Completed calls OnCardShown
 }
 ```
 
-Don't begin one that repeats forever, because it has no end to skip to. Ask each time instead of keeping the answer, so the app
-follows a change without a restart.
+`Card` and its storyboard are only examples. Ask each time instead of keeping the answer, so the app follows a change without a
+restart.
+
+- **A storyboard that repeats** needs nothing more. For one that never ends, set the values it should rest at.
+- **With `AutoReverse`**, the end is where it began, not the `To` value. Uno
+  [ignores `AutoReverse`](https://github.com/unoplatform/uno/issues/10629), so there the animation itself stops at `To`.
+- **`Begin()` and then `SkipToFill()`** looks shorter, but on Uno 7.0.65 it skips only the first round of a storyboard or a
+  key-frame animation that repeats. And `Completed` never comes if the storyboard has an `ObjectAnimationUsingKeyFrames`.
 
 ## Try it
 
