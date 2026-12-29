@@ -6,6 +6,9 @@ public interface INavigationService
 {
     bool CanGoBack { get; }
 
+    /// <summary>
+    /// The section of the open page. A page without <see cref="NavigationInfoAttribute"/> belongs to the one it was opened from.
+    /// </summary>
     NavigationSection? CurrentSection { get; }
 
     /// <summary>Whether the open frame shows a page. That page may have no section.</summary>
@@ -20,6 +23,9 @@ public interface INavigationService
 
     void Navigate<TViewModel>(object? parameter);
 
+    /// <summary>
+    /// Returns <see langword="false"/> when there's no page to go back to, or when the open one refused to be left.
+    /// </summary>
     bool GoBack();
 
     void ClearBackStack();

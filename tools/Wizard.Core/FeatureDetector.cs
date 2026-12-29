@@ -19,10 +19,12 @@ public static class FeatureDetector
     private static readonly (string Id, string PathFragment)[] _features =
     [
         ("http", "/Services/Http/"),
+        ("secretStore", "/Services/Secrets/"),
         ("dialogs", "/Services/Dialogs/"),
         ("launcher", "/Services/LauncherService.cs"),
         ("rating", "/Services/Rating/"),
         ("share", "/Services/ShareService.cs"),
+        ("filePicker", "/Services/IFilePickerPlatform.cs"),
         ("displayRequest", "/Services/DisplayRequestManager.cs"),
         ("fileLogging", "/App.Logging.cs"),
         ("czech", "/Strings/cs/"),

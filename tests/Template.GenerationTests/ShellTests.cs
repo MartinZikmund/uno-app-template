@@ -14,6 +14,8 @@ public class ShellTests
         ["tabs"] = "TabsShell",
         ["menu"] = "MenuShell",
         ["single"] = "SingleShell",
+        ["explorer"] = "ExplorerShell",
+        ["canvas"] = "CanvasShell",
     };
 
     public static IEnumerable<object[]> Choices => _shells.Keys.Select(choice => new object[] { choice });
@@ -27,7 +29,7 @@ public class ShellTests
         ShellFiles(app).Should().Equal(_shells[choice]);
         app.Read("src/App1/App.xaml.cs").Should().Contain($"services.AddScoped<IShell, {_shells[choice]}>();");
         app.Read(".template-state.json").Should().Contain($"\"shell\": \"{choice}\"");
-        app.Exists("src/App1.Core/Infrastructure/Keyboard.cs").Should().Be(choice is "menu", "the others don't listen for keys themselves");
+        app.Exists("src/App1.Core/Infrastructure/Keyboard.cs").Should().Be(choice is "menu" or "explorer", "the others don't listen for keys themselves");
 
         // docs/shells.md compares them all, so an app can switch later.
         foreach (var file in app.TextFiles().Where(file => !file.EndsWith("shells.md", StringComparison.Ordinal)))
@@ -51,8 +53,8 @@ public class ShellTests
     {
         var app = TemplateFixture.Generate(
             $"b-shell-{choice}", "Contoso", "--platforms", "desktop", "--shell", choice,
-            "--http", "false", "--sqlite", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
-            "--share", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--language-picker", "false", "--dev-assets", "false",
+            "--http", "false", "--sqlite", "false", "--secret-store", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
+            "--share", "false", "--file-picker", "false", "--display-request", "false", "--file-logging", "false", "--czech", "false", "--language-picker", "false", "--dev-assets", "false",
             "--worktree-identity", "false", "--xaml-styler", "false", "--ci", "false",
             "--packaging", "false", "--agents", "false", "--spec-kit", "false", "--community", "false");
         try

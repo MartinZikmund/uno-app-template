@@ -29,8 +29,14 @@ One page per topic. Keep it that way.
 <!--#if (rating)-->
 - [app-rating.md](./app-rating.md) — the store's rating prompt, when it appears, and "Rate this app" in Settings.
 <!--#endif-->
+<!--#if (canvasShell)-->
+- [canvas-shell.md](./canvas-shell.md) — pages that fill the window, the tools and details that float over them, and full screen.
+<!--#endif-->
 <!--#if (tabsShell)-->
 - [document-tabs.md](./document-tabs.md) — opening something in a tab, what happens when tabs close, and the keys.
+<!--#endif-->
+<!--#if (explorerShell)-->
+- [explorer.md](./explorer.md) — the folders, the list and the details: showing your own content, choosing the page of an item, and how Back works.
 <!--#endif-->
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
@@ -53,11 +59,17 @@ One page per topic. Keep it that way.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->
+<!--#if (secretStore)-->
+- [secret-store.md](./secret-store.md) — keeping sign-in tokens with `ISecretStore`: where each platform puts them, and who can still read them.
+<!--#endif-->
 - [shells.md](./shells.md) — the navigation around the pages: adding a section, the window widths, and switching to another shell or writing one.
 <!--#if (sqlite)-->
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
 - [startup-failure.md](./startup-failure.md) — what the user sees when the app can't start, how it ends, and where the reason is.
+<!--#if (filePicker)-->
+- [user-files.md](./user-files.md) — opening and saving the user's own files with `IFilePickerService`, and where that isn't possible.
+<!--#endif-->
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
 <!--#if (hasWasm)-->
 - [web-first-load.md](./web-first-load.md) — keeping the first download of the web app small: which fonts it waits for, and compressed culture data.

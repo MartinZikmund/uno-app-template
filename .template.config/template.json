@@ -56,7 +56,9 @@
         { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." },
         { "choice": "tabs", "displayName": "Document tabs", "description": "A tab for each open page, like in a browser. For several documents at once." },
         { "choice": "menu", "displayName": "Menu bar", "description": "Menus and a row of commands above the page. For editors and tools with many commands." },
-        { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." }
+        { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." },
+        { "choice": "explorer", "displayName": "Explorer", "description": "Folders, a list and details, like File Explorer. For content in levels." },
+        { "choice": "canvas", "displayName": "Canvas", "description": "The page fills the window. Sections, tools and details float over it. For maps, drawings and photos." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
@@ -65,6 +67,8 @@
     "tabsShell": { "type": "computed", "value": "(shell == tabs)" },
     "menuShell": { "type": "computed", "value": "(shell == menu)" },
     "singleShell": { "type": "computed", "value": "(shell == single)" },
+    "explorerShell": { "type": "computed", "value": "(shell == explorer)" },
+    "canvasShell": { "type": "computed", "value": "(shell == canvas)" },
 
     "title": {
       "type": "parameter",
@@ -197,6 +201,14 @@
       "defaultValue": "true",
       "replaces": "__opt_sqlite__"
     },
+    "secretStore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "displayName": "Secret storage",
+      "description": "ISecretStore keeps sign-in tokens where each system keeps passwords. Only until the app closes on Linux and the web.",
+      "defaultValue": "true",
+      "replaces": "__opt_secretStore__"
+    },
     "dialogs": {
       "type": "parameter",
       "datatype": "bool",
@@ -228,6 +240,14 @@
       "description": "IShareService over the system share sheet.",
       "defaultValue": "true",
       "replaces": "__opt_share__"
+    },
+    "filePicker": {
+      "type": "parameter",
+      "datatype": "bool",
+      "displayName": "File picker service",
+      "description": "IFilePickerService for letting people open and save files. Can't save on iPhone and iPad yet, and does nothing on Apple TV.",
+      "defaultValue": "true",
+      "replaces": "__opt_filePicker__"
     },
     "displayRequest": {
       "type": "parameter",
@@ -582,7 +602,9 @@
           "exclude": [
             "src/AppTemplate/Platforms/Desktop/**",
             "src/AppTemplate.Core/Infrastructure/MacAppearance.cs",
+            "src/AppTemplate.Core/Services/Secrets/KeychainSecretStore.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/MacAppearanceTests.cs",
+            "tests/AppTemplate.Core.Tests/Services/Secrets/KeychainSecretStoreTests.cs",
             ".github/workflows/_build-desktop.yml"
           ]
         },
@@ -590,8 +612,10 @@
           "condition": "(!hasWindows && !hasDesktop)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/WindowSizing.cs",
+            "src/AppTemplate.Core/Services/Secrets/ProtectedFileSecretStore.cs",
             "src/AppTemplate/Infrastructure/DesktopWindowSize.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/WindowSizingTests.cs",
+            "tests/AppTemplate.Core.Tests/Services/Secrets/ProtectedFileSecretStoreTests.cs",
             "docs/window.md"
           ]
         },
@@ -633,7 +657,7 @@
           ]
         },
         {
-          "condition": "(storeShell || tabsShell || menuShell || singleShell)",
+          "condition": "(storeShell || tabsShell || menuShell || singleShell || explorerShell || canvasShell)",
           "exclude": [
             "src/AppTemplate/Shells/NavigationViewSections.cs"
           ]
@@ -660,18 +684,49 @@
           ]
         },
         {
-          "condition": "(!menuShell)",
+          "condition": "(!menuShell && !explorerShell)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"
           ]
         },
         {
+          "condition": "(tabsShell || menuShell || canvasShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/BottomBar.*"
+          ]
+        },
+        {
           "condition": "(tabsShell || menuShell)",
           "exclude": [
-            "src/AppTemplate/Shells/BottomBar.*",
-            "src/AppTemplate/Shells/PageHost.*",
             "src/AppTemplate/Shells/SectionButton.*"
+          ]
+        },
+        {
+          "condition": "(!explorerShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/ExplorerShell.*",
+            "src/AppTemplate/Views/FolderView.*",
+            "src/AppTemplate/Views/SampleItemView.*",
+            "src/AppTemplate.Core/Explorer/**",
+            "src/AppTemplate.Core/ViewModels/ExplorerViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/FolderViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/SampleItemViewModel.cs",
+            "tests/AppTemplate.Core.Tests/Explorer/**",
+            "docs/explorer.md"
+          ]
+        },
+        {
+          "condition": "(!canvasShell)",
+          "exclude": [
+            "docs/canvas-shell.md",
+            "src/AppTemplate/Shells/CanvasShell*"
+          ]
+        },
+        {
+          "condition": "(tabsShell || menuShell || explorerShell || canvasShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/PageHost.*"
           ]
         },
         {
@@ -680,6 +735,15 @@
             "src/AppTemplate.Core/Services/Data/**",
             "tests/AppTemplate.Core.Tests/Services/Data/**",
             "docs/sqlite-storage.md"
+          ]
+        },
+        {
+          "condition": "(!secretStore)",
+          "exclude": [
+            "src/AppTemplate/Services/Secrets/**",
+            "src/AppTemplate.Core/Services/Secrets/**",
+            "tests/AppTemplate.Core.Tests/Services/Secrets/**",
+            "docs/secret-store.md"
           ]
         },
         {
@@ -743,6 +807,20 @@
           "exclude": [
             "src/AppTemplate/Services/IShareService.cs",
             "src/AppTemplate/Services/ShareService.cs"
+          ]
+        },
+        {
+          "condition": "(!filePicker)",
+          "exclude": [
+            "docs/user-files.md",
+            "src/AppTemplate.Core/Services/FilePickerService.cs",
+            "src/AppTemplate.Core/Services/IFilePickerPlatform.cs",
+            "src/AppTemplate.Core/Services/IFilePickerService.cs",
+            "src/AppTemplate.Core/Services/PickedFile.cs",
+            "src/AppTemplate/Services/FilePickerPlatform.cs",
+            "src/AppTemplate/Platforms/Windows/FilePickerPlatform.cs",
+            "src/AppTemplate/Platforms/WebAssembly/WasmScripts/FilePicker.js",
+            "tests/AppTemplate.Core.Tests/Services/FilePickerServiceTests.cs"
           ]
         },
         {

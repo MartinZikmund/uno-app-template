@@ -32,7 +32,7 @@
       "title": "App services",
       "description": "Plumbing wired into dependency injection, ready to use.",
       "icon": "\uEA86",
-      "features": [ "http", "sqlite", "dialogs", "launcher", "rating", "share", "displayRequest", "fileLogging", "czech", "languagePicker" ]
+      "features": [ "http", "sqlite", "secretStore", "dialogs", "launcher", "rating", "share", "filePicker", "displayRequest", "fileLogging", "czech", "languagePicker" ]
     },
     {
       "id": "devExperience",
@@ -59,10 +59,12 @@
   "icons": {
     "http": "\uE774",
     "sqlite": "\uEE94",
+    "secretStore": "\uE72E",
     "dialogs": "\uE8BD",
     "launcher": "\uE8A7",
     "rating": "\uE734",
     "share": "\uE72D",
+    "filePicker": "\uE8E5",
     "displayRequest": "\uE706",
     "fileLogging": "\uF000",
     "czech": "\uF2B7",

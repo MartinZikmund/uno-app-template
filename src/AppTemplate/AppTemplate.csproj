@@ -105,6 +105,14 @@
     </ItemGroup>
     <!--#endif-->
 
+    <!--#if (secretStore && hasIos)-->
+    <!-- An app with an Entitlements.plist, even an empty one, can't save to the simulator's Keychain without this. On a
+         device, the provisioning profile takes care of it. See docs/secret-store.md. -->
+    <ItemGroup Condition="'$(IsIOS)' == 'true' and $(RuntimeIdentifier.StartsWith('iossimulator'))">
+        <CustomEntitlements Include="keychain-access-groups" Type="StringArray" Value="$(ApplicationId)" />
+    </ItemGroup>
+    <!--#endif-->
+
     <!--#if (rating)-->
     <!--#if (hasAndroid)-->
     <!-- Google Play's rating prompt. Uno's GooglePlay feature wraps the same API, but in Uno 7.0 it brings Play Core
@@ -178,12 +186,24 @@
     <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
         <WasmShellPWAPrecacheExclude>$(WasmShellPWAPrecacheExclude);OpenSans_*.ttf;OpenSans.ttf</WasmShellPWAPrecacheExclude>
     </PropertyGroup>
-
     <!--#if (languagePicker)-->
+
     <!-- .NET would download the dates and number formats of the browser's language only. See docs/language-picker.md. -->
     <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
         <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
     </PropertyGroup>
+    <!--#endif-->
+    <!--#if (filePicker)-->
+
+    <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <!-- For [JSImport] in FilePickerPlatform. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <!-- Uno.Sdk only picks up AppManifest.js by itself. -->
+    <ItemGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <EmbeddedResource Include="Platforms\WebAssembly\WasmScripts\FilePicker.js" />
+    </ItemGroup>
     <!--#endif-->
     <!--#endif-->
 
