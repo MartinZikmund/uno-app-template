@@ -39,8 +39,10 @@ If your web app has only one language, delete that property, and put it back whe
 <!--#endif-->
 ## Why the app doesn't open the system's setting instead
 
-iOS, macOS and Android 13 and later have a language setting for each app. Windows, Linux and the web have none, so the
-app needs its own choice there anyway. With one picker everywhere, people find it in the same place, and you explain it once.
+iOS, macOS and Android 13 and later have a language setting for each app, but Android lists only apps that
+[declare their languages](https://developer.android.com/guide/topics/resources/app-languages), and yours doesn't yet.
+Windows, Linux and the web have none, so the app needs its own choice there anyway. With one picker everywhere, people find
+it in the same place, and you explain it once.
 
 The two don't get in each other's way: "System default" follows the system's setting for your app where there is one, and
 any other choice in the app wins over it.
