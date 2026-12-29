@@ -12,6 +12,9 @@ Optional:
   INSTALLER_P12_BASE64       the certificate that signs a Mac App Store package. Same password
 
 CI logs can be public, so this prints dates and what to fix, never names, team ids or anything else from the files.
+The build and Apple's tools do print them, so on GitHub this also hides them from the rest of the job's log. That's why
+it has to run before anything that signs.
+
 It needs only Python and openssl, so its tests run without a Mac.
 
 Usage:
@@ -71,6 +74,7 @@ class Report:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     facts: list[str] = field(default_factory=list)
+    private: set[str] = field(default_factory=set)
 
     def expiry(self, what: str, expires: datetime, fix: str, stops_the_build: bool = True) -> None:
         self.facts.append(f"{what}: valid until {expires:%Y-%m-%d}")
@@ -194,6 +198,25 @@ def profile_secret(platform: str, channel: str) -> str:
     return PROFILE_PREFIXES[platform] + ("ADHOC_" if channel == "Dev" else "") + "PROVISIONING_PROFILE_BASE64"
 
 
+# ---------------------------------------------------------------- names in the log
+
+
+def private_names(certificates: list[Certificate], profile: dict, bundle_id: str) -> set[str]:
+    """Who signs, in every way the build and Apple's tools print it.
+
+    The kind of a certificate, its SHA-1 and the UUID of the profile stay readable. They name nobody, and show which
+    files were used when signing fails.
+    """
+    names = {*profile.get("TeamIdentifier", []), *profile.get("ApplicationIdentifierPrefix", [])}
+    for certificate in certificates:
+        # "Apple Distribution: Example, Inc. (TEAMID1234)"
+        names.update(re.fullmatch(r"(?:[^:]+: )?(.*?)(?: \(([A-Z0-9]{10})\))?", certificate.name).groups(""))
+    # A profile that's called like the app would hide a part of every path, and the bundle id says that name anyway.
+    if profile.get("Name", "").lower() not in bundle_id.lower():
+        names.add(profile["Name"])
+    return names - {""}
+
+
 # ---------------------------------------------------------------- everything together
 
 
@@ -217,6 +240,7 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
     except Unreadable as problem:
         report.errors.append(str(problem))
 
+    report.private = private_names(certificates + installers, profile, bundle_id)
     key = environment.get("CODESIGN_KEY", "")
     if certificates and key:
         meant = [certificate for certificate in certificates if signs_with(certificate, key, platform)]
@@ -252,6 +276,9 @@ def main(arguments: list[str] | None = None) -> int:
     options = parser.parse_args(arguments)
 
     report = check(os.environ, options.platform, options.channel, options.bundle_id, datetime.now(timezone.utc))
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        for name in report.private:
+            print("::add-mask::" + name.replace("%", "%25"))
     for fact in report.facts:
         print(fact)
     for warning in report.warnings:
