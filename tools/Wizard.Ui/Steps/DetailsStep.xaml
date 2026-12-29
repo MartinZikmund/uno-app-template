@@ -1,0 +1,106 @@
+﻿<UserControl
+    x:Class="MZikmund.UnoApp.WizardUi.Steps.DetailsStep"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MZikmund.UnoApp.WizardUi.Controls"
+    xmlns:local="using:MZikmund.UnoApp.WizardUi"
+    xmlns:models="using:MZikmund.UnoApp.WizardUi.Models"
+    xmlns:wizard="using:MZikmund.UnoApp.Wizard">
+
+    <StackPanel Spacing="24">
+        <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="All optional. An empty field gets what it shows in gray. Most can wait, but stores don't let you change the application id after the first release." />
+
+        <!--  What people see of it. The fields below say the same, so a screen reader skips it.  -->
+        <Border HorizontalAlignment="Left" Style="{StaticResource CardBorderStyle}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border
+                    Width="64"
+                    Height="64"
+                    VerticalAlignment="Top"
+                    Background="{ThemeResource ChoiceCardSelectedBrush}"
+                    CornerRadius="{ThemeResource OverlayCornerRadius}">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        Foreground="{ThemeResource ChoiceCardSelectedMarkBrush}"
+                        Style="{StaticResource TitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Preview.Initial, Mode=OneWay}" />
+                </Border>
+                <StackPanel
+                    Grid.Column="1"
+                    MinWidth="200"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Preview.Name, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Text="{x:Bind ViewModel.Preview.Publisher, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Style="{StaticResource SecondaryTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Preview.AppId, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details, Mode=OneWay}" TabFocusNavigation="Local">
+            <ItemsRepeater.Layout>
+                <controls:EqualColumnsLayout
+                    ColumnSpacing="24"
+                    MaxColumns="2"
+                    MinColumnWidth="280"
+                    RowSpacing="24" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="models:ParameterItem">
+                    <StackPanel Spacing="4">
+                        <TextBox
+                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                            AutomationProperties.HelpText="{x:Bind Description}"
+                            Header="{x:Bind Title}"
+                            IsSpellCheckEnabled="False"
+                            PlaceholderText="{x:Bind Placeholder, Mode=OneWay}"
+                            Style="{StaticResource TallTextBoxStyle}"
+                            Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            Visibility="{x:Bind local:View.Hide(HasChoices)}" />
+                        <ComboBox
+                            MinHeight="{StaticResource TouchTargetSize}"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                            AutomationProperties.HelpText="{x:Bind Description}"
+                            Header="{x:Bind Title}"
+                            ItemsSource="{x:Bind Choices}"
+                            SelectedItem="{x:Bind SelectedChoice, Mode=TwoWay}"
+                            Visibility="{x:Bind local:View.Show(HasChoices)}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="wizard:ManifestChoice">
+                                    <TextBlock Text="{x:Bind DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock
+                            AutomationProperties.AccessibilityView="Raw"
+                            Style="{StaticResource SecondaryTextBlockStyle}"
+                            Text="{x:Bind Description}" />
+                        <TextBlock
+                            AutomationProperties.LiveSetting="Polite"
+                            Style="{StaticResource ProblemTextBlockStyle}"
+                            Text="{x:Bind Problem, Mode=OneWay}"
+                            Visibility="{x:Bind local:View.ShowText(Problem), Mode=OneWay}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+    </StackPanel>
+</UserControl>

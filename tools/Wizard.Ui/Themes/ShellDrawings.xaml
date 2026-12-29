@@ -1,0 +1,305 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MZikmund.UnoApp.WizardUi.Controls">
+
+    <!--
+        One drawing per shell, called ShellDrawing.{id} after its id in template.json. A test fails for a shell without one.
+        It's 200 x 96: the window from 0 to 140 with a 14 high title bar, the phone from 152 to 200. The frames come from the
+        control's own template below. Draw only what tells the shell apart, and use the accent color for the selected section.
+    -->
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <StaticResource x:Key="DrawingWindowBrush" ResourceKey="SolidBackgroundFillColorBaseBrush" />
+            <StaticResource x:Key="DrawingPageBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+            <StaticResource x:Key="DrawingQuietBrush" ResourceKey="ControlStrokeColorSecondaryBrush" />
+            <StaticResource x:Key="DrawingLineBrush" ResourceKey="ControlStrongFillColorDefaultBrush" />
+            <StaticResource x:Key="DrawingAccentBrush" ResourceKey="AccentFillColorDefaultBrush" />
+            <StaticResource x:Key="DrawingStrokeBrush" ResourceKey="SurfaceStrokeColorDefaultBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <StaticResource x:Key="DrawingWindowBrush" ResourceKey="SolidBackgroundFillColorBaseBrush" />
+            <StaticResource x:Key="DrawingPageBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+            <StaticResource x:Key="DrawingQuietBrush" ResourceKey="ControlStrongFillColorDisabledBrush" />
+            <StaticResource x:Key="DrawingLineBrush" ResourceKey="ControlStrongFillColorDefaultBrush" />
+            <StaticResource x:Key="DrawingAccentBrush" ResourceKey="AccentFillColorDefaultBrush" />
+            <StaticResource x:Key="DrawingStrokeBrush" ResourceKey="SurfaceStrokeColorDefaultBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <StaticResource x:Key="DrawingWindowBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="DrawingPageBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="DrawingQuietBrush" ResourceKey="SystemColorGrayTextColorBrush" />
+            <StaticResource x:Key="DrawingLineBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="DrawingAccentBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="DrawingStrokeBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <Style TargetType="controls:ShellDrawing">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:ShellDrawing">
+                    <Grid Width="200" Height="96">
+                        <Path Data="M6,0 H134 a6,6 0 0 1 6,6 V90 a6,6 0 0 1 -6,6 H6 a6,6 0 0 1 -6,-6 V6 a6,6 0 0 1 6,-6 Z M160,0 H192 a8,8 0 0 1 8,8 V88 a8,8 0 0 1 -8,8 H160 a8,8 0 0 1 -8,-8 V8 a8,8 0 0 1 8,-8 Z" Fill="{ThemeResource DrawingWindowBrush}" />
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <Path
+                            Data="M118,7.5 h0.1 M125,7.5 h0.1 M132,7.5 h0.1"
+                            Stroke="{ThemeResource DrawingLineBrush}"
+                            StrokeEndLineCap="Round"
+                            StrokeStartLineCap="Round"
+                            StrokeThickness="2.5" />
+                        <Path
+                            Data="M6,0.5 H134 a5.5,5.5 0 0 1 5.5,5.5 V90 a5.5,5.5 0 0 1 -5.5,5.5 H6 a5.5,5.5 0 0 1 -5.5,-5.5 V6 a5.5,5.5 0 0 1 5.5,-5.5 Z M160,0.5 H192 a7.5,7.5 0 0 1 7.5,7.5 V88 a7.5,7.5 0 0 1 -7.5,7.5 H160 a7.5,7.5 0 0 1 -7.5,-7.5 V8 a7.5,7.5 0 0 1 7.5,-7.5 Z"
+                            Stroke="{ThemeResource DrawingStrokeBrush}"
+                            StrokeThickness="1" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="ShellDrawing.left">
+        <Canvas>
+            <Path Data="M42,14 H139 V95 H42 Z M153,10 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M50,36 h24 v22 h-24 Z M78,36 h24 v22 h-24 Z M106,36 h24 v22 h-24 Z M50,64 h24 v22 h-24 Z M78,64 h24 v22 h-24 Z M106,64 h24 v22 h-24 Z M159,26 h34 v14 h-34 Z M159,44 h34 v14 h-34 Z M159,62 h34 v14 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path
+                Data="M52,26 h28 M12,36 h18 M12,48 h20 M12,60 h16 M12,86 h18 M161,18 h16 M170,88 h3 M180,88 h3 M190,88 h3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M12,24 h20 M160,88 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.top">
+        <Canvas>
+            <Path Data="M1,30 H139 V95 H1 Z M153,10 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M10,50 h27 v18 h-27 Z M41,50 h27 v18 h-27 Z M72,50 h27 v18 h-27 Z M103,50 h27 v18 h-27 Z M10,73 h27 v18 h-27 Z M41,73 h27 v18 h-27 Z M72,73 h27 v18 h-27 Z M103,73 h27 v18 h-27 Z M159,26 h34 v14 h-34 Z M159,44 h34 v14 h-34 Z M159,62 h34 v14 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path
+                Data="M38,22 h14 M62,22 h14 M86,22 h14 M12,41 h28 M161,18 h16 M170,88 h3 M180,88 h3 M190,88 h3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M12,22 h16 M160,88 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.store">
+        <Canvas>
+            <Path Data="M26,14 H139 V95 H26 Z M153,10 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M34,22 h97 v28 h-97 Z M34,56 h29 v30 h-29 Z M68,56 h29 v30 h-29 Z M102,56 h29 v30 h-29 Z M159,16 h34 v26 h-34 Z M159,47 h34 v28 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M10,38 h7 v7 h-7 Z M10,58 h7 v7 h-7 Z" Fill="{ThemeResource DrawingLineBrush}" />
+            <Path Data="M10,18 h7 v7 h-7 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path
+                Data="M10,50 h7 M10,70 h7 M10,86 h7 M170,88 h3 M180,88 h3 M190,88 h3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M10,30 h7 M160,88 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.tabs">
+        <Canvas>
+            <Path Data="M1,16 H139 V95 H1 Z M10,16 V9 a3,3 0 0 1 3,-3 H42 a3,3 0 0 1 3,3 V16 Z M153,24 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path
+                Data="M14,42 h92 M14,52 h104 M14,62 h80 M14,72 h98 M14,82 h54 M161,46 h30 M161,55 h26 M161,64 h30 M161,73 h18"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M54,11 h18 M82,11 h18 M14,29 h34 M161,17 h14 M161,35 h20"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M18,11 h18"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M187,13 h7 v7 h-7 Z"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.single">
+        <Canvas>
+            <Path Data="M1,14 H139 V95 H1 Z M153,10 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M34,20 h72 v10 h-72 Z M34,38 h72 v48 h-72 Z M158,24 h36 v9 h-36 Z M158,39 h36 v42 h-36 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M35,21 h23 v8 h-23 Z M159,25 h11 v7 h-11 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path
+                Data="M67,25 h8 M90,25 h8 M161,17 h14 M176,28.5 h3 M187,28.5 h3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.menu">
+        <Canvas>
+            <Path Data="M1,40 H139 V95 H1 Z M153,24 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M22,28 h6 v6 h-6 Z M34,28 h6 v6 h-6 Z M46,28 h6 v6 h-6 Z" Fill="{ThemeResource DrawingLineBrush}" />
+            <Path Data="M10,28 h6 v6 h-6 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path
+                Data="M12,50 h104 M12,60 h88 M12,70 h112 M12,80 h60 M161,33 h30 M161,43 h24 M161,53 h30 M161,63 h20 M161,73 h28"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M10,20 h10 M28,20 h10 M46,20 h10 M64,20 h10 M173,17 h16 M170,88 h3 M180,88 h3 M190,88 h3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M159,14 h6 M159,17 h6 M159,20 h6"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1" />
+            <Path
+                Data="M160,88 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.explorer">
+        <Canvas>
+            <Path Data="M40,28 H139 V95 H40 Z M153,24 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M97,36 h34 v20 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M160,31.5 h5 v5 h-5 Z M160,43.5 h5 v5 h-5 Z M160,55.5 h5 v5 h-5 Z M160,67.5 h5 v5 h-5 Z" Fill="{ThemeResource DrawingLineBrush}" />
+            <Path
+                Data="M98,66 h32 M98,75 h26 M98,84 h30 M172,34 h20 M172,46 h16 M172,58 h20 M172,70 h14"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M10,21 h14 M32,21 h18 M10,38 h18 M16,62 h14 M10,74 h20 M10,86 h16 M50,50 h28 M50,62 h34 M50,74 h24 M50,86 h30 M173,17 h16"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M88,30 V93"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1" />
+            <Path
+                Data="M163,14 l-3,3 l3,3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M16,50 h14 M50,38 h32"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.mail">
+        <Canvas>
+            <Path Data="M58,14 H139 V95 H58 Z M153,10 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path
+                Data="M68,42 h60 M68,51 h50 M68,60 h62 M68,69 h44 M68,78 h54 M24,31 h26 M24,51 h22 M24,71 h26 M24,91 h18 M161,24 h28 M161,42 h22 M161,60 h26"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M7,36 h3 M7,48 h3 M7,86 h3 M24,25 h18 M24,65 h20 M24,85 h16 M68,27 h34 M161,18 h18 M161,36 h22 M161,54 h16 M161,72 h20 M170,88 h3 M180,88 h3 M190,88 h3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M7,24 h3 M24,45 h22 M160,88 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.canvas">
+        <Canvas>
+            <Path Data="M1,14 H139 V95 H1 Z M153,10 H199 V88 H153 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M8,20 h38 v11 h-38 Z M120,20 h12 v11 h-12 Z M92,38 h40 v34 h-40 Z M48,78 h44 v11 h-44 Z M157,15 h24 v10 h-24 Z M159,54 h34 v9 h-34 Z M153,68 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path
+                Data="M23,25.5 h3 M34,25.5 h3 M124.5,25.5 h3 M99,46 h16 M99,56 h26 M99,64 h20 M56,83.5 h3 M68,83.5 h3 M80,83.5 h3 M172,20 h3 M165,58.5 h3 M175,58.5 h3 M185,58.5 h3 M161,76 h18"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M13,25.5 h3 M163,20 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ShellDrawing.tiles">
+        <Canvas>
+            <Path Data="M1,14 H139 V95 H1 Z M153,10 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M53,34 h34 v25 h-34 Z M92,34 h34 v25 h-34 Z M14,64 h34 v25 h-34 Z M53,64 h34 v25 h-34 Z M92,64 h34 v25 h-34 Z M177,26 h17 v17 h-17 Z M158,47 h17 v17 h-17 Z M177,47 h17 v17 h-17 Z M158,68 h17 v17 h-17 Z M177,68 h17 v17 h-17 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M14,34 h34 v25 h-34 Z M158,26 h17 v17 h-17 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path
+                Data="M16,24 h30 M160,18 h16"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+
+    <!--  For a shell that has no drawing yet.  -->
+    <DataTemplate x:Key="ShellDrawing.other">
+        <Canvas>
+            <Path Data="M1,14 H139 V95 H1 Z M153,10 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M12,38 h36 v46 h-36 Z M52,38 h36 v46 h-36 Z M92,38 h36 v46 h-36 Z M159,28 h34 v24 h-34 Z M159,57 h34 v24 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path
+                Data="M14,26 h36 M161,18 h18"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+        </Canvas>
+    </DataTemplate>
+</ResourceDictionary>

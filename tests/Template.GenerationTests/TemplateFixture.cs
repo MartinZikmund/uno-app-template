@@ -7,6 +7,9 @@ namespace Template.GenerationTests;
 [TestClass]
 public static class TemplateFixture
 {
+    /// <summary>Tests that run side by side share the hive. Looking for updates would write to it.</summary>
+    public const string NoUpdateCheck = "--no-update-check";
+
     public static string RepoRoot { get; } = FindRepoRoot();
 
     public static string WorkRoot { get; private set; } = "";
@@ -76,11 +79,11 @@ public static class TemplateFixture
     public static GeneratedApp Generate(string scenario, string name, params string[] options)
     {
         var output = Path.Combine(WorkRoot, scenario);
-        Run("dotnet", ["new", "mzuno-app", "-n", name, "-o", output, "--debug:custom-hive", Hive, .. options], WorkRoot);
+        Run("dotnet", ["new", "mzuno-app", "-n", name, "-o", output, NoUpdateCheck, "--debug:custom-hive", Hive, .. options], WorkRoot);
         return new GeneratedApp(output, name);
     }
 
-    public static string Run(string fileName, IEnumerable<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string>? environment = null)
+    public static string Run(string fileName, IEnumerable<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string>? environment = null, bool ownConsole = false)
     {
         ProcessStartInfo info = new(fileName)
         {
@@ -88,6 +91,7 @@ public static class TemplateFixture
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            CreateNoWindow = ownConsole,
         };
         foreach (var argument in arguments)
         {

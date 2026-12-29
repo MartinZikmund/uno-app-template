@@ -10,6 +10,7 @@ public class ShellTests
     {
         ["left"] = "LeftShell",
         ["top"] = "TopShell",
+        ["store"] = "StoreShell",
         ["menu"] = "MenuShell",
     };
 

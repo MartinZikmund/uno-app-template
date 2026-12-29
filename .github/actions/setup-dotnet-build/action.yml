@@ -1,7 +1,7 @@
 name: Set up .NET build environment
 description: >
   Installs the SDK pinned in global.json, restores the NuGet cache and the local
-  dotnet tools (nbgv, xstyler), and optionally restores workloads.
+  dotnet tools, and optionally restores workloads.
 
 inputs:
   workloads:

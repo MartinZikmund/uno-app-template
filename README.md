@@ -1,3 +1,5 @@
+<img src="./src/AppTemplate/Assets/Icons/icon_foreground.svg" alt="" width="96">
+
 # App Template
 
 A production-shaped starting point for a cross-platform [Uno Platform](https://platform.uno/) app.

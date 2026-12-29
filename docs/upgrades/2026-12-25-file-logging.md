@@ -75,6 +75,10 @@ replacing `AppTemplate` with your app's name.
    }
    ```
 
+   `throw;` keeps the process running without a window.
+   [A later note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-startup-failure.md)
+   replaces it.
+
 5. Register the services in `RegisterServices`, and hand the logger to the host at the end of `ConfigureLogging`:
 
    ```csharp

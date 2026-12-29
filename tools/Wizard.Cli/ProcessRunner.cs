@@ -25,6 +25,13 @@ internal static class ProcessRunner
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        if (fileName == "git")
+        {
+            // Git writes names as UTF-8. Windows would read them with the console's code page.
+            info.StandardOutputEncoding = Encoding.UTF8;
+            info.StandardErrorEncoding = Encoding.UTF8;
+        }
+
         foreach (var argument in arguments)
         {
             info.ArgumentList.Add(argument);
@@ -74,6 +81,26 @@ internal static class ProcessRunner
         }
 
         return result.StandardOutput;
+    }
+
+    /// <returns>Standard output as it is. The other methods read it line by line, which loses the line endings.</returns>
+    public static async Task<byte[]> ReadBytesOrThrowAsync(string fileName, string[] arguments, string workingDirectory)
+    {
+        ProcessStartInfo info = new(fileName, arguments)
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        using var process = Process.Start(info) ?? throw new InvalidOperationException($"Could not start {fileName}.");
+        var error = process.StandardError.ReadToEndAsync();
+        using MemoryStream output = new();
+        await process.StandardOutput.BaseStream.CopyToAsync(output);
+        await process.WaitForExitAsync();
+        return process.ExitCode == 0
+            ? output.ToArray()
+            : throw new CliException($"{fileName} {string.Join(' ', arguments)} failed:\n{await error}");
     }
 }
 

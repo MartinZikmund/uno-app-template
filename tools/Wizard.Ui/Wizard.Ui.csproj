@@ -11,6 +11,15 @@
     <LangVersion>preview</LangVersion>
   </PropertyGroup>
 
+  <!-- The app's own artwork, for the favicon and the loading screen. Without it, the page loads Uno's logo from Uno's server. -->
+  <PropertyGroup>
+    <_AppAssets>$(MSBuildThisFileDirectory)../../src/AppTemplate/Assets/</_AppAssets>
+    <UnoIconBackgroundFile>$(_AppAssets)Icons/icon_transparent.svg</UnoIconBackgroundFile>
+    <UnoIconForegroundFile>$(_AppAssets)Icons/icon_foreground.svg</UnoIconForegroundFile>
+    <UnoSplashScreenFile>$(_AppAssets)Splash/splash_screen.svg</UnoSplashScreenFile>
+    <UnoSplashScreenScale>0.85</UnoSplashScreenScale>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>

@@ -51,8 +51,14 @@ jobs:
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.keystore"
           test -s "$RUNNER_TEMP/upload.keystore"
 
+      # MSBuild reads the environment as properties. It would cut a -p: option at a comma or a semicolon and print the rest
+      # of the password into the log.
       - name: Publish AAB (signed)
         if: env.HAS_KEYSTORE == 'true'
+        env:
+          AndroidSigningKeyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AndroidSigningKeyPass: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          AndroidSigningStorePass: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
           dotnet publish "$PROJECT_FILE" -c Release -f "$TFM" \
             -p:AppChannel=${{ inputs.channel }} \
@@ -61,10 +67,7 @@ jobs:
             -p:ApplicationVersion=${{ inputs.version_code }} \
             -p:AndroidPackageFormat=aab \
             -p:AndroidKeyStore=true \
-            -p:AndroidSigningKeyStore="$RUNNER_TEMP/upload.keystore" \
-            -p:AndroidSigningKeyAlias='${{ secrets.ANDROID_KEY_ALIAS }}' \
-            -p:AndroidSigningKeyPass='${{ secrets.ANDROID_KEY_PASSWORD }}' \
-            -p:AndroidSigningStorePass='${{ secrets.ANDROID_STORE_PASSWORD }}'
+            -p:AndroidSigningKeyStore="$RUNNER_TEMP/upload.keystore"
 
       - name: Publish AAB (unsigned - signing not fully configured)
         if: env.HAS_KEYSTORE != 'true'
