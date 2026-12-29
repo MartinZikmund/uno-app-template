@@ -35,7 +35,7 @@ One page per topic. Keep it that way.
 <!--#if (displayRequest)-->
 - [keep-screen-on.md](./keep-screen-on.md) — keeping the screen on with `IDisplayRequestManager`, and where that isn't possible.
 <!--#endif-->
-- [localization.md](./localization.md) — adding strings and languages, and reading them from XAML, view models and converters.
+- [localization.md](./localization.md) — adding strings and languages, reading them from XAML, view models and converters, and texts with a number.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
 <!--#endif-->
