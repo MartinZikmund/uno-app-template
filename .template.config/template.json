@@ -506,6 +506,13 @@
           ]
         },
         {
+          "condition": "(!hasIos && !hasTvos && !useMacAppStore)",
+          "exclude": [
+            ".github/scripts/signing_check.py",
+            ".github/scripts/test_signing_check.py"
+          ]
+        },
+        {
           "condition": "(!hasTvos)",
           "exclude": [
             "src/AppTemplate/Platforms/tvOS/**",
@@ -517,6 +524,7 @@
           "condition": "(!hasIos && !hasTvos)",
           "exclude": [
             ".github/actions/select-xcode/**",
+            ".github/actions/start-in-simulator/**",
             "tests/AppTemplate.Core.Tests/Packaging/PrivacyManifestTests.cs"
           ]
         },
@@ -563,6 +571,7 @@
             ".github/actions/prepare-wasm-assets/**",
             "wrangler.jsonc",
             "docs/deployment.md",
+            "docs/web-first-load.md",
             "tests/AppTemplate.Core.Tests/Packaging/CloudflareWorkflowTests.cs"
           ]
         },
@@ -692,6 +701,7 @@
           "exclude": [
             ".config/dotnet-tools.json",
             "Settings.XamlStyler",
+            "build/format-xaml.ps1",
             "docs/xaml-styler.md"
           ]
         },
@@ -736,6 +746,7 @@
             ".github/scripts/**",
             ".github/actions/publish-once/**",
             ".github/actions/prepare-wasm-assets/**",
+            ".github/actions/start-in-simulator/**",
             "wrangler.jsonc",
             "src/AppTemplate/Platforms/WebAssembly/wwwroot/_headers",
             "docs/app-store-publishing.md",

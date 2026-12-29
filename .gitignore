@@ -8,12 +8,26 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/test_output
 fastlane/readme.html
-fastlane/.env
-fastlane/google-play-key.json
-fastlane/AuthKey_*.p8
 Gemfile.lock
 .bundle/
 vendor/bundle/
+
+# Signing keys and other secrets from publishing the app. Keep them in a password manager, not here.
+# If such a file is no secret and belongs here, add an exception below, such as: !debug.keystore
+*.keystore
+*.jks
+*.p12
+*.p8
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+google-play-key.json
+google-play-key-*.json
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
 
 # User-specific files
 *.rsuser

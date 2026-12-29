@@ -173,6 +173,16 @@ dotnet new install artifacts/MZikmund.UnoApp.Templates.<version>.nupkg
 dotnet new mzuno-app -n MyApp
 ```
 
+The package takes its file list from git, so keys, build output and anything else git doesn't track can't get in. Two
+things follow from that:
+
+- **A new file has to be added with `git add` before you pack**, or before you run the generation tests, which pack too.
+  It doesn't have to be committed. The pack warns about new files it left out.
+- **Packing needs git and a repository.** In an unpacked source zip, run `git init` and `git add .` first.
+
+A tracked file that apps shouldn't get goes on the `_LeftOut` list in `tools/TemplatePack/MZikmund.UnoApp.Templates.csproj`,
+or in `exclude` in `template.json`.
+
 Don't run `dotnet new install` on the repository folder. Packing is what puts the version and the upgrade notes into
 `.template-state.json`, so the app would keep the placeholders and `mzuno-app upgrade` couldn't use them. The engine also
 picks up the template from every worktree inside the folder, such as those in `.claude/worktrees`, and may generate the app

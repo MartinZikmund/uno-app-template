@@ -94,6 +94,8 @@ jobs:
       - name: Restore dotnet tools
         run: dotnet tool restore
 
+      # Not build/format-xaml.ps1: the PR's branch can be older than that script. Nothing was built here, so there's no
+      # bin or obj to leave out.
       - name: Run XAML Styler
         run: dotnet xstyler -c Settings.XamlStyler -r -d ./src
 

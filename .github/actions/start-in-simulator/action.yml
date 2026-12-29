@@ -1,0 +1,78 @@
+name: Start the app in a simulator
+description: >
+  Installs a simulator build in a new simulator, starts it, and fails when it quits within 30 seconds or leaves a crash
+  report. Writes a screenshot, what the app printed and any crash report to the output folder.
+
+inputs:
+  platform:
+    description: "iOS or tvOS"
+    required: true
+  app-folder:
+    description: "Build output folder with the simulator .app"
+    required: true
+  output-folder:
+    description: "Folder for the screenshot and the logs. Created when missing."
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Get a simulator runtime
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        xcrun simctl list runtimes "$PLATFORM"
+        xcrun simctl list runtimes "$PLATFORM" -j \
+          | jq -e 'any(.runtimes[]; .isAvailable and (.supportedDeviceTypes | length) > 1)' > /dev/null \
+          || xcodebuild -downloadPlatform "$PLATFORM"
+
+    - name: Start the app
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        APP_FOLDER: ${{ inputs.app-folder }}
+        OUTPUT: ${{ inputs.output-folder }}
+      run: |
+        set -euo pipefail
+        app="$(find "$APP_FOLDER" -maxdepth 2 -name '*.app' 2>/dev/null | head -1 || true)"
+        [ -n "$app" ] || { echo "::error::no simulator .app in $APP_FOLDER"; exit 1; }
+        bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+        executable="$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"
+        mkdir -p "$OUTPUT"
+
+        # Ask the runtime which models it runs. Apple also ships runtimes for one new model only, so skip those, and iPads.
+        choice="$(xcrun simctl list runtimes "$PLATFORM" -j | jq -r '
+          [.runtimes[] | select(.isAvailable and (.supportedDeviceTypes | length) > 1)] | last // empty
+          | "\([.supportedDeviceTypes[] | select(.productFamily != "iPad")] | first | .identifier) \(.identifier)"')"
+        [ -n "$choice" ] || { echo "::error::no $PLATFORM simulator runtime for more than one device model"; exit 1; }
+        read -r device_type runtime <<< "$choice"
+        echo "$device_type with $runtime"
+        device="$(xcrun simctl create smoke "$device_type" "$runtime")"
+        xcrun simctl bootstatus "$device" -b | tail -3  # it repeats its progress hundreds of times
+        xcrun simctl install "$device" "$app"
+
+        launching="$(mktemp)"
+        launched="$(xcrun simctl launch --stdout="$OUTPUT/stdout.txt" --stderr="$OUTPUT/stderr.txt" "$device" "$bundle_id")" \
+          || { echo "::error::$bundle_id didn't start in the $PLATFORM simulator"; exit 1; }
+        echo "$launched"
+
+        # A simulator runs its apps as processes of the Mac.
+        problem=""
+        for ((second = 1; second <= 30; second++)); do
+          sleep 1
+          kill -0 "${launched##*: }" 2>/dev/null || { problem="quit ${second}s after it started"; break; }
+        done
+        xcrun simctl io "$device" screenshot "$OUTPUT/simulator.png" || echo "::warning::no screenshot"
+
+        # macOS writes a crash report a moment after the crash.
+        [ -z "$problem" ] || sleep 10
+        while read -r report; do
+          cp "$report" "$OUTPUT/"
+          problem="${problem:-left a crash report}"
+        done < <(find ~/Library/Logs/DiagnosticReports -name "$executable-[0-9]*.ips" -newer "$launching" 2>/dev/null)
+
+        [ -n "$problem" ] || { echo "$bundle_id is still running after 30 s"; exit 0; }
+        echo "::error::$bundle_id $problem in the $PLATFORM simulator. See the log below, and the files in this run's artifact."
+        tail -n 60 "$OUTPUT/stdout.txt" "$OUTPUT/stderr.txt" || true
+        exit 1

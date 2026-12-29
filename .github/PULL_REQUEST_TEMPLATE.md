@@ -22,7 +22,8 @@ Closes #
 
 ## Checklist
 
-- [ ] Built and tested on at least one target platform
+- [ ] `pwsh build/check.ps1` passes, with `-Full` after changes to packages, project files or `Platforms/` (see `docs/local-check.md`)
+- [ ] Tried the change on at least one target platform
 - [ ] Ran `dotnet format` and there are no remaining changes
 - [ ] Added or updated tests where it made sense
 - [ ] Updated localization strings if new UI text was added

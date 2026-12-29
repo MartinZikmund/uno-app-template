@@ -212,6 +212,13 @@
   <data name="OpenLogsFolderFailed" xml:space="preserve">
     <value>Slo&#382;ku s logy se nepoda&#345;ilo otev&#345;&#237;t.</value>
   </data>
+  <data name="OpenLinkFailed" xml:space="preserve">
+    <value>Odkaz se nepoda&#345;ilo otev&#345;&#237;t</value>
+  </data>
+  <data name="OpenLinkFailedFormat" xml:space="preserve">
+    <value>Otev&#345;ete v prohl&#237;&#382;e&#269;i tuto adresu:&#10;{0}</value>
+    <comment>{0} is the address of the web page.</comment>
+  </data>
   <data name="ErrorDialogLogHintFormat" xml:space="preserve">
     <value>Pokud se to bude opakovat, nahlaste pros&#237;m chybu a p&#345;ilo&#382;te soubory log&#367; ze slo&#382;ky:&#10;{0}</value>
     <comment>{0} is the full path of the logs folder.</comment>

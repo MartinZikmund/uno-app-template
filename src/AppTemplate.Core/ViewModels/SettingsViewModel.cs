@@ -7,6 +7,7 @@ using AppTemplate.Services.Logging;
 //#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
+using Microsoft.Extensions.Logging;
 using MZikmund.Toolkit.WinUI.Services;
 //#if (rating)
 using IAppRatingService = AppTemplate.Services.Rating.IAppRatingService; // The toolkit has one too.
@@ -21,6 +22,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IThemeManager _themeManager;
     private readonly IPreferences _preferences;
     private readonly IApplication _application;
+    private readonly ILogger<SettingsViewModel> _logger;
     //#if (fileLogging)
     private readonly IFolderLauncher _folderLauncher;
     private readonly ILogFolderProvider _logFolder;
@@ -37,6 +39,7 @@ public partial class SettingsViewModel : ViewModelBase
         IThemeManager themeManager,
         IPreferences preferences,
         IApplication application,
+        ILogger<SettingsViewModel> logger,
         //#if (fileLogging)
         IFolderLauncher folderLauncher,
         ILogFolderProvider logFolder,
@@ -52,6 +55,7 @@ public partial class SettingsViewModel : ViewModelBase
         _themeManager = themeManager;
         _preferences = preferences;
         _application = application;
+        _logger = logger;
         //#if (fileLogging)
         _folderLauncher = folderLauncher;
         _logFolder = logFolder;
@@ -97,6 +101,39 @@ public partial class SettingsViewModel : ViewModelBase
     public RepositoryLinks RepositoryLinks { get; }
 
     public bool HasRepositoryLinks => RepositoryLinks.IsAvailable;
+
+    [RelayCommand]
+    private Task ReportProblemAsync() => OpenLinkAsync(RepositoryLinks.ReportProblemUri);
+
+    [RelayCommand]
+    private Task OpenSourceCodeAsync() => OpenLinkAsync(RepositoryLinks.RepositoryUri);
+
+    private async Task OpenLinkAsync(Uri? link)
+    {
+        if (link is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await _application.OpenLinkAsync(link))
+            {
+                return;
+            }
+
+            _logger.LogWarning("Could not open {Link}", link);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not open {Link}", link);
+        }
+        //#if (fileLogging)
+
+        // The address helps the user more than the exception does.
+        await _errorDialog.ShowAsync(_localizer["OpenLinkFailed"], _localizer["OpenLinkFailedFormat", link]);
+        //#endif
+    }
 
     public string AppVersion => _application.AppVersion;
 

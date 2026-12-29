@@ -51,6 +51,20 @@ jobs:
           platform: tvOS
           tfm: ${{ env.TFM }}
 
+      # The build reports most problems as a key or a profile it can't find. This says why, and warns before one expires.
+      - name: Check the signing files
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 }}
+          PROFILE_NAME: ${{ vars.APPLE_TVOS_PROVISIONING_PROFILE_NAME }}
+          CODESIGN_KEY: ${{ secrets.APPLE_CODESIGN_KEY }}
+        run: |
+          set -euo pipefail
+          bundle_id="$(dotnet msbuild "$PROJECT_FILE" -getProperty:ApplicationId -p:TargetFramework="$TFM" -p:AppChannel=${{ inputs.channel }})"
+          python3 .github/scripts/signing_check.py --platform tvOS --channel ${{ inputs.channel }} --bundle-id "$bundle_id"
+
       - name: Import signing certificate
         if: env.HAS_SIGNING == 'true'
         uses: Apple-Actions/import-codesign-certs@v7
@@ -81,6 +95,8 @@ jobs:
             -p:CodesignTeamId="${{ secrets.APPLE_TEAM_ID }}" \
             -p:CodesignProvision="${{ vars.APPLE_TVOS_PROVISIONING_PROFILE_NAME }}"
 
+      # Without the last option, an app with an entitlement, such as push, needs a development certificate and a profile
+      # even for the simulator.
       - name: Build simulator .app (signing not fully configured)
         if: env.HAS_SIGNING != 'true'
         run: |
@@ -91,7 +107,8 @@ jobs:
             -p:AppChannel=${{ inputs.channel }} \
             -p:CiVersionInjected=true \
             -p:ApplicationDisplayVersion=${{ inputs.version_simple }} \
-            -p:ApplicationVersion=${{ inputs.version_simple }}
+            -p:ApplicationVersion=${{ inputs.version_simple }} \
+            -p:CodesignRequireProvisioningProfile=false
 
       # Signing aside, this is the build a store upload would use, and its native link can fail on its own.
       - name: Build unsigned device app
@@ -105,7 +122,8 @@ jobs:
             -p:ApplicationDisplayVersion=${{ inputs.version_simple }} \
             -p:ApplicationVersion=${{ inputs.version_simple }} \
             -p:EnableCodeSigning=false \
-            -p:CodesignRequireProvisioningProfile=false
+            -p:CodesignRequireProvisioningProfile=false \
+            -p:ValidateEntitlements=disable
 
       - name: Verify the produced bundle
         id: bundle
@@ -123,7 +141,6 @@ jobs:
             app="$(find "src/AppTemplate/bin/Release/$TFM/tvossimulator-arm64" -maxdepth 2 -name '*.app' 2>/dev/null | head -1 || true)"
             [ -n "$app" ] || { echo "::error::no .app produced"; exit 1; }
             plist="$app/Info.plist"
-            echo "app=$app" >> "$GITHUB_OUTPUT"
             ditto -c -k --keepParent "$app" "$RUNNER_TEMP/stage/${APP_NAME}-tvos-simulator.app.zip"
           fi
           cv="$(plutil -extract CFBundleVersion raw "$plist")"
@@ -141,34 +158,18 @@ jobs:
           plutil -extract CFBundleIcons json -o - "$plist" >/dev/null || { echo "::error::no CFBundleIcons in Info.plist - the brand assets were not compiled in"; exit 1; }
           plutil -extract UILaunchStoryboardName raw "$plist"
 
-      - name: Download tvOS simulator runtime
+      - name: Start the app in an Apple TV simulator
         if: env.HAS_SIGNING != 'true'
-        run: xcodebuild -downloadPlatform tvOS
+        timeout-minutes: 20
+        uses: ./.github/actions/start-in-simulator
+        with:
+          platform: tvOS
+          app-folder: src/AppTemplate/bin/Release/${{ env.TFM }}/tvossimulator-arm64
+          output-folder: ${{ runner.temp }}/stage/launch
 
-      - name: Smoke test in an Apple TV simulator
-        if: env.HAS_SIGNING != 'true'
-        env:
-          APP: ${{ steps.bundle.outputs.app }}
-        run: |
-          set -euo pipefail
-          latest='[.runtimes[] | select(.isAvailable)] | last'
-          runtime="$(xcrun simctl list runtimes tvOS -j | jq -r "$latest | .identifier")"
-          # Not every Apple TV model works with every runtime, so ask the runtime.
-          device_type="$(xcrun simctl list runtimes tvOS -j | jq -r "$latest | .supportedDeviceTypes | last | .identifier")"
-          device="$(xcrun simctl create smoke "$device_type" "$runtime")"
-          xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" "$APP"
-          bundle_id="$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")"
-          xcrun simctl launch "$device" "$bundle_id"
-          sleep 30
-          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/stage/tvos-simulator.png"
-          # A crash at startup drops the app's launchd job.
-          xcrun simctl spawn "$device" launchctl list | grep -F "UIKitApplication:$bundle_id" \
-            || { echo "::error::$bundle_id is not running 30s after launch"; xcrun simctl spawn "$device" log show --last 2m --style compact --predicate "process == '$APP_NAME'" | tail -60; exit 1; }
-
-      # Even after a failed smoke test: the screenshot and the app are what you'd debug it with.
+      # Even when the app crashed: the screenshot, the logs and the app are what you'd debug it with.
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.bundle.outcome != 'skipped' }}
         with:
           name: ${{ inputs.artifact_name }}
           path: ${{ runner.temp }}/stage

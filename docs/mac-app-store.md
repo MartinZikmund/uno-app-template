@@ -130,6 +130,8 @@ base64 -i AppStore.provisionprofile | gh secret set APPLE_MACOS_PROVISIONING_PRO
 base64 -i MacInstaller.p12 | gh secret set APPLE_MAC_INSTALLER_P12_BASE64
 ```
 
+Before a signed build, the job [checks both certificates and the profile](./release-pipeline.md#apple-signing-files).
+
 Missing any of the four required secrets builds the unsigned bundle instead, and the App Store jobs skip green. Set the
 `ENABLE_MACOS` repository variable to `false` to skip the macOS build altogether: it runs on a macOS runner, which costs
 more on a private repository.

@@ -212,6 +212,13 @@
   <data name="OpenLogsFolderFailed" xml:space="preserve">
     <value>The logs folder could not be opened.</value>
   </data>
+  <data name="OpenLinkFailed" xml:space="preserve">
+    <value>The link could not be opened</value>
+  </data>
+  <data name="OpenLinkFailedFormat" xml:space="preserve">
+    <value>Open this address in a browser instead:&#10;{0}</value>
+    <comment>{0} is the address of the web page.</comment>
+  </data>
   <data name="ErrorDialogLogHintFormat" xml:space="preserve">
     <value>If this keeps happening, please report it and attach the log files from:&#10;{0}</value>
     <comment>{0} is the full path of the logs folder.</comment>
