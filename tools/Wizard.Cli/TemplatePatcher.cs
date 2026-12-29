@@ -1,3 +1,4 @@
+using System.Text;
 using MZikmund.UnoApp.Wizard;
 
 namespace MZikmund.UnoApp.Cli;
@@ -99,20 +100,27 @@ internal static class TemplatePatcher
                 }
 
                 var unmerged = await GitAsync(topLevel, "diff", "--name-only", "--diff-filter=U", "--", prefix + path);
-                if (unmerged.Length > 0 && IsPicture(path))
+                if (unmerged.Length > 0 && !IsPicture(path))
+                {
+                    conflicts.Add(path);
+                    continue;
+                }
+
+                if (unmerged.Length > 0)
                 {
                     // Pictures can't be merged, and conflict markers would only break them.
                     await GitAsync(topLevel, "checkout", "-q", "HEAD", "--", prefix + path);
-                    skipped.Add(new SkippedFile(path, "the template changed it, but your app has its own picture, so yours was kept"));
                 }
-                else if (unmerged.Length > 0)
+
+                // With Git LFS, git has only a pointer, which never matches the template's picture. The file on disk can.
+                if (IsPicture(path) && TryReplaceUntouchedPicture(Path.Combine(baseTree, path), Path.Combine(targetTree, path), Path.Combine(appRoot, path)))
                 {
-                    conflicts.Add(path);
+                    await GitAsync(topLevel, "-c", "core.safecrlf=false", "add", "-A", "--", prefix + path);
+                    merged.Add(path);
+                    continue;
                 }
-                else
-                {
-                    skipped.Add(new SkippedFile(path, ReasonFor(kind, File.Exists(Path.Combine(appRoot, path)))));
-                }
+
+                skipped.Add(new SkippedFile(path, ReasonFor(kind, path, File.Exists(Path.Combine(appRoot, path)))));
             }
 
             await WriteStateAsync(appRoot, state, targetState);
@@ -124,16 +132,53 @@ internal static class TemplatePatcher
         }
     }
 
-    private static string ReasonFor(char kind, bool existsInApp) => (kind, existsInApp) switch
+    private static string ReasonFor(char kind, string path, bool existsInApp) => (kind, existsInApp) switch
     {
         ('D', true) => "the template removed it, but your copy has changed, so it was kept",
         ('D', false) => "the template removed it, and your app no longer has it there",
         ('A', true) => "the template added it, but you already have a file with that name",
         ('M', false) => "the template changed it, but your app no longer has it",
+        ('M', true) when IsPicture(path) => "the template changed it, but your app has its own picture, so yours was kept",
         _ => "the change couldn't be applied, so compare it by hand",
     };
 
     private static bool IsPicture(string path) => Path.GetExtension(path).ToLowerInvariant() is ".svg" or ".png" or ".ico" or ".jpg";
+
+    /// <summary>Gives the app the new picture, or removes it, if the app still has the one from the old template.</summary>
+    private static bool TryReplaceUntouchedPicture(string oldFile, string newFile, string appFile)
+    {
+        if (!File.Exists(oldFile) || !File.Exists(appFile))
+        {
+            return false;
+        }
+
+        // An SVG is text, so the same picture can have other line endings. Latin-1 keeps every other byte as it is.
+        var isText = Path.GetExtension(appFile).Equals(".svg", StringComparison.OrdinalIgnoreCase);
+        var current = Read(appFile);
+        if (Normalize(current) != Normalize(Read(oldFile)))
+        {
+            return false;
+        }
+
+        if (!File.Exists(newFile))
+        {
+            File.Delete(appFile);
+            return true;
+        }
+
+        var replacement = Normalize(Read(newFile));
+        if (isText && current.Contains("\r\n"))
+        {
+            replacement = replacement.Replace("\n", "\r\n");
+        }
+
+        File.WriteAllBytes(appFile, Encoding.Latin1.GetBytes(replacement));
+        return true;
+
+        static string Read(string file) => Encoding.Latin1.GetString(File.ReadAllBytes(file));
+
+        string Normalize(string content) => isText ? content.Replace("\r\n", "\n") : content;
+    }
 
     private static Task WriteStateAsync(string appRoot, TemplateState state, TemplateState targetState)
     {
