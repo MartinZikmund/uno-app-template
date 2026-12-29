@@ -39,6 +39,7 @@ One page per topic. Keep it that way.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
 <!--#endif-->
+- [reduced-motion.md](./reduced-motion.md) — asking on each platform whether the user turned animations off, before the app animates something itself.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->
