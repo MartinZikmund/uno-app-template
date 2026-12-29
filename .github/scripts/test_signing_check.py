@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import dataclasses
 import hashlib
 import io
 import os
@@ -272,7 +273,7 @@ class SigningCheckTests(unittest.TestCase):
     # ------------------------------------------------------------------ output
 
     def run_main(self, **files: str) -> tuple[int, str]:
-        environment = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "PROFILE_BASE64": self.profile()} | files
+        environment = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "PROFILE_BASE64": self.profile(), "GITHUB_ACTIONS": ""} | files
         output = io.StringIO()
         with mock.patch.dict(os.environ, environment), contextlib.redirect_stdout(output):
             code = signing_check.main(["--platform", "iOS", "--channel", "Prod", "--bundle-id", APP])
@@ -294,6 +295,38 @@ class SigningCheckTests(unittest.TestCase):
         self.assertGreaterEqual(output.count("::error::"), 4)
         for private in (TEAM, PERSON, "Private", "dev.example.private", "Someone", PASSWORD, "PRIVATE KEY", "11111111"):
             self.assertNotIn(private, output)
+
+
+    def test_github_hides_who_signs_from_the_rest_of_the_log(self):
+        installer = base64.b64encode(self.export("installer")).decode()
+        profile = self.profile(Name="100% Private", TeamIdentifier=[TEAM], ApplicationIdentifierPrefix=["OLDPREFIX1"])
+
+        _, output = self.run_main(PROFILE_BASE64=profile, INSTALLER_P12_BASE64=installer, GITHUB_ACTIONS="true")
+
+        lines = output.splitlines()
+        hidden = [line for line in lines if line.startswith("::add-mask::")]
+        self.assertCountEqual(hidden, [f"::add-mask::{name}" for name in (PERSON, TEAM, "OLDPREFIX1", "100%25 Private")])
+        self.assertEqual(lines[: len(hidden)], hidden, "GitHub only hides them in the lines that follow")
+
+    def test_only_github_gets_to_see_the_names(self):
+        self.assertNotIn("add-mask", self.run_main()[1])
+
+    def test_the_kind_of_a_certificate_stays_readable(self):
+        for name, private in (
+            (f"Apple Distribution: Example, Inc. ({TEAM})", {"Example, Inc.", TEAM}),
+            (f"3rd Party Mac Developer Installer: Example (Prague) ({TEAM})", {"Example (Prague)", TEAM}),
+            ("iPhone Distribution: Example (Prague)", {"Example (Prague)"}),  # an enterprise certificate has no team id
+            ("Example", {"Example"}),
+            ("", set()),
+        ):
+            with self.subTest(name=name):
+                certificate = dataclasses.replace(self.certificate, name=name)
+                self.assertEqual(signing_check.private_names([certificate], {}, APP), private)
+
+    def test_a_profile_called_like_the_app_stays_readable(self):
+        # Hiding it would also hide a part of every path in the log, and the bundle id says it anyway.
+        self.assertEqual(signing_check.private_names([], {"Name": "Example"}, APP), set())
+        self.assertEqual(signing_check.private_names([], {"Name": "Example Store"}, APP), {"Example Store"})
 
 
 if __name__ == "__main__":
