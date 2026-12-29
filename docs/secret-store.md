@@ -72,14 +72,17 @@ Linux, derive from `SecretStoreBase` and return it there.
 
   Secrets also come along when the user moves to a new iPhone with an encrypted backup. A Mac keeps the entries too when the
   app is deleted, along with the app's settings.
-- **On phones, a store that can't be read looks empty.** Uno doesn't tell the app the difference. This happens on an iPhone
-  while it's locked, so don't sign the user out because a task in the background found no token.
-  If saving works while reading doesn't, the new secret replaces all the others
-  ([unoplatform/uno#28186](https://github.com/unoplatform/uno/issues/28186)).
+- **Sign out while the app is in use, and have the server revoke the token too.** Removing a secret can fail, and it doesn't
+  reach copies in a backup. Only the server can make sure that nobody uses the token again.
+- **A locked iPhone keeps the Keychain closed.** Reading, saving and removing all throw a `SecretStoreException` then, which can
+  happen to a task in the background. The user is still signed in, so try again when the app is in use.
+- **On Android, a store that can't be read looks empty.** Uno only writes a warning to the log
+  ([unoplatform/uno#28186](https://github.com/unoplatform/uno/issues/28186)). `RemoveAsync` then leaves the secret where it is
+  without an error, and a new secret can replace all the others. This should be rare, because locking the phone doesn't cause it.
 <!--#if (hasIos)-->
 - **The iPhone simulator needs an entitlement.** An app with an `Entitlements.plist`, even an empty one, only gets into the
-  simulator's Keychain if it names a Keychain group. Without one, nothing is found and saving fails, so `AppTemplate.csproj`
-  adds a group for simulator builds. A device doesn't need it, because the provisioning profile takes care of that.
+  simulator's Keychain if it names a Keychain group. Without one, every call throws, so `AppTemplate.csproj` adds a group for
+  simulator builds. A device doesn't need it, because the provisioning profile takes care of that.
 <!--#endif-->
 - **macOS recognizes the app by its signature.** An unsigned or ad-hoc signed build is a new app every time you compile it, so
   macOS asks for the login password before it hands over what an earlier build saved. A build signed with your certificate

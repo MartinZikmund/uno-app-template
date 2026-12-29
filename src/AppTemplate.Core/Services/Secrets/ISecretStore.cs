@@ -19,6 +19,10 @@ public interface ISecretStore
     Task SetAsync(string name, string value);
 
     /// <summary>Does nothing when there's no such secret.</summary>
+    /// <remarks>
+    /// On Android, a store that can't be read looks empty, so the secret can still be there afterwards. Have the server revoke
+    /// a token too.
+    /// </remarks>
     /// <exception cref="SecretStoreException">The system couldn't remove it.</exception>
     Task RemoveAsync(string name);
 }
