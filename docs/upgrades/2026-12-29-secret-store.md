@@ -1,7 +1,7 @@
 ---
 title: Keep sign-in tokens where each system keeps passwords
 impact: optional
-features: [secretStore]
+features: []
 platforms: []
 ---
 
