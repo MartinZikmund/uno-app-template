@@ -6,6 +6,7 @@ namespace Template.GenerationTests;
 
 /// <summary>A working folder can hold signing keys, so the package may only take what git tracks.</summary>
 [TestClass]
+[DoNotParallelize] // They all pack the same project, so they share its obj folder.
 public class PackContentTests
 {
     private static readonly string _project = Path.Combine(TemplateFixture.RepoRoot, "tools", "TemplatePack", "MZikmund.UnoApp.Templates.csproj");

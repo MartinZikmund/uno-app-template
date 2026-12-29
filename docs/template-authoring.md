@@ -131,6 +131,9 @@ dotnet test tests/Template.GenerationTests/Template.GenerationTests.csproj --fil
 dotnet test tests/Template.GenerationTests/Template.GenerationTests.csproj --filter "TestCategory=Build"
 ```
 
+The generation tests run side by side, so give every app and package a name that no other test uses. A test needs
+`[DoNotParallelize]` if it compiles an app or changes a folder that others use too.
+
 To try the tool from source without packing the UI:
 
 ```bash
