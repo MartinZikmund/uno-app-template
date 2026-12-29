@@ -656,9 +656,16 @@ public sealed partial class ExplorerShell : UserControl, IShell
 
     private static bool IsDown(VirtualKey key) => InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 
+    // While a dialog is open, the shortcut does nothing, but still counts as handled. Otherwise, a browser would go back
+    // itself and leave the app.
     private bool TryGoBack()
     {
-        if (!Window.CanGoBack || IsDialogOpen())
+        if (IsDialogOpen())
+        {
+            return true;
+        }
+
+        if (!Window.CanGoBack)
         {
             return false;
         }
