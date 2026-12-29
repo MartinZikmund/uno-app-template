@@ -224,6 +224,7 @@ public class OutputTests
     [DataRow("launcher", null, null, null)]
     [DataRow("rating", "src/App1.Core/Services/Rating/AppRatingService.cs", "OfferUserRating", "src/App1/Services/Settings/AppPreferences.cs")]
     [DataRow("share", "src/App1/Services/ShareService.cs", "IShareService", "src/App1/App.xaml.cs")]
+    [DataRow("file-picker", "src/App1.Core/Services/FilePickerService.cs", "IFilePickerService", "src/App1/App.xaml.cs")]
     [DataRow("display-request", "src/App1.Core/Services/DisplayRequestManager.cs", "IDisplayRequestManager", "src/App1/App.xaml.cs")]
     [DataRow("file-logging", "src/App1/Services/FolderLauncher.cs", "Serilog", "src/App1/App.xaml.cs")]
     [DataRow("czech", "src/App1/Strings/cs/Resources.resw", "\"cs\"", "src/App1/appsettings.json")]

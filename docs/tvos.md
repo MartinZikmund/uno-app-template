@@ -41,6 +41,9 @@ The Dev badge stays inside the icon's parallax safe zone - see [dev-assets.md](.
 <!--#if (share)-->
 - **There is no share sheet.** `ShareService.ShareAsync` does nothing on tvOS.
 <!--#endif-->
+<!--#if (filePicker)-->
+- **There are no files to pick or save.** `IFilePickerService` does nothing on tvOS. Its `CanOpen` and `CanSave` are false.
+<!--#endif-->
 <!--#if (launcher)-->
 - **Opening links doesn't work yet.** `Launcher.LaunchUriAsync` returns `false` on tvOS
   ([unoplatform/uno#24650](https://github.com/unoplatform/uno/issues/24650)), so `LauncherService` does

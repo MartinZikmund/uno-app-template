@@ -13,7 +13,7 @@ public class UnusedTextTests
         var app = TemplateFixture.Generate(
             "unused-texts", "App1",
             "--http", "false", "--sqlite", "false", "--secret-store", "false", "--dialogs", "false", "--launcher", "false", "--rating", "false",
-            "--share", "false", "--display-request", "false", "--file-logging", "false", "--worktree-identity", "false");
+            "--share", "false", "--file-picker", "false", "--display-request", "false", "--file-logging", "false", "--worktree-identity", "false");
         var source = string.Concat(app.AllFiles().Where(f => f.StartsWith("src/") && Path.GetExtension(f) is ".cs" or ".xaml").Select(app.Read));
 
         // EnumLocalizationConverter puts the ElementTheme keys together.

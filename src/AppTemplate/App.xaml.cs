@@ -208,6 +208,10 @@ public partial class App : Application, IApplication
         //#if (share)
         services.AddScoped<IShareService, ShareService>();
         //#endif
+        //#if (filePicker)
+        services.AddScoped<IFilePickerPlatform, FilePickerPlatform>();
+        services.AddScoped<IFilePickerService, FilePickerService>();
+        //#endif
         services.AddScoped<INavigationService>(sp =>
         {
             var service = new NavigationService(sp.GetRequiredService<IFrameProvider>());

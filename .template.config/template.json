@@ -241,6 +241,14 @@
       "defaultValue": "true",
       "replaces": "__opt_share__"
     },
+    "filePicker": {
+      "type": "parameter",
+      "datatype": "bool",
+      "displayName": "File picker service",
+      "description": "IFilePickerService for letting people open and save files. Can't save on iPhone and iPad yet, and does nothing on Apple TV.",
+      "defaultValue": "true",
+      "replaces": "__opt_filePicker__"
+    },
     "displayRequest": {
       "type": "parameter",
       "datatype": "bool",
@@ -791,6 +799,20 @@
           "exclude": [
             "src/AppTemplate/Services/IShareService.cs",
             "src/AppTemplate/Services/ShareService.cs"
+          ]
+        },
+        {
+          "condition": "(!filePicker)",
+          "exclude": [
+            "docs/user-files.md",
+            "src/AppTemplate.Core/Services/FilePickerService.cs",
+            "src/AppTemplate.Core/Services/IFilePickerPlatform.cs",
+            "src/AppTemplate.Core/Services/IFilePickerService.cs",
+            "src/AppTemplate.Core/Services/PickedFile.cs",
+            "src/AppTemplate/Services/FilePickerPlatform.cs",
+            "src/AppTemplate/Platforms/Windows/FilePickerPlatform.cs",
+            "src/AppTemplate/Platforms/WebAssembly/WasmScripts/FilePicker.js",
+            "tests/AppTemplate.Core.Tests/Services/FilePickerServiceTests.cs"
           ]
         },
         {

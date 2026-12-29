@@ -24,6 +24,7 @@ public static class FeatureDetector
         ("launcher", "/Services/LauncherService.cs"),
         ("rating", "/Services/Rating/"),
         ("share", "/Services/ShareService.cs"),
+        ("filePicker", "/Services/IFilePickerPlatform.cs"),
         ("displayRequest", "/Services/DisplayRequestManager.cs"),
         ("fileLogging", "/App.Logging.cs"),
         ("czech", "/Strings/cs/"),

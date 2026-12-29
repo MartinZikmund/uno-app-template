@@ -186,6 +186,18 @@
     <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
         <WasmShellPWAPrecacheExclude>$(WasmShellPWAPrecacheExclude);OpenSans_*.ttf;OpenSans.ttf</WasmShellPWAPrecacheExclude>
     </PropertyGroup>
+    <!--#if (filePicker)-->
+
+    <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <!-- For [JSImport] in FilePickerPlatform. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <!-- Uno.Sdk only picks up AppManifest.js by itself. -->
+    <ItemGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <EmbeddedResource Include="Platforms\WebAssembly\WasmScripts\FilePicker.js" />
+    </ItemGroup>
+    <!--#endif-->
     <!--#endif-->
 
     <ItemGroup>
