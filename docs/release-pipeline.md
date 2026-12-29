@@ -225,7 +225,7 @@ push and triggers `release.yml` the normal way.
 |---|---|---|
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` | Android build | any one missing ⇒ unsigned AAB, job green, Play jobs skip |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play publish, with `vars.ANDROID_PACKAGE_NAME` | Play jobs skip green |
-| `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISIONING_PROFILE_BASE64`, `APPLE_CODESIGN_KEY`, `APPLE_TEAM_ID` | iOS build | any one missing ⇒ simulator build; TestFlight and App Store jobs skip |
+| `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISIONING_PROFILE_BASE64`, `APPLE_CODESIGN_KEY` | iOS build | any one missing ⇒ simulator build; TestFlight and App Store jobs skip |
 | `KEYCHAIN_PASSWORD` | iOS build | optional: a random one is generated |
 | `APPLE_ADHOC_PROVISIONING_PROFILE_BASE64` | iOS build on `main` | `main` falls back to a simulator build |
 | `APPLE_TVOS_PROVISIONING_PROFILE_BASE64`, `APPLE_TVOS_ADHOC_PROVISIONING_PROFILE_BASE64` | tvOS build | simulator build with a smoke test |
