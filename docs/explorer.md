@@ -98,10 +98,10 @@ jump started in, not the one above. Up is the path.
 Alt+Left is Back, and Alt+Up goes up. Except here:
 
 - On macOS, Back is ⌘+[ and nothing goes up, because ⌥ with an arrow moves the caret in a text box there.
-- ⌘+[ doesn't always work yet. It does nothing with the right ⌘ key, after a click on an empty area, or if another
-  modifier key goes up or down while ⌘ is held. The Back button works in all of these cases.
 - On macOS, a shortcut goes by the key's place on a US keyboard, not by what the key types. ⌘+[ is the key right of P,
   which types ú on a Czech keyboard and ü on a German one.
+- If `KeyboardTests` fails after an update of Uno, `Keyboard.GetModifiers` can't find a property of Uno's any more. Enter its new
+  name there.
 <!--#if (hasWasm)-->
 - In a browser on a Mac, it's the same as on macOS.
 <!--#endif-->

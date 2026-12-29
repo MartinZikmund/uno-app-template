@@ -36,7 +36,8 @@ If your app doesn't have `src/AppTemplate/Shells/` yet, start with
    - `src/AppTemplate/Views/FolderView` and `SampleItemView`, each `.xaml` and `.xaml.cs`
    - `src/AppTemplate.Core/Explorer/`, the whole folder
    - `ExplorerViewModel.cs`, `FolderViewModel.cs` and `SampleItemViewModel.cs` from `src/AppTemplate.Core/ViewModels/`
-   - `tests/AppTemplate.Core.Tests/Explorer/`, the whole folder
+   - `src/AppTemplate.Core/Infrastructure/Keyboard.cs`
+   - `tests/AppTemplate.Core.Tests/Explorer/`, the whole folder, and `Infrastructure/KeyboardTests.cs`
    - `docs/explorer.md` and `docs/shells.md`
 
    If your app was created with other options, such as no rating prompt, create the new one with the same.

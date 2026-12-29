@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Runtime.InteropServices.JavaScript;
 using AppTemplate.Core.Explorer;
+using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Services.Localization;
@@ -94,12 +94,12 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private void ExplorerShell_Loaded(object sender, RoutedEventArgs e)
     {
         ShowWidth();
-        if (HasAppleKeyboard && XamlRoot?.Content is { } content)
+#if HAS_UNO
+        if (Keyboard.IsApple)
         {
-            // On the whole window, because the title bar's Back button isn't in here.
-            content.PreviewKeyDown -= Window_PreviewKeyDown;
-            content.PreviewKeyDown += Window_PreviewKeyDown;
+            ListenForCommandKey();
         }
+#endif
     }
 
     private void PageFrame_Navigating(object sender, NavigatingCancelEventArgs e)
@@ -595,19 +595,12 @@ public sealed partial class ExplorerShell : UserControl, IShell
         _ = ViewModel.ReloadAsync();
     }
 
-    // On the web, only the browser knows whether it runs on a Mac or an iPad.
-    private static bool HasAppleKeyboard =>
-        OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ||
-        (OperatingSystem.IsBrowser()
-            && JSHost.GlobalThis.GetPropertyAsJSObject("navigator")?.GetPropertyAsString("platform") is { } platform
-            && (platform.StartsWith("Mac", StringComparison.Ordinal) || platform.StartsWith("iP", StringComparison.Ordinal)));
-
     private void AddShortcuts()
     {
-        if (HasAppleKeyboard)
+        if (Keyboard.IsApple)
         {
             // Option with an arrow moves the caret there, so it's Command+[ as in Finder, and nothing for going up.
-            // Window_PreviewKeyDown does it, because a KeyboardAccelerator ignores that key.
+            // Top_PreviewKeyDown does it, because a KeyboardAccelerator ignores that key.
             return;
         }
 
@@ -627,16 +620,30 @@ public sealed partial class ExplorerShell : UserControl, IShell
 
     private void Up_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) => args.Handled = TryOpenParent();
 
-    private void Window_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+#if HAS_UNO
+    // On the topmost element, because Uno sends keys there when nothing has the focus:
+    // https://github.com/unoplatform/uno/issues/25004
+    private void ListenForCommandKey()
+    {
+        UIElement top = this;
+        while (VisualTreeHelper.GetParent(top) is UIElement parent)
+        {
+            top = parent;
+        }
+
+        top.PreviewKeyDown -= Top_PreviewKeyDown;
+        top.PreviewKeyDown += Top_PreviewKeyDown;
+    }
+
+    private void Top_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         const VirtualKey openBracket = (VirtualKey)219;
-        if (!e.Handled && e.Key == openBracket
-            && (IsDown(VirtualKey.LeftWindows) || IsDown(VirtualKey.RightWindows))
-            && !IsDown(VirtualKey.Shift) && !IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Menu))
+        if (!e.Handled && e.Key == openBracket && Keyboard.GetModifiers(e) == VirtualKeyModifiers.Windows)
         {
             e.Handled = TryGoBack();
         }
     }
+#endif
 
     // The list and the tree would only move focus up, and the shortcut gets nothing. A page keeps the key, which opens a ComboBox.
     private void Shell_PreviewKeyDown(object sender, KeyRoutedEventArgs e)

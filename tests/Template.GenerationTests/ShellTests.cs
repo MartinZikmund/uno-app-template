@@ -28,7 +28,7 @@ public class ShellTests
         ShellFiles(app).Should().Equal(_shells[choice]);
         app.Read("src/App1/App.xaml.cs").Should().Contain($"services.AddScoped<IShell, {_shells[choice]}>();");
         app.Read(".template-state.json").Should().Contain($"\"shell\": \"{choice}\"");
-        app.Exists("src/App1.Core/Infrastructure/Keyboard.cs").Should().Be(choice is "menu", "the others don't listen for keys themselves");
+        app.Exists("src/App1.Core/Infrastructure/Keyboard.cs").Should().Be(choice is "menu" or "explorer", "the others don't listen for keys themselves");
 
         // docs/shells.md compares them all, so an app can switch later.
         foreach (var file in app.TextFiles().Where(file => !file.EndsWith("shells.md", StringComparison.Ordinal)))

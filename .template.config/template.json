@@ -654,7 +654,7 @@
           ]
         },
         {
-          "condition": "(!menuShell)",
+          "condition": "(!menuShell && !explorerShell)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"
