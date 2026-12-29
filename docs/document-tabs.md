@@ -95,8 +95,7 @@ Pages in the background stay in memory until their tab is closed.
 | Ctrl+9 | ⌘9 | The last tab |
 | Ctrl+Tab, Ctrl+Shift+Tab | The same | Next and previous tab |
 
-They're in `AddShortcuts` in `TabsShell.xaml.cs`, and work in a text box too. While a dialog or the list of open tabs is
-open, they do nothing.
+They're in `AddShortcuts` in `TabsShell.xaml.cs`, and work in a text box too. While a dialog is open, they do nothing.
 
 With ⌘, letters go by what the key types, so ⌘W is where the W is on any keyboard. Digits go by their place, so on a French or
 Czech keyboard, they need no Shift.

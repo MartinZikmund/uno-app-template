@@ -15,7 +15,10 @@ shortcut, and macOS asks the menu first.
 app listened for Ctrl instead of ⌘.
 
 Now they work, and ⇧⌘W closes the window, as in other Mac apps with tabs. Only in a browser, some keys still belong to the
-browser, which `docs/document-tabs.md` lists. Nothing changes on Windows, on Linux and in a browser on a PC.
+browser, which `docs/document-tabs.md` lists.
+
+If somebody installed your app from a browser, ⌘W or Ctrl+W closed it with all its tabs while a dialog was open. Now it does
+nothing then. Nothing else changes on Windows, on Linux and in a browser on a PC.
 
 ## Who is affected
 
@@ -82,6 +85,23 @@ from a version of the template that has `src/AppTemplate.Core/Infrastructure/Key
    KeyboardAccelerator shortcut = new() { Modifiers = VirtualKeyModifiers.Control, Key = key };
    ```
 
+   And in the `Invoked` handler below it, replace these lines:
+
+   ```csharp
+   args.Handled = !IsDialogOpen();
+   if (args.Handled)
+   {
+       action();
+   }
+   ```
+
+   with:
+
+   ```csharp
+   args.Handled = true;
+   Run(action);
+   ```
+
 4. Below `AddShortcuts`, add:
 
    ```csharp
@@ -99,20 +119,31 @@ from a version of the template that has `src/AppTemplate.Core/Infrastructure/Key
            top = parent;
        }
 
-       top.KeyDown -= Top_KeyDown;
-       top.KeyDown += Top_KeyDown;
+       top.PreviewKeyDown -= Top_PreviewKeyDown;
+       top.PreviewKeyDown += Top_PreviewKeyDown;
    }
 
-   private void Top_KeyDown(object sender, KeyRoutedEventArgs e)
+   // Not KeyDown, because a text box goes by the key's place: on a French keyboard, it would undo with ⌘W.
+   private void Top_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
    {
-       if (!e.Handled && Keyboard.GetModifiers(e) == VirtualKeyModifiers.Windows && !IsDialogOpen()
+       if (!e.Handled && Keyboard.GetModifiers(e) == VirtualKeyModifiers.Windows
            && _commandShortcuts.TryGetValue(Keyboard.GetKey(e), out var action))
        {
            e.Handled = true;
-           action();
+           Run(action);
        }
    }
    #endif
+
+   // Shortcuts do nothing while a dialog is open, but still count as handled. Otherwise, a browser would take Ctrl+W or ⌘W
+   // and close an installed app.
+   private void Run(Action action)
+   {
+       if (!IsDialogOpen())
+       {
+           action();
+       }
+   }
    ```
 
    Shortcuts of your own that you add with `AddShortcut` work the same way. If you've written them as accelerators with
@@ -125,4 +156,4 @@ dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
 ```
 
 Then run the app on a Mac, open three tabs, and click into a text box. ⌘1 opens the first tab, ⌘T a new one, and ⌘W closes only
-that one. In the File menu, Close Window has ⇧⌘W.
+that one. In the File menu, Close Window has ⇧⌘W. While a dialog is open, ⌘W does nothing.
