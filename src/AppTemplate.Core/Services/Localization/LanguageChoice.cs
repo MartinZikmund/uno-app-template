@@ -22,6 +22,12 @@ public sealed class LanguageChoice
                 .OrderBy(language => language.Name, StringComparer.CurrentCulture),
         ];
         Languages = languages;
+
+        if (languages.All(language => language.Tag != _languageAtStart))
+        {
+            // An update dropped it. The app has started with it once more, and uses the system's language from the next start.
+            preferences.Language = "";
+        }
     }
 
     /// <summary>The system's language, then the ones in <c>LocalizationConfiguration:Cultures</c>.</summary>

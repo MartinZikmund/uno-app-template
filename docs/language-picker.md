@@ -23,6 +23,9 @@ old one, with the old dates and numbers.
   `ApplicationLanguages.PrimaryLanguageOverride`, which decides about your texts and about those inside WinUI's controls,
   such as "Copy" in a text box's menu.
 
+If an update drops a language that somebody has chosen, their app goes back to "System default". The first start after the
+update still uses the old choice, because the list of languages isn't read yet when the app applies it.
+
 `LanguageChoice` is a singleton you can use elsewhere, such as in a first-run page. To send the chosen language to a server,
 read `CultureInfo.CurrentUICulture`, which is right for "System default" as well.
 

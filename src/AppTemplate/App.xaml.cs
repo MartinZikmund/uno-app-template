@@ -140,6 +140,11 @@ public partial class App : Application, IApplication
         Host = builder.Build();
         IoC.SetProvider(Host.Services);
 
+        //#if (languagePicker)
+        // Forgets a chosen language that the app no longer has, also if nobody opens Settings
+        Host.Services.GetRequiredService<LanguageChoice>();
+
+        //#endif
         // Run app lifecycle updates
         var appPreferences = Host.Services.GetRequiredService<IAppPreferences>();
         var appUpdater = Host.Services.GetRequiredService<IAppUpdater>();

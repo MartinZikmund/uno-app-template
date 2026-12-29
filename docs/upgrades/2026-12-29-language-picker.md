@@ -61,6 +61,13 @@ the system's language.
     this.InitializeComponent();
    ```
 
+   After `IoC.SetProvider(Host.Services);`, add this. It forgets a chosen language that an update has dropped, also if nobody
+   opens Settings:
+
+   ```csharp
+   Host.Services.GetRequiredService<LanguageChoice>();
+   ```
+
    In `RegisterServices`, add this line, and `using AppTemplate.Core.Services.Localization;` at the top of the file:
 
    ```csharp
@@ -147,7 +154,7 @@ the system's language.
    </PropertyGroup>
    ```
 
-8. In `.template-state.json`, add `"languagePicker": "true"` to `options`, so that later upgrades include it.
+8. In `.template-state.json`, add `"languagePicker": "True"` to `options`, so that later upgrades include it.
 9. Delete the new app.
 
 ## Verify
