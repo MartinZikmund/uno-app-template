@@ -30,10 +30,13 @@ public class SmokeWindowsScriptTests
         function global:Get-Process {
             Microsoft.PowerShell.Management\Get-Process @args | Add-Member -Force -PassThru ScriptMethod CloseMainWindow {
                 if ($global:scenario -eq 'HangsWhileClosing') { return $true }
+                if ($global:scenario -eq 'NoWindowToClose') { return $false }
                 if ($global:scenario -eq 'LogsAnErrorWhileClosing') { Write-AppLog (Get-Date) '[ERR] Pretend.App: Saving failed' }
+                $this | Add-Member -Force NoteProperty ExitCode ($global:scenario -like '*Crash*Closing' ? 0xC000027B : 0)
+                # This one ends a while after the script has asked for its windows.
+                if ($global:scenario -eq 'SlowCrashWhileClosing') { $global:crashed = $true; return $true }
                 Stop-Process -InputObject $this -Force
-                $this | Add-Member -Force NoteProperty ExitCode ($global:scenario -eq 'CrashesWhileClosing' ? 0xC000027B : 0)
-                $true
+                $global:scenario -ne 'CrashesBeforeClosing'
             }
         }
 
@@ -207,21 +210,26 @@ public class SmokeWindowsScriptTests
     }
 
     [TestMethod]
-    public void StartOnly_CrashesWhileClosing_Fails()
+    [DataRow("CrashesWhileClosing")]
+    [DataRow("SlowCrashWhileClosing")]
+    [DataRow("CrashesBeforeClosing")]
+    public void StartOnly_CrashesWhileClosing_Fails(string scenario)
     {
-        var (exitCode, output) = Run("CrashesWhileClosing", "-StartOnly");
+        var (exitCode, output) = Run(scenario, "-StartOnly");
 
         exitCode.Should().Be(1, output);
         output.Should().Contain("::error title=Smoke test::Close the app: the app exited with code 0xC000027B");
     }
 
     [TestMethod]
-    public void StartOnly_HangsWhileClosing_PassesWithAWarning()
+    [DataRow("HangsWhileClosing", "the app was still running after it was asked to close, so it was ended by force")]
+    [DataRow("NoWindowToClose", "the app had no window that could be closed, so it was ended by force")]
+    public void StartOnly_DoesNotClose_PassesWithAWarning(string scenario, string message)
     {
-        var (exitCode, output) = Run("HangsWhileClosing", "-StartOnly");
+        var (exitCode, output) = Run(scenario, "-StartOnly");
 
         exitCode.Should().Be(0, output);
-        output.Should().Contain("::warning title=Smoke test::Close the app: the app was still running 10 s after it was asked to close");
+        output.Should().Contain($"::warning title=Smoke test::Close the app: {message}");
     }
 
     [TestMethod]
