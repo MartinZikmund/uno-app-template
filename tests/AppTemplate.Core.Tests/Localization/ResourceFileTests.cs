@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using AppTemplate.Core.Services.Localization;
 using AwesomeAssertions;
 using Microsoft.UI.Xaml;
 
@@ -32,6 +33,33 @@ public partial class ResourceFileTests
     }
 
     [TestMethod]
+    public void PluralForms_InEveryLanguage_AreComplete()
+    {
+        var keys = _texts.Where(t => IsOptionalPluralForm(t.Name)).Select(t => PluralForm().Replace(t.Name, ""))
+            .Union(Uses("*.cs", CodeComment(), PluralKey()).Select(u => u.Key));
+
+        MissingPluralForms(_texts, keys).Should().Equal([]);
+    }
+
+    [TestMethod]
+    public void MissingPluralForms_WhenOneIsForgotten_NamesIt()
+    {
+        Text[] texts = [new("en", "ResourceLanguage", "en"), new("en", "Weeks_Other", "{0} weeks")];
+
+        MissingPluralForms(texts, ["Weeks"]).Should().Equal(["'Weeks_One' is missing in en"]);
+    }
+
+    [TestMethod]
+    public void ResourceLanguage_InEveryLanguage_NamesTheFolder()
+    {
+        // PluralText picks its rule by this text. The folder may add a region, as in en-US.
+        var wrong = _texts.Where(t => t.Name == "ResourceLanguage" && !$"{t.Language}-".StartsWith($"{t.Value}-"))
+            .Select(t => $"'ResourceLanguage' is '{t.Value}' in {t.Language}");
+
+        wrong.Should().Equal([]);
+    }
+
+    [TestMethod]
     public void Keys_InOneLanguage_AreUnique()
     {
         // Windows ignores upper and lower case, so "Save" and "save" collide there.
@@ -55,11 +83,11 @@ public partial class ResourceFileTests
     [TestMethod]
     public void Placeholders_InEveryLanguage_AreTheSame()
     {
-        // A plural form may leave the number out, as in "one day".
+        // A plural form may leave the number out, as in "one day". _Few and _Many can't: they stand for several numbers.
         var different =
-            from text in _texts.GroupBy(t => t.Name)
+            from text in _texts.GroupBy(t => IsOptionalPluralForm(t.Name) ? FewOrMany().Replace(t.Name, "_Other") : t.Name)
             where !IsOptionalPluralForm(text.Key)
-            let variants = text.GroupBy(t => Placeholders(t.Value), t => t.Language).ToList()
+            let variants = text.GroupBy(t => Placeholders(t.Value), t => t.Name == text.Key ? t.Language : $"{t.Language} ({t.Name})").ToList()
             where variants.Count > 1
             select $"'{text.Key}' has {string.Join(", but ", variants.Select(v => $"{v.Key} in {string.Join(", ", v)}"))}";
 
@@ -81,17 +109,31 @@ public partial class ResourceFileTests
 
     private static IEnumerable<string> UndefinedKeys(string files, Regex comment, Regex use)
     {
-        var uses =
-            (from file in Directory.EnumerateFiles(_source, files, SearchOption.AllDirectories)
-             let path = Path.GetRelativePath(_source, file).Replace('\\', '/')
-             where !path.Contains("/bin/") && !path.Contains("/obj/")
-             from match in use.Matches(comment.Replace(File.ReadAllText(file), ""))
-             from key in match.Groups["key"].Captures
-             select (Key: key.Value, Path: path)).ToList();
+        var uses = Uses(files, comment, use).ToList();
 
         uses.Should().NotBeEmpty("this test would otherwise check nothing");
         return uses.Where(u => !_keys.Contains(u.Key)).Select(u => $"'{u.Key}' in {u.Path} is in no Resources.resw");
     }
+
+    private static IEnumerable<(string Key, string Path)> Uses(string files, Regex comment, Regex use) =>
+        from file in Directory.EnumerateFiles(_source, files, SearchOption.AllDirectories)
+        let path = Path.GetRelativePath(_source, file).Replace('\\', '/')
+        where !path.Contains("/bin/") && !path.Contains("/obj/")
+        from match in use.Matches(comment.Replace(File.ReadAllText(file), ""))
+        from key in match.Groups["key"].Captures
+        select (key.Value, path);
+
+    private static IEnumerable<string> MissingPluralForms(Text[] texts, IEnumerable<string> keys) =>
+        from key in keys
+        from language in texts.GroupBy(t => t.Language)
+        from form in FormsOf(language.Single(t => t.Name == "ResourceLanguage").Value)
+        where !language.Any(t => t.Name == $"{key}_{form}")
+        select $"'{key}_{form}' is missing in {language.Key}";
+
+    /// <summary>The forms that these numbers need. A million has its own in some languages, such as Spanish.</summary>
+    private static IEnumerable<PluralForm> FormsOf(string language) =>
+        Enumerable.Range(0, 201).Select(n => (decimal)n).Concat([1_000_000, 0.5m, 1.5m, 2.5m])
+            .Select(n => PluralText.FormOf(language, n)).Distinct().Order();
 
     /// <summary>Languages need different plural forms: Czech has a _Few that English doesn't. All of them have _Other.</summary>
     private static bool IsOptionalPluralForm(string key) =>
@@ -124,6 +166,9 @@ public partial class ResourceFileTests
     [GeneratedRegex(@"_(Zero|One|Two|Few|Many)$")]
     private static partial Regex PluralForm();
 
+    [GeneratedRegex("_(Few|Many)$")]
+    private static partial Regex FewOrMany();
+
     [GeneratedRegex(@"\{(\d+)[^{}]*\}")]
     private static partial Regex Placeholder();
 
@@ -139,6 +184,9 @@ public partial class ResourceFileTests
     // Finds localizer["Key"], Localizer.Instance.GetString("Key") and localizer[condition ? "Key1" : "Key2"].
     [GeneratedRegex("""[Ll]ocalizer(\.Instance)?(\[|\.GetString\()\s*([^"();\]]*\?\s*"(?<key>[^"]+)"\s*:\s*)?"(?<key>[^"]+)"\s*[]),]""")]
     private static partial Regex LocalizerKey();
+
+    [GeneratedRegex("""\.Plural\(\s*"(?<key>[^"]+)""")]
+    private static partial Regex PluralKey();
 
     private sealed record Text(string Language, string Name, string Value);
 }
