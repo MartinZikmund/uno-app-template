@@ -87,6 +87,90 @@ public class TabsViewModelTests
     }
 
     [TestMethod]
+    public void Open_ItsTabShowsAnotherPage_OpensThereAgain()
+    {
+        OpenDocument("a.txt");
+        var tab = _tabs.Active;
+        Show("b.txt");
+        _tabs.NewTab();
+
+        OpenDocument("a.txt");
+
+        _tabs.Active.Should().Be(tab);
+        tab.Location.Should().Be("a.txt");
+        _tabs.Tabs.Should().HaveCount(3);
+    }
+
+    [TestMethod]
+    public void Open_ItsTabWentBackToIt_OnlySwitchesThere()
+    {
+        var opened = 0;
+        _tabs.Open(_ => Open(), key: "a.txt");
+        Show("b.txt");
+        Show("a.txt");
+        _tabs.NewTab();
+
+        _tabs.Open(_ => Open(), key: "a.txt");
+
+        opened.Should().Be(1);
+
+        void Open()
+        {
+            opened++;
+            Show("a.txt");
+        }
+    }
+
+    [TestMethod]
+    public void Open_Fails_RemovesItsTabAndGoesBack()
+    {
+        var tabs = OpenThree();
+        _tabs.ActivateAt(0);
+
+        ShouldFail(() => _tabs.Open(_ => throw new InvalidOperationException("No such page"), key: "a.txt"));
+
+        _tabs.Tabs.Should().Equal(tabs);
+        _tabs.Active.Should().Be(tabs[0]);
+        _view.Removed.Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public void Open_FailedBefore_TriesAgain()
+    {
+        ShouldFail(() => _tabs.Open(_ => throw new InvalidOperationException("No such page"), key: "a.txt"));
+
+        OpenDocument("a.txt");
+
+        _tabs.Tabs.Should().HaveCount(2);
+        _tabs.Active.Location.Should().Be("a.txt");
+    }
+
+    [TestMethod]
+    public void Open_FailsInTheTabItHad_KeepsThatTabAndTriesAgain()
+    {
+        var first = _tabs.Active;
+        OpenDocument("a.txt");
+        var tab = _tabs.Active;
+        Show("b.txt");
+        _tabs.Activate(first);
+
+        ShouldFail(() => _tabs.Open(_ => FailAfterNavigating(), key: "a.txt"));
+
+        _tabs.Active.Should().Be(first);
+        _tabs.Tabs.Should().Equal(first, tab);
+
+        var opened = 0;
+        _tabs.Open(_ => opened++, key: "a.txt");
+        opened.Should().Be(1);
+
+        void FailAfterNavigating()
+        {
+            Show("a.txt");
+            throw new InvalidOperationException("The page doesn't load");
+        }
+    }
+
+    [TestMethod]
     public void Open_WithoutKey_AlwaysOpensATab()
     {
         _tabs.Open(_ => { });
@@ -129,6 +213,19 @@ public class TabsViewModelTests
 
         _navigation.CurrentSection.Should().Be(Other);
         _tabs.Tabs.Should().HaveCount(2);
+    }
+
+    [TestMethod]
+    public void NewTab_OnlyFooterSections_OpensTheFirstOne()
+    {
+        SectionsViewModel sections = new([new(Other, "Other", "other", _ => Show(Other), IsFooter: true)], _navigation, _localizer);
+        TabsViewModel tabs = new(sections, _navigation, _window);
+
+        tabs.NewTab();
+        tabs.OpenSection(sections.FooterItems[0]);
+
+        tabs.Tabs.Should().HaveCount(3);
+        _navigation.CurrentSection.Should().Be(Other);
     }
 
     [TestMethod]
@@ -297,6 +394,35 @@ public class TabsViewModelTests
         _rating.Prompts.Should().Be(0);
     }
 
+    [TestMethod]
+    public void Open_FailsOnTheMainPage_DoesNotAskForARating()
+    {
+        OpenMainAndAnotherPage();
+        _tabs.ActivateAt(0);
+        var before = _rating.Prompts;
+
+        ShouldFail(() => _tabs.Open(_ => throw new InvalidOperationException("No such page")));
+
+        _rating.Prompts.Should().Be(before);
+    }
+
+    [TestMethod]
+    public async Task Close_WhileTheRatingPromptWaits_DoesNotAskForARating()
+    {
+        WindowShellViewModel window = new(_navigation, _rating, _localizer) { PauseBeforeRating = TimeSpan.FromMilliseconds(50) };
+        TabsViewModel tabs = new(_sections, _navigation, window);
+        window.ShowPage(new MainViewModel(_localizer));
+        tabs.NewTab();
+        window.ShowPage(new PageViewModel());
+
+        tabs.ActivateAt(0);
+        tabs.ActivateAt(1);
+        tabs.Close(tabs.Active);
+        await Task.Delay(500);
+
+        _rating.Prompts.Should().Be(0);
+    }
+
     private void OpenMainAndAnotherPage()
     {
         _window.ShowPage(new MainViewModel(_localizer));
@@ -312,8 +438,16 @@ public class TabsViewModelTests
         return [.. _tabs.Tabs];
     }
 
+    private static void ShouldFail(Action open) => open.Should().Throw<InvalidOperationException>();
+
+    private void OpenDocument(string name) => _tabs.Open(_ => Show(name), key: name);
+
+    // What the shell does after a navigation
+    private void Show(string document) => _tabs.Active.Location = document;
+
     private void Show(NavigationSection section)
     {
+        _tabs.Active.Location = section;
         _openSections[_tabs.Active] = section;
         UpdateSection();
     }

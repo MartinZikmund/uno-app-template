@@ -43,6 +43,18 @@ public class SectionsViewModelTests
     }
 
     [TestMethod]
+    public void OpenFirst_PageWithoutASectionIsOpen_LeavesItOpen()
+    {
+        var sections = Create(menuCount: 2);
+        _navigation.Navigate<ViewModelBase>();
+        _navigation.Navigated.Clear();
+
+        sections.OpenFirst();
+
+        _navigation.Navigated.Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void Choose_OtherSection_NavigatesOnceAndSelectsIt()
     {
         var sections = Create(menuCount: 2);
