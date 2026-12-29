@@ -74,6 +74,8 @@ Linux, derive from `SecretStoreBase` and return it there.
   app is deleted, along with the app's settings.
 - **On phones, a store that can't be read looks empty.** Uno doesn't tell the app the difference. This happens on an iPhone
   while it's locked, so don't sign the user out because a task in the background found no token.
+  If saving works while reading doesn't, the new secret replaces all the others
+  ([unoplatform/uno#28186](https://github.com/unoplatform/uno/issues/28186)).
 <!--#if (hasIos)-->
 - **The iPhone simulator needs an entitlement.** An app with an `Entitlements.plist`, even an empty one, only gets into the
   simulator's Keychain if it names a Keychain group. Without one, nothing is found and saving fails, so `AppTemplate.csproj`
