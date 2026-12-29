@@ -70,8 +70,8 @@ public class AppCommandsTests
     [TestMethod]
     public void Bars_HaveOnlyCommandsOfTheMenus()
     {
-        InMenus.Should().Contain(_commands.Bar, "a phone's bar has no room for all of them");
-        InMenus.Should().Contain(_commands.BarEnd);
+        _commands.Bar.Should().BeSubsetOf(InMenus, "a phone's bar has no room for all of them");
+        _commands.BarEnd.Should().BeSubsetOf(InMenus);
     }
 
     [TestMethod]
