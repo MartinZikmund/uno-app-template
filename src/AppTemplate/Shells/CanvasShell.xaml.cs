@@ -246,12 +246,13 @@ public sealed partial class CanvasShell : UserControl, IShell
             && _moreItems.TryGetValue(selected, out var item) && item.Visibility == Visibility.Visible;
     }
 
-    // Tab enters the sections at the open one. Not when it's already inside, or Shift+Tab couldn't leave them on Uno.
+    // Tab enters the sections at the open one, or at "More" if it's in there. Not when it's already inside, or Shift+Tab
+    // couldn't leave them on Uno.
     private void SectionsPanel_GettingFocus(UIElement sender, GettingFocusEventArgs args)
     {
         if (args.OldFocusedElement is not SectionButton
             && args.Direction is FocusNavigationDirection.Next or FocusNavigationDirection.Previous
-            && SectionsPanel.Children.OfType<SectionButton>().FirstOrDefault(button => button.IsSelected) is { } selected)
+            && SectionsPanel.Children.OfType<SectionButton>().FirstOrDefault(button => button is { IsSelected: true, Visibility: Visibility.Visible }) is { } selected)
         {
             args.TrySetNewFocusedElement(selected);
         }
