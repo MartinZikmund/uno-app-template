@@ -100,6 +100,24 @@
       "parameters": { "sourceVariableName": "appId", "fallbackVariableName": "appIdDefault" },
       "replaces": "dev.mzikmund.apptemplate"
     },
+    "nameWithoutDots": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "withoutDots"
+    },
+    "jsonContextName": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          { "type": "ref", "value": "nameWithoutDots" },
+          { "type": "const", "value": "JsonContext" }
+        ],
+        "separator": ""
+      },
+      "replaces": "AppTemplateJsonContext",
+      "fileRename": "AppTemplateJsonContext"
+    },
     "iosShortName": {
       "type": "derived",
       "valueSource": "name",
@@ -322,6 +340,7 @@
   },
   "forms": {
     "alnum": { "identifier": "replace", "pattern": "[^A-Za-z0-9]", "replacement": "" },
+    "withoutDots": { "identifier": "replace", "pattern": "\\.", "replacement": "" },
     "lower": { "identifier": "lowerCase" },
     "lowerAlnum": { "identifier": "chain", "steps": [ "alnum", "lower" ] },
     "firstSeven": { "identifier": "replace", "pattern": "^(.{7}).*$", "replacement": "$1" },
