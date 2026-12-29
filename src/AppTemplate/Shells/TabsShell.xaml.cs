@@ -81,6 +81,9 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         {
             Pages.Children.Remove(frame);
         }
+
+        // TabView may have selected a tab far away by now: it skips those it hasn't laid out, such as all new ones on phones.
+        TabView.SelectedItem = Tabs.Active;
     }
 
     [MemberNotNull(nameof(RootFrame))]
