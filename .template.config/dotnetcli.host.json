@@ -9,6 +9,7 @@
     "shell": { "longName": "shell", "shortName": "" },
     "http": { "longName": "http", "shortName": "" },
     "sqlite": { "longName": "sqlite", "shortName": "" },
+    "secretStore": { "longName": "secret-store", "shortName": "" },
     "dialogs": { "longName": "dialogs", "shortName": "" },
     "launcher": { "longName": "launcher", "shortName": "" },
     "rating": { "longName": "rating", "shortName": "" },

@@ -201,6 +201,14 @@
       "defaultValue": "true",
       "replaces": "__opt_sqlite__"
     },
+    "secretStore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "displayName": "Secret storage",
+      "description": "ISecretStore keeps sign-in tokens where each system keeps passwords. Only until the app closes on Linux and the web.",
+      "defaultValue": "true",
+      "replaces": "__opt_secretStore__"
+    },
     "dialogs": {
       "type": "parameter",
       "datatype": "bool",
@@ -578,7 +586,9 @@
           "exclude": [
             "src/AppTemplate/Platforms/Desktop/**",
             "src/AppTemplate.Core/Infrastructure/MacAppearance.cs",
+            "src/AppTemplate.Core/Services/Secrets/KeychainSecretStore.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/MacAppearanceTests.cs",
+            "tests/AppTemplate.Core.Tests/Services/Secrets/KeychainSecretStoreTests.cs",
             ".github/workflows/_build-desktop.yml"
           ]
         },
@@ -586,8 +596,10 @@
           "condition": "(!hasWindows && !hasDesktop)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/WindowSizing.cs",
+            "src/AppTemplate.Core/Services/Secrets/ProtectedFileSecretStore.cs",
             "src/AppTemplate/Infrastructure/DesktopWindowSize.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/WindowSizingTests.cs",
+            "tests/AppTemplate.Core.Tests/Services/Secrets/ProtectedFileSecretStoreTests.cs",
             "docs/window.md"
           ]
         },
@@ -707,6 +719,15 @@
             "src/AppTemplate.Core/Services/Data/**",
             "tests/AppTemplate.Core.Tests/Services/Data/**",
             "docs/sqlite-storage.md"
+          ]
+        },
+        {
+          "condition": "(!secretStore)",
+          "exclude": [
+            "src/AppTemplate/Services/Secrets/**",
+            "src/AppTemplate.Core/Services/Secrets/**",
+            "tests/AppTemplate.Core.Tests/Services/Secrets/**",
+            "docs/secret-store.md"
           ]
         },
         {

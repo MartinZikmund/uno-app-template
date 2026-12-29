@@ -219,6 +219,7 @@ public class OutputTests
     [TestMethod]
     [DataRow("http", "src/App1/Services/Http/DebugHttpHandler.cs", "UseHttp", "src/App1/App.xaml.cs")]
     [DataRow("sqlite", null, "sqlite-net-e", "src/Directory.Packages.props")]
+    [DataRow("secret-store", "src/App1.Core/Services/Secrets/ISecretStore.cs", "SecretStore", "src/App1/App.xaml.cs")]
     [DataRow("dialogs", null, null, null)]
     [DataRow("launcher", null, null, null)]
     [DataRow("rating", "src/App1.Core/Services/Rating/AppRatingService.cs", "OfferUserRating", "src/App1/Services/Settings/AppPreferences.cs")]
