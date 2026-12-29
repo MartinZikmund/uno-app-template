@@ -1,4 +1,4 @@
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using AppTemplate.Core.Navigation;
 using AppTemplate.Core.Services;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -13,6 +13,10 @@ public sealed class NavigationService : INavigationService
 {
     private readonly IFrameProvider _frameProvider;
     private readonly Dictionary<Type, Type> _viewModelToViewMap = new();
+
+    // The section that was open when a frame's way back was cleared. A page without a section still belongs to it.
+    private readonly ConditionalWeakTable<Frame, object> _clearedSections = new();
+
     private bool _initialized;
 #if HAS_UNO
     private Frame? _openFrame;
@@ -28,14 +32,27 @@ public sealed class NavigationService : INavigationService
 
     public bool CanGoBack => _initialized && Frame.CanGoBack;
 
-    public NavigationSection? CurrentSection { get; private set; }
+    public NavigationSection? CurrentSection
+    {
+        get
+        {
+            if (!_initialized)
+            {
+                return null;
+            }
+
+            // Not remembered from the last navigation: the page may have refused to be left.
+            var pages = Frame.BackStack.Select(entry => entry.SourcePageType).Append(Frame.CurrentSourcePageType).OfType<Type>();
+            _clearedSections.TryGetValue(Frame, out var cleared);
+            return PageSections.Find(pages) ?? (NavigationSection?)cleared;
+        }
+    }
 
     public bool HasPage => Frame.Content is not null;
 
     public void Initialize()
     {
         _initialized = true;
-        CurrentSection = GetOpenSection();
 #if HAS_UNO
 		if (_openFrame is not null)
 		{
@@ -65,13 +82,7 @@ public sealed class NavigationService : INavigationService
             throw new InvalidOperationException($"No view registered for ViewModel {typeof(TViewModel).Name}.");
         }
 
-        var navInfo = GetNavigationInfo(viewType);
-        if (navInfo is not null)
-        {
-            CurrentSection = navInfo.Section;
-        }
-
-        var transitionInfo = GetTransitionInfo(navInfo?.Transition ?? NavigationTransition.Default, isForward: true);
+        var transitionInfo = GetTransitionInfo(PageSections.GetInfo(viewType)?.Transition ?? NavigationTransition.Default, isForward: true);
         Frame.Navigate(viewType, parameter, transitionInfo);
 
 #if HAS_UNO
@@ -91,12 +102,7 @@ public sealed class NavigationService : INavigationService
 
         if (backEntry is not null)
         {
-            var navInfo = GetNavigationInfo(backEntry.SourcePageType);
-            transition = navInfo?.Transition ?? NavigationTransition.Default;
-            if (navInfo is not null)
-            {
-                CurrentSection = navInfo.Section;
-            }
+            transition = PageSections.GetInfo(backEntry.SourcePageType)?.Transition ?? NavigationTransition.Default;
         }
 
         Frame.GoBack(GetTransitionInfo(transition, isForward: false));
@@ -110,40 +116,15 @@ public sealed class NavigationService : INavigationService
 
     public void ClearBackStack()
     {
+        if (CurrentSection is { } section)
+        {
+            _clearedSections.AddOrUpdate(Frame, section);
+        }
+
         Frame.BackStack.Clear();
 #if HAS_UNO
 		UpdateBackRequestedSubscription();
 #endif
-    }
-
-    // A page without a section belongs to the one that was open before it.
-    private NavigationSection? GetOpenSection() =>
-        Frame.BackStack.Select(entry => entry.SourcePageType).Append(Frame.CurrentSourcePageType).OfType<Type>()
-            .Select(GetNavigationInfo).LastOrDefault(info => info is not null)?.Section;
-
-    private static NavigationInfoAttribute? GetNavigationInfo(Type viewType)
-    {
-        var attr = viewType.GetCustomAttribute<NavigationInfoAttribute>();
-        if (attr is not null)
-        {
-            return attr;
-        }
-
-        // Walk the inheritance chain — needed because the sealed view class
-        // may inherit from an intermediate ViewBase<T> that carries the attribute.
-        var baseType = viewType.BaseType;
-        while (baseType is not null && baseType != typeof(Page))
-        {
-            attr = baseType.GetCustomAttribute<NavigationInfoAttribute>();
-            if (attr is not null)
-            {
-                return attr;
-            }
-
-            baseType = baseType.BaseType;
-        }
-
-        return null;
     }
 
     private static NavigationTransitionInfo GetTransitionInfo(NavigationTransition transition, bool isForward)
