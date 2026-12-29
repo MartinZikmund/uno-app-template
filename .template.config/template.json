@@ -102,16 +102,17 @@
       "parameters": { "sourceVariableName": "appId", "fallbackVariableName": "appIdDefault" },
       "replaces": "dev.mzikmund.apptemplate"
     },
+    "nameInPaths": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safe_namespace",
+      "fileRename": "AppTemplate"
+    },
     "jsonContextName": {
       "type": "derived",
       "valueSource": "name",
       "valueTransform": "jsonContextName",
-      "replaces": "AppTemplateJsonContext"
-    },
-    "jsonContextFile": {
-      "type": "derived",
-      "valueSource": "name",
-      "valueTransform": "jsonContextFile",
+      "replaces": "AppTemplateJsonContext",
       "fileRename": "AppTemplateJsonContext"
     },
     "iosShortName": {
@@ -339,7 +340,6 @@
     "withoutDots": { "identifier": "replace", "pattern": "\\.", "replacement": "" },
     "addJsonContext": { "identifier": "replace", "pattern": "$", "replacement": "JsonContext" },
     "jsonContextName": { "identifier": "chain", "steps": [ "withoutDots", "safe_name", "addJsonContext" ] },
-    "jsonContextFile": { "identifier": "chain", "steps": [ "withoutDots", "addJsonContext" ] },
     "lower": { "identifier": "lowerCase" },
     "lowerAlnum": { "identifier": "chain", "steps": [ "alnum", "lower" ] },
     "firstSeven": { "identifier": "replace", "pattern": "^(.{7}).*$", "replacement": "$1" },
