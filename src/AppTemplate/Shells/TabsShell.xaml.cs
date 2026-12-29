@@ -268,7 +268,7 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         // Not an accelerator, because Uno moves the focus with Ctrl+Tab before it looks for one.
         window.KeyDown += (_, e) =>
         {
-            if (e.Key == VirtualKey.Tab && IsDown(VirtualKey.Control))
+            if (e.Key == VirtualKey.Tab && IsDown(VirtualKey.Control) && !IsDialogOpen())
             {
                 e.Handled = true;
                 Tabs.ActivateNext(IsDown(VirtualKey.Shift) ? -1 : 1);
@@ -292,7 +292,8 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         }
     }
 
-    // On Uno, shortcuts work behind a dialog too.
+    // On Uno, shortcuts work behind a dialog too. Everywhere, the focus stays in the window when the dialog has nothing to
+    // focus, and so do the keys.
     private bool IsDialogOpen() =>
         VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog);
 
