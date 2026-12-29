@@ -7,6 +7,8 @@ namespace AppTemplate.Core.Explorer;
 /// </summary>
 public sealed partial class FolderNode : ObservableObject
 {
+    private static readonly TimeSpan _pauseBeforeLoadingAgain = TimeSpan.FromSeconds(0.5);
+
     private readonly IExplorerSource _source;
     private readonly ILogger _logger;
     private readonly CancellationToken _windowClosed;
@@ -33,11 +35,13 @@ public sealed partial class FolderNode : ObservableObject
     public List<FolderNode> Path { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLoading), nameof(HasFailed), nameof(IsEmpty), nameof(HasEntries))]
+    [NotifyPropertyChangedFor(nameof(IsLoading), nameof(HasFailed), nameof(IsEmpty))]
     public partial FolderState State { get; private set; }
 
     /// <summary>Everything inside, for the list. Empty after an error.</summary>
-    public List<ExplorerEntry> Entries { get; private set; } = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLoading), nameof(IsEmpty), nameof(HasEntries))]
+    public partial List<ExplorerEntry> Entries { get; private set; } = [];
 
     /// <summary>Only the folders inside, for the tree.</summary>
     public List<FolderNode> Folders { get; private set; } = [];
@@ -80,12 +84,14 @@ public sealed partial class FolderNode : ObservableObject
     {
         State = FolderState.Loading;
         List<ExplorerEntry>? entries;
+        var pause = TimeSpan.Zero;
         do
         {
-            _isOutdated = false;
             entries = null;
             try
             {
+                await Task.Delay(pause, _windowClosed);
+                _isOutdated = false;
                 entries = [.. await _source.GetEntriesAsync(Parent is null ? null : Folder, _windowClosed)];
             }
             catch (OperationCanceledException) when (_windowClosed.IsCancellationRequested)
@@ -96,13 +102,21 @@ public sealed partial class FolderNode : ObservableObject
             {
                 _logger.LogWarning(ex, "Could not load a folder");
             }
+
+            if (entries is not null)
+            {
+                Folders = [.. entries.OfType<ExplorerFolder>().Select(GetNode)];
+                Entries = entries;
+            }
+
+            // Changes that came in meanwhile get one more load for all of them.
+            pause = _pauseBeforeLoadingAgain;
         }
         while (_isOutdated);
 
-        Entries = entries ?? [];
-        if (entries is not null)
+        if (entries is null)
         {
-            Folders = [.. entries.OfType<ExplorerFolder>().Select(GetNode)];
+            Entries = [];
         }
 
         State = entries is null ? FolderState.Failed : FolderState.Loaded;
