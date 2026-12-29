@@ -175,7 +175,7 @@ public class FilePickerServiceTests
     }
 
     [TestMethod]
-    public async Task AnyDialog_WhileAFileIsStillBeingWritten_Opens()
+    public async Task PickFileAsync_WhileAFileIsStillBeingWritten_Opens()
     {
         TaskCompletionSource written = new();
         _platform.Written = written.Task;
@@ -189,6 +189,36 @@ public class FilePickerServiceTests
         save.IsCompleted.Should().BeFalse();
         written.SetResult();
         (await save).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task SaveFileAsync_WhileAFileIsStillBeingWritten_ReturnsFalseAndWarns()
+    {
+        TaskCompletionSource written = new();
+        _platform.Written = written.Task;
+        var service = CreateService();
+
+        var first = service.SaveFileAsync("Backup", ".json", "App backup", Stream.Null);
+        var second = service.SaveFileAsync("Backup", ".json", "App backup", Stream.Null);
+        written.SetResult();
+
+        (await second).Should().BeFalse();
+        (await first).Should().BeTrue();
+        _platform.DialogsShown.Should().Be(1);
+        _logger.Warnings.Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public async Task SaveFileAsync_AfterWritingFailed_SavesAgain()
+    {
+        var service = CreateService();
+        _platform.Written = Task.FromException(new IOException());
+        await service.Invoking(s => s.SaveFileAsync("Backup", ".json", "App backup", Stream.Null)).Should().ThrowAsync<IOException>();
+
+        _platform.Written = Task.CompletedTask;
+        var saved = await service.SaveFileAsync("Backup", ".json", "App backup", Stream.Null);
+
+        saved.Should().BeTrue();
     }
 
     [TestMethod]
