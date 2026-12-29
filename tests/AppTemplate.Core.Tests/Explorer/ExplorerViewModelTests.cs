@@ -77,7 +77,7 @@ public class ExplorerViewModelTests
     {
         _explorer.Open("a");
         _explorer.Open("x");
-        _explorer.Navigate<SampleItemViewModel>("page of x");
+        _explorer.Navigate<FakePageViewModel>("page of x");
         _explorer.Shown.Should().Be("Library/a [x]", "the page belongs to the item it was opened from");
 
         _explorer.Open("y");
@@ -110,11 +110,73 @@ public class ExplorerViewModelTests
     }
 
     [TestMethod]
+    public void Open_TheOpenItemBehindAPageOfIt_GoesBackToTheItem()
+    {
+        _explorer.Open("a");
+        _explorer.Open("x");
+        _explorer.Navigate<FakePageViewModel>("page of x");
+        _explorer.Navigate<FakePageViewModel>("page of that page");
+
+        _explorer.Open("x");
+
+        _explorer.Pages.Should().Equal("", "a", "x");
+        _explorer.Shown.Should().Be("Library/a [x]");
+    }
+
+    [TestMethod]
+    public void Open_TheOpenItemButItsOwnPageIsGone_OpensItAgain()
+    {
+        _explorer.Open("a");
+        _explorer.Open("x");
+        _explorer.Navigate<FakePageViewModel>("page of x");
+        _explorer.ClearBackStack();
+
+        _explorer.Open("x");
+
+        _explorer.Pages.Should().Equal("x");
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Open_ThePageStays_AsksItOnlyOnce(bool isItem)
+    {
+        _explorer.Open("a");
+        _explorer.Open("x");
+        _explorer.Navigate<FakePageViewModel>("unsaved");
+        _explorer.PageStays = true;
+
+        if (isItem)
+        {
+            _explorer.Open("x");
+        }
+        else
+        {
+            _explorer.ViewModel.Open(_explorer.ViewModel.Place!.Folder);
+        }
+
+        _explorer.TimesAsked.Should().Be(1);
+        _explorer.Pages.Should().Equal("", "a", "x", "unsaved");
+    }
+
+    [TestMethod]
+    public void Open_ItemFailsToOpen_TheNextPageIsNotTakenForIt()
+    {
+        ExplorerItem broken = new("broken", "", "", _ => throw new InvalidOperationException());
+        var open = () => _explorer.ViewModel.Open(broken);
+        open.Should().Throw<InvalidOperationException>();
+
+        _explorer.Navigate<FakePageViewModel>("other");
+
+        _explorer.Shown.Should().Be("Library");
+    }
+
+    [TestMethod]
     public void Open_FolderOfTheOpenItem_GoesBackToIt()
     {
         _explorer.Open("a");
         _explorer.Open("x");
-        _explorer.Navigate<SampleItemViewModel>("page of x");
+        _explorer.Navigate<FakePageViewModel>("page of x");
 
         _explorer.ViewModel.Open(_explorer.ViewModel.Place!.Folder);
 
@@ -159,7 +221,7 @@ public class ExplorerViewModelTests
     {
         _explorer.OpenSettings();
 
-        _explorer.Navigate<SampleItemViewModel>("x");
+        _explorer.Navigate<FakePageViewModel>("x");
 
         _explorer.Shown.Should().Be("Library");
         _explorer.ViewModel.Place!.IsPageOpen.Should().BeTrue("a phone would show the list instead otherwise");
@@ -215,6 +277,85 @@ public class ExplorerViewModelTests
         await _explorer.ViewModel.ReloadAsync("");
 
         _explorer.Shown.Should().Be("Library");
+        _explorer.Pages.Should().Equal([""], "Back would lead to the same page or to one that's gone");
+    }
+
+    [TestMethod]
+    public async Task ReloadAsync_FoldersInTheWayBackAreGone_BackLeavesThemOut()
+    {
+        _explorer.Open("a");
+        _explorer.Open("a1");
+        _explorer.Open("deep");
+        _explorer.ViewModel.Open(_explorer.ViewModel.Root);
+        _explorer.Open("b");
+        _explorer.Contents[""] = [Folder("b")];
+
+        await _explorer.ViewModel.ReloadAsync("");
+
+        _explorer.Pages.Should().Equal("", "b");
+    }
+
+    [TestMethod]
+    public async Task ReloadAsync_FolderIsGoneWhileAnotherSectionIsOpen_BackLeavesItOut()
+    {
+        _explorer.Open("a");
+        _explorer.Open("x");
+        _explorer.OpenSettings();
+        _explorer.Contents[""] = [Folder("b")];
+
+        await _explorer.ViewModel.ReloadAsync("");
+        _explorer.ViewModel.Place.Should().BeNull("Settings stays open");
+
+        _explorer.GoBack();
+        _explorer.Shown.Should().Be("Library");
+        _explorer.CanGoBack.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task ReloadAsync_OpenFolderIsGoneButThePageStays_BackLeavesItOutLater()
+    {
+        _explorer.Open("a");
+        _explorer.Contents[""] = [Folder("b")];
+        _explorer.PageStays = true;
+
+        await _explorer.ViewModel.ReloadAsync("");
+        _explorer.Shown.Should().Be("Library/a");
+        _explorer.TimesAsked.Should().Be(1);
+
+        _explorer.PageStays = false;
+        _explorer.OpenSettings();
+        _explorer.Pages.Should().Equal("", "");
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_FolderIsGoneAfterAnError_BackLeavesItOut()
+    {
+        _explorer.Open("a");
+        _explorer.ViewModel.Open(_explorer.ViewModel.Root.Folders[1]);
+        _explorer.BeforeLoading = () => throw new IOException("offline");
+        await _explorer.ViewModel.ReloadAsync("");
+        _explorer.Pages.Should().Equal(["", "a", "b"], "nobody knows yet whether they are gone");
+
+        _explorer.BeforeLoading = () => Task.CompletedTask;
+        _explorer.Contents[""] = [Folder("b")];
+        await _explorer.ViewModel.LoadAsync(_explorer.ViewModel.Root);
+
+        _explorer.Pages.Should().Equal("", "b");
+    }
+
+    [TestMethod]
+    public async Task Open_FolderThatIsGone_OpensTheOneAbove()
+    {
+        _explorer.Open("a");
+        _explorer.Open("a1");
+        var gone = _explorer.ViewModel.Place!.Folder;
+        _explorer.ViewModel.Open(_explorer.ViewModel.Root.Folders[1]);
+        _explorer.Contents["a"] = [];
+        await _explorer.ViewModel.ReloadAsync("a");
+
+        _explorer.ViewModel.Open(gone);
+
+        _explorer.Shown.Should().Be("Library/a");
     }
 
     [TestMethod]

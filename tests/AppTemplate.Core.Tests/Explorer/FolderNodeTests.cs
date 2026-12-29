@@ -29,7 +29,7 @@ public class FolderNodeTests
         _explorer.BeforeLoading = () => source.Task;
 
         var first = Root.LoadAsync();
-        var second = Root.LoadAsync(again: true);
+        var second = Root.LoadAsync();
         Root.IsLoading.Should().BeTrue();
 
         source.SetResult();
@@ -38,6 +38,40 @@ public class FolderNodeTests
         _explorer.Loaded.Should().ContainSingle();
         Root.HasEntries.Should().BeTrue();
         Root.IsLoading.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_AgainWhileLoading_LoadsOnceMoreForTheChange()
+    {
+        TaskCompletionSource source = new();
+        _explorer.BeforeLoading = () => source.Task;
+        var first = Root.LoadAsync();
+
+        _explorer.Contents[""] = [Item("new")];
+        var second = Root.LoadAsync(again: true);
+        var third = Root.LoadAsync(again: true);
+        source.SetResult();
+        await Task.WhenAll(first, second, third);
+
+        _explorer.Loaded.Should().Equal("", "");
+        Root.Entries.Select(entry => entry.Id).Should().Equal("new");
+        Root.State.Should().Be(FolderState.Loaded);
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_AgainWhileLoadingFails_ShowsWhatTheLastTryGets()
+    {
+        TaskCompletionSource source = new();
+        _explorer.BeforeLoading = () => source.Task;
+        var first = Root.LoadAsync();
+        var second = Root.LoadAsync(again: true);
+
+        _explorer.BeforeLoading = () => Task.CompletedTask;
+        source.SetException(new IOException("offline"));
+        await Task.WhenAll(first, second);
+
+        Root.HasFailed.Should().BeFalse();
+        Root.HasEntries.Should().BeTrue();
     }
 
     [TestMethod]
@@ -108,28 +142,5 @@ public class FolderNodeTests
         await Root.Folders[0].LoadAsync();
         Root.Folders[0].CanExpand.Should().BeFalse("there are none");
         Root.Folders[0].IsEmpty.Should().BeTrue();
-    }
-
-    [TestMethod]
-    public async Task SampleFolders_EveryIdIsThereOnce()
-    {
-        SampleFolders sample = new(new Fakes.FakeStringLocalizer());
-        List<string> ids = [];
-
-        await Collect(null);
-
-        ids.Should().HaveCountGreaterThan(5).And.OnlyHaveUniqueItems();
-
-        async Task Collect(ExplorerFolder? folder)
-        {
-            foreach (var entry in await sample.GetEntriesAsync(folder, CancellationToken.None))
-            {
-                ids.Add(entry.Id);
-                if (entry is ExplorerFolder inner)
-                {
-                    await Collect(inner);
-                }
-            }
-        }
     }
 }

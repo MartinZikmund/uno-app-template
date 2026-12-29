@@ -16,7 +16,7 @@ namespace AppTemplate.Core.Tests.Explorer;
 /// <summary>An explorer with folders the test supplies, and pages that open and go back as in the real shell.</summary>
 internal sealed class FakeExplorer : IExplorerSource, INavigationService
 {
-    private readonly Stack<(Type Page, object? Parameter)> _pages = new();
+    private readonly List<(Type Page, object? Parameter)> _pages = [];
 
     public FakeExplorer()
     {
@@ -38,6 +38,7 @@ internal sealed class FakeExplorer : IExplorerSource, INavigationService
             PauseBeforeRating = TimeSpan.Zero,
             //#endif
         };
+        ViewModel.PageDropped += stepsBack => _pages.RemoveAt(_pages.Count - 1 - stepsBack);
     }
 
     public ExplorerViewModel ViewModel { get; }
@@ -59,11 +60,17 @@ internal sealed class FakeExplorer : IExplorerSource, INavigationService
 
     /// <summary>What each open page got, the current one last. A folder has its id, the top level "".</summary>
     public IEnumerable<string> Pages =>
-        _pages.Reverse().Select(page => page.Parameter is FolderNode folder ? folder.Folder.Id : page.Parameter as string ?? "");
+        _pages.Select(page => page.Parameter is FolderNode folder ? folder.Folder.Id : page.Parameter as string ?? "");
 
     public bool CanGoBack => _pages.Count > 1;
 
     public NavigationSection? CurrentSection { get; private set; }
+
+    /// <summary>Set it for a page that cancels every navigation, for example because of unsaved changes.</summary>
+    public bool PageStays { get; set; }
+
+    /// <summary>How often a page that stays was asked to go.</summary>
+    public int TimesAsked { get; private set; }
 
     /// <summary>Whatever the path, the tree and the list show, in one text, such as "Library/a [x]".</summary>
     public string Shown => ViewModel.Place is { } place
@@ -72,14 +79,17 @@ internal sealed class FakeExplorer : IExplorerSource, INavigationService
 
     public static ExplorerFolder Folder(string id, bool hasFolders = true) => new(id, id, hasFolders: hasFolders);
 
-    public static ExplorerItem Item(string id) => new(id, id, "", navigation => navigation.Navigate<SampleItemViewModel>(id));
+    public static ExplorerItem Item(string id) => new(id, id, "", navigation => navigation.Navigate<FakePageViewModel>(id));
 
     public async Task<List<ExplorerEntry>> GetEntriesAsync(ExplorerFolder? folder, CancellationToken cancellationToken)
     {
         WindowClosed = cancellationToken;
         Loaded.Add(folder?.Id ?? "");
+        List<ExplorerEntry> entries = [.. Contents.GetValueOrDefault(folder?.Id ?? "", [])];
+
+        // Like a slow server, which answers with what was there when it was asked.
         await BeforeLoading();
-        return [.. Contents.GetValueOrDefault(folder?.Id ?? "", [])];
+        return entries;
     }
 
     /// <summary>Opens an entry of the open folder.</summary>
@@ -93,16 +103,15 @@ internal sealed class FakeExplorer : IExplorerSource, INavigationService
 
     public void Navigate<TViewModel>(object? parameter)
     {
-        // Like the real service, which takes the section from the page it opens.
-        CurrentSection = typeof(TViewModel) == typeof(SettingsViewModel) ? NavigationSection.Settings : NavigationSection.Folders;
-        var depth = _pages.Count;
-        var replaced = ViewModel.PageOpened(isBack: false, typeof(TViewModel) == typeof(FolderViewModel), depth);
-        for (var i = 0; i < replaced; i++)
+        if (IsKeptByPage())
         {
-            _pages.Pop();
+            return;
         }
 
-        _pages.Push((typeof(TViewModel), parameter));
+        // Like the real service, which takes the section from the page it opens.
+        CurrentSection = typeof(TViewModel) == typeof(SettingsViewModel) ? NavigationSection.Settings : NavigationSection.Folders;
+        _pages.Add((typeof(TViewModel), parameter));
+        ViewModel.PageOpened(isBack: false, typeof(TViewModel) == typeof(FolderViewModel), _pages.Count - 1);
     }
 
     public bool GoBack()
@@ -112,19 +121,33 @@ internal sealed class FakeExplorer : IExplorerSource, INavigationService
             return false;
         }
 
-        _pages.Pop();
-        var page = _pages.Peek().Page;
+        // The real one also returns true if the page stays.
+        if (IsKeptByPage())
+        {
+            return true;
+        }
+
+        _pages.RemoveAt(_pages.Count - 1);
+        var page = _pages[^1].Page;
         CurrentSection = page == typeof(SettingsViewModel) ? NavigationSection.Settings : NavigationSection.Folders;
         ViewModel.PageOpened(isBack: true, page == typeof(FolderViewModel), _pages.Count - 1);
         return true;
     }
 
-    public void ClearBackStack()
-    {
-        var current = _pages.Peek();
-        _pages.Clear();
-        _pages.Push(current);
-    }
+    public void ClearBackStack() => _pages.RemoveRange(0, _pages.Count - 1);
 
     public void Initialize() { }
+
+    private bool IsKeptByPage()
+    {
+        if (PageStays && ++TimesAsked == 100)
+        {
+            throw new InvalidOperationException("It would ask the page forever.");
+        }
+
+        return PageStays;
+    }
 }
+
+/// <summary>The page of an item, or one that opens from there.</summary>
+internal sealed class FakePageViewModel : ViewModelBase;
