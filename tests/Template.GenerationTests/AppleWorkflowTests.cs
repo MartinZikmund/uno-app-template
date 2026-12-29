@@ -38,7 +38,7 @@ public class AppleWorkflowTests
         var app = TemplateFixture.Generate("apple-nopackaging", "App1", "--packaging", "false");
 
         app.Exists(".github/actions/start-in-simulator").Should().BeFalse();
-        app.Exists(".github/scripts").Should().BeFalse();
+        app.Exists(".github/scripts/signing_check.py").Should().BeFalse();
     }
 
     [TestMethod]

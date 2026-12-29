@@ -1,7 +1,7 @@
 ---
 title: Give each git worktree its own package identity
 impact: optional
-features: [worktreeIdentity]
+features: []
 platforms: []
 ---
 
@@ -22,6 +22,8 @@ Follow "Optional: per-worktree identity" in the
 
 Mobile display names now live in `src/MobileLabels.targets` rather than `WorktreeIdentity.targets`. Copy both and
 import both from `src/Directory.Build.targets`.
+
+In `.template-state.json`, set `"worktreeIdentity": "True"`, so that later changes to this reach your app too.
 
 ## Verify
 

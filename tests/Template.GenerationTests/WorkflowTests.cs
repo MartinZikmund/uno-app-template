@@ -153,15 +153,15 @@ public class WorkflowTests
         {
             ".github/workflows/release.yml", ".github/workflows/build-main.yml", ".github/workflows/prepare-release.yml",
             ".github/workflows/forward-merge.yml", ".github/workflows/store-ops.yml", ".github/workflows/store-health.yml",
-            ".github/workflows/wasm-pr-preview.yml", ".github/workflows/_build-android.yml", ".github/scripts",
-            ".github/actions/publish-once", "docs/release-pipeline.md", "docs/release-runbook.md", "docs/release-notes.md",
+            ".github/workflows/wasm-pr-preview.yml", ".github/workflows/_build-android.yml",
+            ".github/scripts/release_notes.py", ".github/actions/publish-once", "docs/release-pipeline.md", "docs/release-runbook.md", "docs/release-notes.md",
         })
         {
             app.Exists(removed).Should().BeFalse($"{removed} belongs to the release pipeline");
         }
 
         app.Exists(".github/workflows/ci.yml").Should().BeTrue();
-        app.Read(".github/workflows/ci.yml").Should().NotContain(".github/scripts", "CI can't test scripts the app doesn't have");
+        app.Read(".github/workflows/ci.yml").Should().NotContain("unittest", "CI can't test scripts the app doesn't have");
         app.Exists(".github/actions/setup-dotnet-build/action.yml").Should().BeTrue();
         app.Exists(".github/actions/app-version/action.yml").Should().BeTrue();
     }

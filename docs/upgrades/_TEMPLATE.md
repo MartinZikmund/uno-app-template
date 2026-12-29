@@ -14,6 +14,7 @@ impact:    breaking    - apps stop building or working on a new toolkit or SDK u
            optional    - nice to have, or only relevant to some apps
 features:  feature ids from .template.config/wizard.json. Empty means it concerns every app.
 platforms: android, ios, tvos, windows, desktop, wasm. Empty means every platform.
+           In both lists, leave out what the note itself adds. No app has it yet, so nobody would see the note.
 
 The reader is a developer or agent working in an app that has drifted from the template. They don't have your
 context and they've renamed AppTemplate. Write AppTemplate anyway; they know to read it as their app's name.

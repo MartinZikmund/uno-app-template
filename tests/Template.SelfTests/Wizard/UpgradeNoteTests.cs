@@ -22,6 +22,15 @@ public class UpgradeNoteTests
         v
         """;
 
+    /// <summary>
+    /// The features that no note adds, because they're older than the notes. Don't add to this list: a new feature needs a note.
+    /// </summary>
+    private static readonly string[] _featuresOlderThanTheNotes =
+    [
+        "http", "sqlite", "dialogs", "launcher", "rating", "share", "displayRequest", "czech", "xamlStyler", "tests", "ci",
+        "packaging", "agents", "specKit", "community",
+    ];
+
     private static string Note(string frontMatter) => $"---\n{frontMatter}\n---\n{_validBody}";
 
     private static UpgradeNote Parsed(string id, string features = "", string platforms = "") =>
@@ -246,18 +255,34 @@ public class UpgradeNoteTests
     public void RealNotes_AllParseAndReferenceRealFeaturesAndPlatforms()
     {
         var manifest = WizardTestData.RealManifest();
-        var directory = Path.Combine(WizardTestData.RepoRoot, "docs", "upgrades");
 
-        var files = Directory.GetFiles(directory, "*.md").Where(f => Path.GetFileName(f) is not ("README.md" or "_TEMPLATE.md")).ToList();
-        files.Should().NotBeEmpty();
-        foreach (var file in files)
+        var notes = RealNotes();
+
+        notes.Should().NotBeEmpty();
+        foreach (var note in notes)
         {
-            var note = UpgradeNote.Parse(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file));
-
             note.Features.Should().OnlyContain(feature => manifest.Features.Any(f => f.Id == feature), $"{note.Id} must use feature ids from wizard.json");
             note.Platforms.Should().OnlyContain(platform => manifest.Platforms.Any(p => p.Id == platform), $"{note.Id} must use platform ids");
         }
     }
+
+    /// <summary>An app from before a feature doesn't have it, so a note that lists the feature stays hidden from that app.</summary>
+    [TestMethod]
+    public void RealNotes_EveryNewerFeature_IsOfferedToAppsWithoutIt()
+    {
+        var notes = RealNotes();
+        var newerFeatures = WizardTestData.RealManifest().Features.Select(feature => feature.Id).Except(_featuresOlderThanTheNotes);
+
+        // The note that adds a feature also says how to record it in the state file, which tells it from any other note.
+        var notOffered = newerFeatures.Where(id => !notes.Any(note => !note.Features.Contains(id) && note.Body.Contains($"\"{id}\": \"")));
+
+        notOffered.Should().BeEmpty("each needs a note that doesn't list it under features and says what to set in .template-state.json");
+    }
+
+    private static List<UpgradeNote> RealNotes() =>
+        [.. Directory.GetFiles(Path.Combine(WizardTestData.RepoRoot, "docs", "upgrades"), "*.md")
+            .Where(file => Path.GetFileName(file) is not ("README.md" or "_TEMPLATE.md"))
+            .Select(file => UpgradeNote.Parse(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file)))];
 
     private static IEnumerable<string> FieldNames(JsonDocument document) => document.RootElement.EnumerateObject().Select(property => property.Name);
 }
