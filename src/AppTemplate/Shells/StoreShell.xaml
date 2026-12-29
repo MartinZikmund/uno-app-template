@@ -1,0 +1,80 @@
+﻿<UserControl
+    x:Class="AppTemplate.Shells.StoreShell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AppTemplate.Shells">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  Grows with the longest title, up to a limit. Scrolls when the window is too low for all sections.  -->
+        <ScrollViewer
+            x:Name="SideBar"
+            MinWidth="76"
+            MaxWidth="120"
+            AutomationProperties.LandmarkType="Navigation"
+            GettingFocus="SideBar_GettingFocus"
+            TabFocusNavigation="Once">
+            <Grid
+                MinHeight="{x:Bind SideBar.ViewportHeight, Mode=OneWay}"
+                Padding="4"
+                KeyDown="Sections_KeyDown"
+                RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel x:Name="MenuPanel" Spacing="4" />
+                <StackPanel
+                    x:Name="FooterPanel"
+                    Grid.Row="1"
+                    Spacing="4" />
+            </Grid>
+        </ScrollViewer>
+
+        <Border
+            x:Name="PageLayer"
+            Grid.Column="1"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1,1,0,0"
+            CornerRadius="8,0,0,0">
+            <local:PageHost x:Name="PageHost" />
+        </Border>
+
+        <local:BottomBar
+            x:Name="BottomBar"
+            Grid.Row="1"
+            Grid.ColumnSpan="2"
+            Visibility="Collapsed" />
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideOrMedium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource MediumWindowWidth}" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <!--  The bottom bar takes over.  -->
+                <VisualState x:Name="Phone">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="SideBar.Visibility" Value="Collapsed" />
+                        <Setter Target="PageLayer.BorderThickness" Value="0" />
+                        <Setter Target="PageLayer.CornerRadius" Value="0" />
+                        <Setter Target="BottomBar.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>

@@ -284,4 +284,69 @@ public class WizardSelectionTests
 
         selection.Validate().Should().Contain(problem => problem.Contains("owner/repo"));
     }
+
+    [TestMethod]
+    public void Apply_StartingPoint_LeavesEverythingElseAlone()
+    {
+        var manifest = WizardTestData.RealManifest();
+        WizardSelection selection = new(manifest) { Name = "Contoso" };
+        selection.SetParameter("shell", "top");
+
+        selection.Apply(manifest.StartingPoints.Single(point => point.Id == "windows"));
+
+        selection.ToCommandLine().Should().Be("dotnet new mzuno-app -n Contoso --shell top --platforms windows --mac-app-store false");
+    }
+
+    [TestMethod]
+    public void Matches_AfterAChange_IsFalse()
+    {
+        var manifest = WizardTestData.RealManifest();
+        WizardSelection selection = new(manifest);
+
+        selection.SetFeature("rating", false);
+
+        manifest.StartingPoints.Should().NotContain(point => selection.Matches(point));
+    }
+
+    [TestMethod]
+    public void ToCommandLine_NoName_UsesTheExample() =>
+        NewSelection("").ToCommandLine("MyApp").Should().Be("dotnet new mzuno-app -n MyApp");
+
+    [TestMethod]
+    public void ToCommandLine_WithAName_IgnoresTheExample() =>
+        NewSelection().ToCommandLine("MyApp").Should().Be("dotnet new mzuno-app -n Contoso");
+
+    [TestMethod]
+    [DataRow("title", "Contoso.Photos")]
+    [DataRow("appId", "com.example.contosophotos")]
+    [DataRow("publisher", "Your Name")]
+    [DataRow("shell", "left")]
+    public void DefaultFor_EmptyParameter_IsWhatTheTemplateUses(string parameter, string expected) =>
+        NewSelection("Contoso.Photos").DefaultFor(parameter).Should().Be(expected);
+
+    [TestMethod]
+    [DataRow("title", "a|b")]
+    [DataRow("appId", "Nope")]
+    [DataRow("publisher", "<me>")]
+    [DataRow("githubRepo", "nope")]
+    [DataRow("shell", "sideways")]
+    public void FindProblems_SaysWhichParameterItsAbout(string parameter, string value)
+    {
+        var selection = NewSelection();
+        selection.SetParameter(parameter, value);
+
+        selection.FindProblems().Should().ContainSingle().Which.Field.Should().Be(parameter);
+    }
+
+    [TestMethod]
+    public void FindProblems_SaysWhenItsTheNameOrThePlatforms()
+    {
+        var selection = NewSelection("");
+        foreach (var platform in WizardTestData.RealManifest().Platforms)
+        {
+            selection.SetPlatform(platform.Id, false);
+        }
+
+        selection.FindProblems().Select(problem => problem.Field).Should().Equal(WizardSelection.NameField, WizardSelection.PlatformsField);
+    }
 }

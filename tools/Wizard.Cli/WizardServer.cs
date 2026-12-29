@@ -62,7 +62,6 @@ internal sealed class WizardServer
             DefaultContentType = "application/octet-stream",
         });
 
-        app.MapGet("/favicon.ico", () => Results.NoContent());
         app.MapGet($"/{PreviewSite.ManifestPath}", () => Results.Json(_manifest, WizardJsonContext.Default.TemplateManifest));
         app.MapGet($"/{PreviewSite.InfoPath}", () => Results.Json(new WizardInfo(Bundled.Version, _outputRoot), WizardJsonContext.Default.WizardInfo));
         app.MapPost("/api/create", (HttpRequest request, CancellationToken aborted) => CreateAsync(request, aborted));
@@ -167,8 +166,7 @@ internal sealed class WizardServer
         try
         {
             var created = await AppCreator.CreateAsync(selection, _runner, request.InitializeGit);
-            var message = created.Warning is null ? $"Created {request.Name}." : $"Created {request.Name}. {created.Warning}";
-            return Results.Json(new CreateResponse(true, message, created.Path), WizardJsonContext.Default.CreateResponse);
+            return Results.Json(Describe(request.Name, created), WizardJsonContext.Default.CreateResponse);
         }
         catch (CliException exception)
         {
@@ -179,6 +177,9 @@ internal sealed class WizardServer
             _createGate.Release();
         }
     }
+
+    internal static CreateResponse Describe(string name, CreatedApp created) =>
+        new(true, $"Created {name}.", created.Path, created.FirstBuild.Commands, created.FirstBuild.Note, created.Warning);
 
     private static void OpenBrowser(string url)
     {

@@ -6,10 +6,7 @@ description: Logging failures and keeping async void handlers from swallowing or
 
 ## `async void` handlers
 - **Every `async void` method has a `try/catch` around its whole body that logs** the exception through `ILogger`. This covers event handlers, `OnNavigatedTo` overrides, and lambdas like `button.Click += async (s, e) => ...`.
-- `OnLaunched` passes its failure on instead of carrying on half-started.
-<!--#if (fileLogging)-->
-  It logs the exception, then throws it again.
-<!--#endif-->
+- `OnLaunched` hands its failure to `HandleStartupFailure`, which tells the user and ends the app. Don't throw it again: that leaves a process without a window (see `docs/startup-failure.md`).
 - Why: an exception escaping an `async void` lands on the dispatcher, not on a caller. WinUI raises `Application.UnhandledException`, Uno's Skia dispatcher only logs it (unoplatform/uno#6569), and both carry on, so the user sees a button that does nothing. Nothing on the call path sees it, so catch it where the context still exists.
 - Prefer a view model command to an `async void` click handler, because a test can then make it fail. Otherwise, move the body into an `async Task` method and keep the `async void` a thin try/catch wrapper.
 - `[RelayCommand]` on an `async Task` method is **not** `async void`, but its exceptions still surface on the dispatcher. Catch failures the user should know about.

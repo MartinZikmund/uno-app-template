@@ -9,21 +9,26 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 |---|---|---|
 | `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
+| `store` | A narrow bar on the left with an icon above each title | Three to seven sections with short titles that should always show, as in the Microsoft Store. |
 | `single` | Only a button for Settings. With several sections, also a small row above the page | Small tools with one to three sections, such as a calculator, a timer or a converter. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `single` |
-|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The whole row, if there is one |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The row scrolls, and "More" lists all sections |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar. With one section, only the button for Settings |
+| Width | `left` | `top` | `store` | `single` |
+|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row, if there is one |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | The row scrolls, and "More" lists all sections |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | Bottom bar. With one section, only the button for Settings |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
 
 The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
 the on-screen keyboard is open.
+
+The bar of the `store` shell is as wide as the longest title, up to 120. A longer title is cut off, and on Windows,
+pointing at it shows all of it. The bar scrolls when the window is too low for all sections, for example on a phone held
+sideways.
 
 The `single` shell has the button for Settings in the title bar. Linux, the web and phones don't have one, so there it's in a
 row above the page. The row with the sections hides while Settings is open, and the back button leads back. The shell still
@@ -115,14 +120,15 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `PageHost` | The open page. On heads without a title bar, it also has the back button. |
 | `BottomBar` | The sections on phones, with "More" |
 | `ShowSections` | The sections in a `NavigationView`. Comes with the `left` and `top` shells |
-| `SectionButton` | One section as an icon above its title, for a bar of your own |
+| `SectionButton` | One section as an icon above its title, for a bar of your own. `isInSideBar` puts the mark of the open one beside it |
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 
-In `.template-state.json`, `"shell"` still has to be one of the template's. Enter the one yours is closest to, or `left`.
-`mzuno-app upgrade --patch` then leaves your shell alone, and lists changes to the template's as skipped, so you can decide
-whether yours needs them too. If a newer template no longer has the shell you use, it's your own from then on, so enter the
-closest one here too. `mzuno-app adopt` leaves the entry out for a shell it doesn't know, which counts as `left`.
+In `.template-state.json`, `"shell"` still has to be one of the template's. Enter one that comes with every shared part yours
+uses, because upgrades can remove the other parts. With `ShowSections`, that's `left` or `top`, even if yours looks more like
+another one. `mzuno-app upgrade --patch` then leaves your shell alone, and lists changes to the template's as skipped, so you
+can decide whether yours needs them too. If a newer template no longer has the shell you use, it's your own from then on, so
+choose one here the same way. `mzuno-app adopt` leaves the entry out for a shell it doesn't know, which counts as `left`.
 
 A few rules keep it working everywhere:
 
@@ -135,6 +141,11 @@ A few rules keep it working everywhere:
 - **Name the items for UI tests** with the section's `AutomationId`, as `ShowSections` and `BottomBar` do. From 640 up,
   `SettingsItem` has to open Settings without anything else being opened first, because UI tests start there.
 - **Everything you can touch is at least 44 high and wide.**
+- **Make a bar of your own one stop for Tab,** at the open section, with the arrow keys moving inside. Set
+  `TabFocusNavigation="Once"` on the element that scrolls, because one further out has no effect. Tell screen readers the
+  place of each section with `AutomationProperties.PositionInSet` and `SizeOfSet`. `NavigationView` has this built in.
+- **Let it scroll when the window is low.** A phone held sideways is wider than 640, but only about 370 high. Bring the open
+  section into view again when the bar appears or its height changes.
 - **Call `UpdateTitleBarInput()`** as described above, if you put something in the title bar.
 - **Leave the window's title to `WindowShell`.** It has the open page's name. With something in the title bar, WinUI writes
   the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back.

@@ -10,6 +10,7 @@
     <Description>A production-shaped cross-platform Uno Platform app with a feature picker: dotnet new mzuno-app, or run the mzuno-app wizard.</Description>
     <PackageTags>dotnet-new;templates;uno;unoplatform;winui;mvvm;android;ios;wasm</PackageTags>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeContentInPack>true</IncludeContentInPack>
     <ContentTargetFolders>content</ContentTargetFolders>
@@ -29,6 +30,7 @@
     <!-- Never exists, so NuGet always packs again. It goes by timestamps, and adding a file to git or untracking it changes none. -->
     <NuGetPackOutput Include="$(IntermediateOutputPath)always-pack" />
     <_UpgradeNote Include="$(RepoRoot)docs/upgrades/*.md" Exclude="$(RepoRoot)docs/upgrades/README.md;$(RepoRoot)docs/upgrades/_TEMPLATE.md" />
+    <None Include="../../.template.config/icon.png" Pack="true" PackagePath="icon.png" />
   </ItemGroup>
 
   <!-- Asks git instead of reading the folder, which can hold signing keys and other files that must never be published. -->

@@ -30,6 +30,11 @@
     <ProjectReference Include="..\..\tools\Wizard.Core\Wizard.Core.csproj" />
   </ItemGroup>
 
+  <!-- The visual wizard's view model. It uses no UI types, so it runs here without a browser. -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\Wizard.Ui\GlobalUsings.cs;..\..\tools\Wizard.Ui\WizardApi.cs;..\..\tools\Wizard.Ui\WizardViewModel.cs;..\..\tools\Wizard.Ui\Models\*.cs" LinkBase="WizardUi" />
+  </ItemGroup>
+
   <!-- The Dev-asset composer is an MSBuild inline task (src/DevAssets.targets); compile the same source to test it. -->
   <ItemGroup>
     <Compile Include="..\..\src\DevAssets.Task.cs" Link="DevAssets\DevAssets.Task.cs" />
@@ -38,6 +43,7 @@
   <!-- Versions match tests/AppTemplate.Core.Tests (tests live outside the CPM scope). -->
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
   </ItemGroup>
 

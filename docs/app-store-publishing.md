@@ -57,13 +57,14 @@ What's per team and what's per app:
 | Item | Scope | Used by |
 | --- | --- | --- |
 | Apple Distribution certificate (+ private key, `.p12`) | team, max 3 at a time | CI signing: `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_CODESIGN_KEY` |
-| App Store provisioning profile | per app | CI signing: `APPLE_PROVISIONING_PROFILE_BASE64`, `vars.APPLE_PROVISIONING_PROFILE_NAME` |
+| App Store provisioning profile | per app | CI signing: `APPLE_PROVISIONING_PROFILE_BASE64` |
 | App Store Connect API key (`.p8`, App Manager) | team | TestFlight upload and review submission: `APPSTORE_ISSUER_ID`, `APPSTORE_API_KEY_ID`, `APPSTORE_API_PRIVATE_KEY` |
 | In-App Purchase key (`.p8`) | team | RevenueCat only |
 
 - **Decision: reuse the team's distribution certificate.** If one with a private key exists in a keychain you can
-  reach, export that. Otherwise create a new one; certificates expire after a year, and editing the profile to add a
-  new certificate regenerates its UUID (which is why the template refers to the profile by **name**).
+  reach, export that. Otherwise create a new one. Certificates expire after a year, and a
+  profile only works with the ones selected in it, so select the new one there, download the profile again and update
+  the secrets of both.
 - **The `.p12` must hold the certificate's own private key.** Export from Keychain Access → *My Certificates* with the
   certificate row selected. A key that doesn't belong to the certificate imports fine and then fails at build time with
   *"iOS code signing key not found in keychain"*. Check before uploading: these two must print the same hash.
@@ -82,8 +83,8 @@ What's per team and what's per app:
     in `APPLE_P12_PASSWORD` and the import fails with the same "passphrase" error.
 - **Keys download once.** Move each `.p8` and `.p12` straight into the password manager, and set the GitHub secrets
   from files (`gh secret set NAME < file`) or let the owner paste them, never echoing them into a transcript.
-- The profile: Developer portal → Profiles → *App Store Connect* type → the App ID → the certificate. Its name goes in
-  the `APPLE_PROVISIONING_PROFILE_NAME` repository variable.
+- The profile: Developer portal → Profiles → *App Store Connect* type → the App ID → the certificate. Give it any
+  name: the build doesn't need it.
 - **CI checks all of this before it builds**, and you can run the same check on the files before you set the secrets. See
   [release-pipeline.md](./release-pipeline.md#apple-signing-files).
 

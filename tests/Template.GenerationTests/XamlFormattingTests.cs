@@ -9,6 +9,10 @@ public class XamlFormattingTests
 {
     private const string _badlyFormatted = "<Page   xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid/></Page>";
 
+    /// <summary>Apps have the same tools. Once those are restored, tests that run side by side don't write to the user's tool cache.</summary>
+    [ClassInitialize]
+    public static void RestoreTools(TestContext _) => TemplateFixture.Run("dotnet", ["tool", "restore"], TemplateFixture.RepoRoot);
+
     [TestMethod]
     [DataRow("default", new string[0])]
     [DataRow("desktop", new[] { "--platforms", "desktop" })]

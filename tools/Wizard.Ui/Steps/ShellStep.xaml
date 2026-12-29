@@ -1,0 +1,91 @@
+﻿<UserControl
+    x:Class="MZikmund.UnoApp.WizardUi.Steps.ShellStep"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MZikmund.UnoApp.WizardUi.Controls"
+    xmlns:models="using:MZikmund.UnoApp.WizardUi.Models">
+
+    <UserControl.Resources>
+        <!--  With room for columns, the drawing is above the text.  -->
+        <DataTemplate x:Key="CardTemplate" x:DataType="models:ShellItem">
+            <RadioButton
+                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                AutomationProperties.HelpText="{x:Bind Description}"
+                AutomationProperties.Name="{x:Bind AutomationName}"
+                GroupName="Shells"
+                IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                Style="{StaticResource ChoiceCardStyle}">
+                <StackPanel>
+                    <Viewbox
+                        MaxWidth="280"
+                        Margin="0,20,0,16"
+                        HorizontalAlignment="Center">
+                        <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Id="{x:Bind Id}" />
+                    </Viewbox>
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
+                    <TextBlock
+                        Margin="0,4,0,0"
+                        Style="{StaticResource SecondaryTextBlockStyle}"
+                        Text="{x:Bind Description}" />
+                </StackPanel>
+            </RadioButton>
+        </DataTemplate>
+
+        <!--  On a phone it's next to the text, so more of them fit on the screen.  -->
+        <DataTemplate x:Key="RowTemplate" x:DataType="models:ShellItem">
+            <RadioButton
+                Padding="12"
+                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                AutomationProperties.HelpText="{x:Bind Description}"
+                AutomationProperties.Name="{x:Bind AutomationName}"
+                GroupName="Shells"
+                IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                Style="{StaticResource ChoiceCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" MaxWidth="160" />
+                        <ColumnDefinition Width="3*" />
+                    </Grid.ColumnDefinitions>
+                    <Viewbox VerticalAlignment="Top">
+                        <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Id="{x:Bind Id}" />
+                    </Viewbox>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock
+                            Margin="0,0,28,0"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind Title}" />
+                        <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
+                    </StackPanel>
+                </Grid>
+            </RadioButton>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel x:Name="Root" Spacing="24">
+        <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="How people get around in your app, in a window and on a phone. Changing it later takes some copying, so it's worth a look now." />
+        <controls:ChoiceCards
+            x:Name="Cards"
+            AutomationProperties.AutomationId="Shells"
+            AutomationProperties.Name="App shell"
+            ItemTemplate="{StaticResource RowTemplate}"
+            ItemsSource="{x:Bind ViewModel.Shells, Mode=OneWay}">
+            <controls:ChoiceCards.Layout>
+                <controls:EqualColumnsLayout MaxColumns="4" MinColumnWidth="232" />
+            </controls:ChoiceCards.Layout>
+        </controls:ChoiceCards>
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Rows" />
+                <VisualState x:Name="Columns">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource IconsWindowWidth}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Cards.ItemTemplate" Value="{StaticResource CardTemplate}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </StackPanel>
+</UserControl>

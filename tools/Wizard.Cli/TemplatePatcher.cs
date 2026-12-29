@@ -1,3 +1,4 @@
+using System.Text;
 using MZikmund.UnoApp.Wizard;
 
 namespace MZikmund.UnoApp.Cli;
@@ -62,7 +63,7 @@ internal static class TemplatePatcher
             File.Delete(Path.Combine(baseTree, TemplateState.FileName));
             File.Delete(Path.Combine(targetTree, TemplateState.FileName));
 
-            TemporaryRepository repository = await TemporaryRepository.CreateAsync(work, appRoot, topLevel);
+            TemporaryRepository repository = await TemporaryRepository.CreateAsync(work, appRoot);
             await repository.CommitAsync(baseTree, "base");
             await repository.CommitAsync(targetTree, "target");
 
@@ -85,6 +86,15 @@ internal static class TemplatePatcher
             List<SkippedFile> skipped = [];
             foreach (var (kind, path) in changes)
             {
+                // Before git runs, because git overwrites a read-only file without asking.
+                var appFile = Path.Combine(appRoot, path);
+                if (IsPicture(path) && File.Exists(appFile) &&
+                    await FindReasonToKeepAsync(kind, path, Path.Combine(baseTree, path), appFile, topLevel, prefix + path) is { } reasonToKeep)
+                {
+                    skipped.Add(new SkippedFile(path, reasonToKeep));
+                    continue;
+                }
+
                 var patch = await repository.PatchForAsync(path, work);
                 string[] arguments = prefix.Length > 0
                     ? ["apply", "--3way", "--whitespace=nowarn", $"--directory={prefix}", patch]
@@ -99,14 +109,36 @@ internal static class TemplatePatcher
                 }
 
                 var unmerged = await GitAsync(topLevel, "diff", "--name-only", "--diff-filter=U", "--", prefix + path);
-                if (unmerged.Length > 0)
+                if (unmerged.Length > 0 && !IsPicture(path))
                 {
                     conflicts.Add(path);
+                    continue;
                 }
-                else
+
+                if (unmerged.Length > 0)
                 {
-                    skipped.Add(new SkippedFile(path, ReasonFor(kind, File.Exists(Path.Combine(appRoot, path)))));
+                    // Pictures can't be merged, and conflict markers would only break them.
+                    await GitAsync(topLevel, "checkout", "-q", "HEAD", "--", prefix + path);
                 }
+
+                var reason = ReasonFor(kind, path, File.Exists(appFile));
+                try
+                {
+                    // With Git LFS, git has only a pointer, which never matches the template's picture. The file on disk can.
+                    if (IsPicture(path) && TryReplaceUntouchedPicture(Path.Combine(baseTree, path), Path.Combine(targetTree, path), appFile))
+                    {
+                        // Not -A, which fails for a tracked file in an ignored folder.
+                        await GitAsync(topLevel, "-c", "core.safecrlf=false", "add", "-u", "--", prefix + path);
+                        merged.Add(path);
+                        continue;
+                    }
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    reason = $"the template {(kind == 'D' ? "removed" : "changed")} it, but yours can't be written, maybe because another program has it open";
+                }
+
+                skipped.Add(new SkippedFile(path, reason));
             }
 
             await WriteStateAsync(appRoot, state, targetState);
@@ -118,14 +150,83 @@ internal static class TemplatePatcher
         }
     }
 
-    private static string ReasonFor(char kind, bool existsInApp) => (kind, existsInApp) switch
+    private static string ReasonFor(char kind, string path, bool existsInApp) => (kind, existsInApp) switch
     {
         ('D', true) => "the template removed it, but your copy has changed, so it was kept",
         ('D', false) => "the template removed it, and your app no longer has it there",
         ('A', true) => "the template added it, but you already have a file with that name",
         ('M', false) => "the template changed it, but your app no longer has it",
+        ('M', true) when IsPicture(path) => "the template changed it, but your app has its own picture, so yours was kept",
         _ => "the change couldn't be applied, so compare it by hand",
     };
+
+    private static bool IsPicture(string path) => Path.GetExtension(path).ToLowerInvariant() is ".svg" or ".png" or ".ico" or ".jpg";
+
+    /// <summary>
+    /// Says why a picture has to stay as it is, or returns null if it may change. Git has no copy of a file it doesn't
+    /// track. Git LFS makes a lockable file read-only until it's locked, because somebody else may be working on it.
+    /// </summary>
+    private static async Task<string?> FindReasonToKeepAsync(char kind, string path, string oldFile, string appFile, string topLevel, string gitPath)
+    {
+        var isTracked = (await ProcessRunner.RunAsync("git", ["ls-files", "--error-unmatch", "--", gitPath], topLevel)).Succeeded;
+        if (isTracked && !File.GetAttributes(appFile).HasFlag(FileAttributes.ReadOnly))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (!IsUntouchedPicture(oldFile, appFile))
+            {
+                return ReasonFor(kind, path, existsInApp: true);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // It can't be compared, but what's below is true either way.
+        }
+
+        var (change, byHand) = kind == 'D' ? ("removed", "delete") : ("changed", "replace");
+        return isTracked
+            ? $"the template {change} it, but yours is read-only, so it was kept. If it's in Git LFS, lock it before you {byHand} it"
+            : $"the template {change} it, but git doesn't track your copy, so it was kept";
+    }
+
+    private static bool IsUntouchedPicture(string oldFile, string appFile) =>
+        File.Exists(oldFile) && File.Exists(appFile) && ReadPicture(oldFile) == ReadPicture(appFile);
+
+    /// <summary>Gives the app the new picture, or removes it, if the app still has the one from the old template.</summary>
+    private static bool TryReplaceUntouchedPicture(string oldFile, string newFile, string appFile)
+    {
+        if (!IsUntouchedPicture(oldFile, appFile))
+        {
+            return false;
+        }
+
+        if (!File.Exists(newFile))
+        {
+            File.Delete(appFile);
+            return true;
+        }
+
+        var replacement = ReadPicture(newFile);
+        if (IsSvg(appFile) && File.ReadAllBytes(appFile).AsSpan().IndexOf("\r\n"u8) >= 0)
+        {
+            replacement = replacement.Replace("\n", "\r\n");
+        }
+
+        File.WriteAllBytes(appFile, Encoding.Latin1.GetBytes(replacement));
+        return true;
+    }
+
+    /// <summary>An SVG is text, so the same picture can have other line endings. Latin-1 keeps every other byte as it is.</summary>
+    private static string ReadPicture(string file)
+    {
+        var content = Encoding.Latin1.GetString(File.ReadAllBytes(file));
+        return IsSvg(file) ? content.Replace("\r\n", "\n") : content;
+    }
+
+    private static bool IsSvg(string path) => Path.GetExtension(path).Equals(".svg", StringComparison.OrdinalIgnoreCase);
 
     private static Task WriteStateAsync(string appRoot, TemplateState state, TemplateState targetState)
     {
@@ -143,7 +244,7 @@ internal static class TemplatePatcher
     private static async Task<string> GitAsync(string directory, params string[] arguments) =>
         await ProcessRunner.RunOrThrowAsync("git", arguments, directory);
 
-    private static void TryDelete(string directory)
+    internal static void TryDelete(string directory)
     {
         try
         {
@@ -168,22 +269,26 @@ internal static class TemplatePatcher
 
     /// <summary>
     /// Holds the two template trees. The developer's global git config stays out, because settings like
-    /// diff.noprefix, commit.gpgsign or a global hook would change or block what happens here. Only what affects how
-    /// blobs are normalized is copied from the app, or every line would differ by its ending and conflict.
+    /// diff.noprefix, commit.gpgsign or a global hook would change or block what happens here. Every file gets the line
+    /// endings that git has for it in the app, or every line would differ by its ending and conflict.
     /// </summary>
     private sealed class TemporaryRepository
     {
+        private readonly string _appRoot;
         private readonly Dictionary<string, string> _environment;
+        private readonly Dictionary<string, string> _lineEndings;
 
-        private TemporaryRepository(string root, Dictionary<string, string> environment)
+        private TemporaryRepository(string root, string appRoot, Dictionary<string, string> environment, Dictionary<string, string> lineEndings)
         {
             Root = root;
+            _appRoot = appRoot;
             _environment = environment;
+            _lineEndings = lineEndings;
         }
 
         public string Root { get; }
 
-        public static async Task<TemporaryRepository> CreateAsync(string work, string appRoot, string topLevel)
+        public static async Task<TemporaryRepository> CreateAsync(string work, string appRoot)
         {
             var emptyConfig = Path.Combine(work, "empty.gitconfig");
             await File.WriteAllTextAsync(emptyConfig, "");
@@ -196,32 +301,54 @@ internal static class TemplatePatcher
 
             var root = Path.Combine(work, "repo");
             Directory.CreateDirectory(root);
-            TemporaryRepository repository = new(root, environment);
+            TemporaryRepository repository = new(root, appRoot, environment, await ReadLineEndingsAsync(appRoot));
             await repository.GitAsync("init", "-q");
 
-            foreach (var key in new[] { "core.autocrlf", "core.eol" })
-            {
-                // Asked of the app's repository with the developer's own config in place, since that's what it uses.
-                var value = await ProcessRunner.RunAsync("git", ["config", "--get", key], appRoot);
-                if (value.Succeeded && value.StandardOutput.Length > 0)
-                {
-                    await repository.GitAsync("config", key, value.StandardOutput.Trim());
-                }
-            }
-
-            await repository.GitAsync("config", "core.safecrlf", "false");
-
-            // Attributes outrank core.autocrlf, and the trees being committed don't carry the app's own file.
-            var attributes = new[] { Path.Combine(topLevel, ".gitattributes"), Path.Combine(appRoot, ".gitattributes") }
-                .Select(Path.GetFullPath)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(File.Exists)
-                .Select(File.ReadAllText);
+            // CommitAsync sets the line endings, so git mustn't. This file outranks the .gitattributes in the trees.
             var info = Path.Combine(root, ".git", "info");
             Directory.CreateDirectory(info);
-            await File.WriteAllTextAsync(Path.Combine(info, "attributes"), string.Join('\n', attributes));
+            await File.WriteAllTextAsync(Path.Combine(info, "attributes"), "* -text\n");
 
             return repository;
+        }
+
+        /// <summary>
+        /// Asks what git really has. The settings and attributes don't tell, because files committed before those changed
+        /// stay as they were.
+        /// </summary>
+        private static async Task<Dictionary<string, string>> ReadLineEndingsAsync(string appRoot)
+        {
+            var output = await TemplatePatcher.GitAsync(appRoot, "-c", "core.quotepath=off", "ls-files", "--eol");
+            Dictionary<string, string> lineEndings = [];
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                // Two odd names can still read as the same one, which doesn't matter: the template has neither.
+                var parts = line.Split('\t', 2);
+                lineEndings[parts[^1]] = parts[0].Split(' ')[0];
+            }
+
+            return lineEndings;
+        }
+
+        private async Task<byte[]> WithLineEndingsOfAppAsync(string path, byte[] content)
+        {
+            // Binary, by the same sign that git goes by.
+            if (content.Contains((byte)0))
+            {
+                return content;
+            }
+
+            var lineEnding = _lineEndings.GetValueOrDefault(path);
+            if (lineEnding is "i/mixed" or "i/-text")
+            {
+                // The ending of most lines, so that only the others can conflict. Kept for the second version.
+                var inApp = await ProcessRunner.ReadBytesOrThrowAsync("git", ["cat-file", "blob", $":./{path}"], _appRoot);
+                lineEnding = _lineEndings[path] = 2 * inApp.AsSpan().Count("\r\n"u8) > inApp.AsSpan().Count((byte)'\n') ? "i/crlf" : "i/lf";
+            }
+
+            // A file the app doesn't have gets LF. Latin-1 keeps every other byte as it is, whatever the file's encoding.
+            var text = Encoding.Latin1.GetString(content).Replace("\r\n", "\n");
+            return Encoding.Latin1.GetBytes(lineEnding is "i/crlf" ? text.Replace("\n", "\r\n") : text);
         }
 
         public async Task CommitAsync(string tree, string message)
@@ -240,9 +367,10 @@ internal static class TemplatePatcher
 
             foreach (var file in Directory.EnumerateFiles(tree, "*", SearchOption.AllDirectories))
             {
-                var target = Path.Combine(Root, Path.GetRelativePath(tree, file));
+                var path = Path.GetRelativePath(tree, file);
+                var target = Path.Combine(Root, path);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(file, target);
+                await File.WriteAllBytesAsync(target, await WithLineEndingsOfAppAsync(path.Replace('\\', '/'), await File.ReadAllBytesAsync(file)));
             }
 
             await GitAsync("add", "-A", "--force");
