@@ -46,8 +46,8 @@ Windows, and desktop on Windows and macOS, have the `TitleBar` control in the wi
 - **The window's title.** `TitleBar` replaces it with its own `Title`, the plain app name, at its first layout and when a
   narrow window gets wide enough for the text again. The shell sets the title with the page's name again when the title
   bar changes size.
-- **Your own content.** A shell can put something in the middle, such as a search box: see
-  [shells.md](./shells.md#put-something-in-the-title-bar).
+- **Your own content.** A shell can put something in the middle, such as a search box, or at the end, such as a button:
+  see [shells.md](./shells.md#put-something-in-the-title-bar).
 - **Clickable buttons.** `TitleBar` works out which parts take the mouse before it lays them out again, and keeps them in
   the screen's own pixels. `WindowShell` corrects that with `UpdateTitleBarInput()` when the back button, the page's title,
   a size or the display's scale changes. Call it too when something else in the title bar moves, or the mouse drags the
