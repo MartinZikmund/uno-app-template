@@ -94,7 +94,7 @@ public class WizardViewModelTests
         wizard.Name = "Contoso";
         var command = wizard.CommandLine;
 
-        wizard.StartingPoints.Single(item => item.Point.Id == "small").IsSelected = true;
+        wizard.StartingPoints.Single(item => item.Point.Id == "minimal").IsSelected = true;
         wizard.CommandLine.Should().NotBe(command);
         wizard.StartingPoints.Single(item => item.Point.Id == StartingPointItem.OwnMixId).IsSelected = true;
 
