@@ -66,6 +66,11 @@ await _rating.TryPromptForRatingAsync();
 
 Call it on the UI thread, as often as that moment comes. It does nothing until it's time, asks at most once in each run
 of the app, stops once the store accepted the request, and never throws.
+<!--#if (explorerShell)-->
+
+This app starts in the folders, so many people never open the main page. `AskForRatingAsync` in `ExplorerViewModel` therefore
+does the same when the user comes back to the top folder. If you have a better moment, remove that too.
+<!--#endif-->
 
 ## What the stores don't allow
 

@@ -12,13 +12,22 @@ public sealed partial class SectionButton : Button
     private readonly bool _isInSideBar;
 
     /// <param name="isInSideBar">Whether the mark of the open section is beside it, instead of below.</param>
-    public SectionButton(string title, string glyph, bool isInSideBar = false)
+    /// <param name="isIconOnly">Whether the title is only in the tooltip.</param>
+    public SectionButton(string title, string glyph, bool isInSideBar = false, bool isIconOnly = false)
     {
         Title = title;
         Glyph = glyph;
         _isInSideBar = isInSideBar;
         InitializeComponent();
         AutomationProperties.SetName(this, title);
+        if (isIconOnly)
+        {
+            // The margin is as high as what's below the icon, so it's in the middle.
+            Icon.Margin = new(0, 7, 0, 0);
+            TitleText.Visibility = Visibility.Collapsed;
+            ToolTipService.SetToolTip(this, title);
+        }
+
         // Uno doesn't raise it for an ellipsis yet: https://github.com/unoplatform/uno/issues/26137
         TitleText.IsTextTrimmedChanged += (_, _) => ToolTipService.SetToolTip(this, TitleText.IsTextTrimmed ? title : null);
         (isInSideBar ? MarkBelow : MarkBeside).Visibility = Visibility.Collapsed;

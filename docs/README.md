@@ -29,8 +29,14 @@ One page per topic. Keep it that way.
 <!--#if (rating)-->
 - [app-rating.md](./app-rating.md) — the store's rating prompt, when it appears, and "Rate this app" in Settings.
 <!--#endif-->
+<!--#if (canvasShell)-->
+- [canvas-shell.md](./canvas-shell.md) — pages that fill the window, the tools and details that float over them, and full screen.
+<!--#endif-->
 <!--#if (tabsShell)-->
 - [document-tabs.md](./document-tabs.md) — opening something in a tab, what happens when tabs close, and the keys.
+<!--#endif-->
+<!--#if (explorerShell)-->
+- [explorer.md](./explorer.md) — the folders, the list and the details: showing your own content, choosing the page of an item, and how Back works.
 <!--#endif-->
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.

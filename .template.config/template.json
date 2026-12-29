@@ -56,7 +56,9 @@
         { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." },
         { "choice": "tabs", "displayName": "Document tabs", "description": "A tab for each open page, like in a browser. For several documents at once." },
         { "choice": "menu", "displayName": "Menu bar", "description": "Menus and a row of commands above the page. For editors and tools with many commands." },
-        { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." }
+        { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." },
+        { "choice": "explorer", "displayName": "Explorer", "description": "Folders, a list and details, like File Explorer. For content in levels." },
+        { "choice": "canvas", "displayName": "Canvas", "description": "The page fills the window. Sections, tools and details float over it. For maps, drawings and photos." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
@@ -65,6 +67,8 @@
     "tabsShell": { "type": "computed", "value": "(shell == tabs)" },
     "menuShell": { "type": "computed", "value": "(shell == menu)" },
     "singleShell": { "type": "computed", "value": "(shell == single)" },
+    "explorerShell": { "type": "computed", "value": "(shell == explorer)" },
+    "canvasShell": { "type": "computed", "value": "(shell == canvas)" },
 
     "title": {
       "type": "parameter",
@@ -625,7 +629,7 @@
           ]
         },
         {
-          "condition": "(storeShell || tabsShell || menuShell || singleShell)",
+          "condition": "(storeShell || tabsShell || menuShell || singleShell || explorerShell || canvasShell)",
           "exclude": [
             "src/AppTemplate/Shells/NavigationViewSections.cs"
           ]
@@ -652,18 +656,49 @@
           ]
         },
         {
-          "condition": "(!menuShell)",
+          "condition": "(!menuShell && !explorerShell)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"
           ]
         },
         {
+          "condition": "(tabsShell || menuShell || canvasShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/BottomBar.*"
+          ]
+        },
+        {
           "condition": "(tabsShell || menuShell)",
           "exclude": [
-            "src/AppTemplate/Shells/BottomBar.*",
-            "src/AppTemplate/Shells/PageHost.*",
             "src/AppTemplate/Shells/SectionButton.*"
+          ]
+        },
+        {
+          "condition": "(!explorerShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/ExplorerShell.*",
+            "src/AppTemplate/Views/FolderView.*",
+            "src/AppTemplate/Views/SampleItemView.*",
+            "src/AppTemplate.Core/Explorer/**",
+            "src/AppTemplate.Core/ViewModels/ExplorerViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/FolderViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/SampleItemViewModel.cs",
+            "tests/AppTemplate.Core.Tests/Explorer/**",
+            "docs/explorer.md"
+          ]
+        },
+        {
+          "condition": "(!canvasShell)",
+          "exclude": [
+            "docs/canvas-shell.md",
+            "src/AppTemplate/Shells/CanvasShell*"
+          ]
+        },
+        {
+          "condition": "(tabsShell || menuShell || explorerShell || canvasShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/PageHost.*"
           ]
         },
         {
