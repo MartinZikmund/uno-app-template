@@ -1,6 +1,6 @@
 # Shells
 
-The shell is the navigation around your pages: a pane or a row with the app's sections, and a bottom bar on phones.
+The shell is the navigation around your pages, such as a pane with the app's sections and a bottom bar on phones.
 You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and `WindowShell` shows it under the title bar.
 
 ## Which shell fits
@@ -9,20 +9,26 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 |---|---|---|
 | `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
+| `menu` | Menus such as File and Help, and a row of commands below them | Editors and tools with many commands and one place to work, like Notepad. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` |
-|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" |
-| Phone, below 640 | Bottom bar | Bottom bar |
+| Width | `left` | `top` | `menu` |
+|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The menus and the whole row |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | Commands that don't fit move under "More" |
+| Phone, below 640 | Bottom bar | Bottom bar | All menus behind one button, and a bottom bar with commands |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
 
 The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
 the on-screen keyboard is open.
+
+With `menu`, the bottom bar has the main commands instead, and the sections are in the "Go" menu.
+<!--#if (menuShell)-->
+How to add your own commands is in [menu-commands.md](./menu-commands.md).
+<!--#endif-->
 
 ## Add a section
 
@@ -78,8 +84,7 @@ the newest template. Then:
    dotnet new mzuno-app -n AppTemplate --shell top -o ../other-shell
    ```
 
-2. Copy its `src/AppTemplate/Shells/TopShell.xaml` and `TopShell.xaml.cs` into yours, and delete `LeftShell.xaml` and
-   `LeftShell.xaml.cs`. Then delete the second app.
+2. Replace your `src/AppTemplate/Shells/` with the one from there.
 3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
 
    ```csharp
@@ -88,6 +93,16 @@ the newest template. Then:
 
 4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one. `mzuno-app upgrade --patch` stops if
    the template has no shell of that name.
+5. Only for `menu`: also copy `src/AppTemplate.Core/Commands/`, `MenuViewModel.cs` and `WindowShellViewModel.cs` from
+   `src/AppTemplate.Core/ViewModels/`, their tests, `docs/menu-commands.md`, and the texts `FileMenu`, `GoMenu`, `HelpMenu`,
+   `Menu`, `Exit` and `VersionFormat` from every `Resources.resw`. Register these next to the shell:
+
+   ```csharp
+   services.AddScoped<AppCommands>();
+   services.AddScoped<MenuViewModel>();
+   ```
+
+6. Delete the second app.
 
 Your sections and pages stay as they are.
 
@@ -102,6 +117,8 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `BottomBar` | The sections on phones, with "More" |
 | `ShowSections` | The sections in a `NavigationView` |
 | `SectionButton` | One section as an icon above its title, for a bar of your own |
+
+An app with `menu` doesn't have these, because that shell uses none of them. Copy them from an app with `top`.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 

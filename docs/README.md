@@ -38,6 +38,9 @@ One page per topic. Keep it that way.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
 <!--#endif-->
+<!--#if (menuShell)-->
+- [menu-commands.md](./menu-commands.md) — the menus, the row of commands and the shortcuts: adding a command, also one that belongs to a page.
+<!--#endif-->
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->

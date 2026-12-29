@@ -1,0 +1,93 @@
+# Menu commands
+
+With `--shell menu`, everything people can do in the app is listed once, in `src/AppTemplate.Core/Commands/AppCommands.cs`.
+The menus, the row of commands and the shortcuts all come from there. On phones, so do the menu button and the bottom bar.
+
+A new app starts with the few commands every app has: its sections, Back, Settings and Exit.
+<!--#if (useDialogs)-->
+There's also About, which shows the version.
+<!--#endif-->
+
+## Add a command
+
+Say people can refresh something from everywhere in the app. All of this goes into `AppCommands`, except the text:
+
+1. Write what it does:
+
+   ```csharp
+   [RelayCommand]
+   private Task RefreshAsync() => _news.RefreshAsync();
+   ```
+
+2. Describe it in the constructor:
+
+   ```csharp
+   AppCommand refresh = new("Refresh", localizer["Refresh"], RefreshCommand, "\uE72C", new(VirtualKey.F5));
+   ```
+
+   That's a name for UI tests, the title, the command, its icon from
+   [Segoe Fluent Icons](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font) and its shortcut. The
+   last two are optional, but in a bar it needs an icon.
+
+3. Put it into a menu. Each list is a group, with a line between them:
+
+   ```csharp
+   new("File", localizer["FileMenu"], [refresh], footerSections, exit),
+   ```
+
+4. If people need it often, add it to `Bar` too. The order there is also the order in which commands move under "More", from
+   the end. The bottom bar on phones has room for the first four, next to Settings.
+5. Add the title to every `Resources.resw`.
+
+`_news` and `RefreshAsync` are only examples, they aren't in the app.
+
+UI tests find a command by its name: `RefreshMenuItem` in the menus, and `RefreshItem` in the row and the bottom bar.
+
+## Commands of a page
+
+Most commands only make sense on one page, such as Save in an editor. The page's view model has the command as usual:
+
+```csharp
+public partial class NoteViewModel : ViewModelBase
+{
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool HasChanges { get; set; }
+
+    [RelayCommand(CanExecute = nameof(HasChanges))]
+    private Task SaveAsync() => _notes.SaveAsync(_note);
+}
+```
+
+In `AppCommands`, describe it with `ForPage`, and use it in the menus and in `Bar` like any other:
+
+```csharp
+var save = AppCommand.ForPage<NoteViewModel>(
+    "Save", localizer["Save"], page => page.SaveCommand, "\uE74E", Shortcut.Ctrl(VirtualKey.S));
+```
+
+It shows only while that page is open. A group or a menu with nothing left in it disappears too, so there's no gap. While
+`CanExecute` is false, the command stays where it is, but gray.
+
+If several pages can save, give their view models an interface with a `SaveCommand`, and use that in place of
+`NoteViewModel`. There's then one Save, and it always belongs to the open page. `NoteViewModel` is only an example, too.
+
+## Shortcuts
+
+- `Shortcut.Ctrl(VirtualKey.S)` is Ctrl+S, and ⌘S on macOS and iOS. For other keys, write `new(VirtualKey.F5)`.
+- They work in the whole window and at every width, also while someone types in a text box. While a dialog is open, they do
+  nothing.
+- Two pages can have the same shortcut for different things. Two commands that are there at the same time can't, and
+  `AppCommandsTests` checks that.
+<!--#if (hasWasm)-->
+- A browser keeps some for itself, such as Ctrl+N, Ctrl+T and Ctrl+W.
+<!--#endif-->
+<!--#if (hasWindows)-->
+- On Windows, Alt shows a letter on each menu and each command in it. The shell picks the first letter of the title that's
+  still free. Other platforms don't have this yet.
+<!--#endif-->
+
+## What it can't do
+
+- **Use the menu bar of macOS.** The menus are in the window there too.
+- **Show a shortcut in the words of the user's language.** It's "Ctrl" everywhere, also where keyboards say "Strg".

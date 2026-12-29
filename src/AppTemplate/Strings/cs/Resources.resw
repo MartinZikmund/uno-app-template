@@ -188,6 +188,28 @@
   <data name="Back" xml:space="preserve">
     <value>Zp&#283;t</value>
   </data>
+  <!--#if (menuShell)-->
+  <data name="FileMenu" xml:space="preserve">
+    <value>Soubor</value>
+  </data>
+  <data name="GoMenu" xml:space="preserve">
+    <value>P&#345;ej&#237;t</value>
+  </data>
+  <data name="HelpMenu" xml:space="preserve">
+    <value>N&#225;pov&#283;da</value>
+  </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Nab&#237;dka</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Ukon&#269;it</value>
+  </data>
+  <!--#if (useDialogs)-->
+  <data name="VersionFormat" xml:space="preserve">
+    <value>Verze {0}</value>
+  </data>
+  <!--#endif-->
+  <!--#endif-->
   <data name="More" xml:space="preserve">
     <value>V&#237;ce</value>
   </data>
