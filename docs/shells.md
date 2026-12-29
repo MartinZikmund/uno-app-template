@@ -9,14 +9,15 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 |---|---|---|
 | `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
+| `single` | Only a button for Settings. With several sections, also a small row above the page | Small tools with one to three sections, such as a calculator, a timer or a converter. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` |
-|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" |
-| Phone, below 640 | Bottom bar | Bottom bar |
+| Width | `left` | `top` | `single` |
+|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The whole row, if there is one |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The row scrolls, and "More" lists all sections |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar. With one section, only the button for Settings |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
@@ -24,6 +25,14 @@ window uses them, so change them there. The page, its state and the way back sur
 The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
 the on-screen keyboard is open.
 
+The `single` shell has the button for Settings in the title bar. Linux, the web and phones don't have one, so there it's in a
+row above the page. The row with the sections hides while Settings is open, and the back button leads back. The shell still
+works with four or more sections, but `top` shows them better.
+
+<!--#if (hasWindows || hasDesktop)-->
+For a small tool you may also want [a smaller window](./window.md#size).
+
+<!--#endif-->
 ## Add a section
 
 1. Add the page: view model, view and registration, as in [views.md](./views.md#adding-a-view).
@@ -64,6 +73,10 @@ public UIElement? TitleBarContent => _search;
 Linux, the web and phones have no title bar to draw into, so there it's a row above the shell. In a narrow window, the title
 bar hides it, so don't make it the only way to something.
 
+`TitleBarEnd` is for a button or two next to the window's own, such as Settings. The title bar never hides it, and shortens a
+long app name instead. It's only for heads with a title bar. On the others, the shell has to show its buttons itself, as
+`SingleShell` does when `WindowShell.HasTitleBar` is `false`.
+
 When something inside it moves without the whole content changing its size, such as a new tab that pushes a button along,
 call `IWindowShell.UpdateTitleBarInput()`. Otherwise the mouse drags the window where the button is now.
 
@@ -79,7 +92,8 @@ the newest template. Then:
    ```
 
 2. Copy its `src/AppTemplate/Shells/TopShell.xaml` and `TopShell.xaml.cs` into yours, and delete `LeftShell.xaml` and
-   `LeftShell.xaml.cs`. Then delete the second app.
+   `LeftShell.xaml.cs`. If only one of the two apps has `NavigationViewSections.cs`, copy or delete that too. Then delete
+   the second app.
 3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
 
    ```csharp
@@ -100,7 +114,7 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 |---|---|
 | `PageHost` | The open page. On heads without a title bar, it also has the back button. |
 | `BottomBar` | The sections on phones, with "More" |
-| `ShowSections` | The sections in a `NavigationView` |
+| `ShowSections` | The sections in a `NavigationView`. Comes with the `left` and `top` shells |
 | `SectionButton` | One section as an icon above its title, for a bar of your own |
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.

@@ -47,16 +47,18 @@
       "datatype": "choice",
       "enableQuotelessLiterals": true,
       "displayName": "App shell",
-      "description": "How people move between the app's sections. Every shell has a bottom bar on phones.",
+      "description": "How people move between the app's sections. All of them fit phones too.",
       "defaultValue": "left",
       "replaces": "__opt_shell__",
       "choices": [
         { "choice": "left", "displayName": "Left navigation", "description": "A pane with the sections on the left. Fits most apps." },
-        { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." }
+        { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." },
+        { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
     "topShell": { "type": "computed", "value": "(shell == top)" },
+    "singleShell": { "type": "computed", "value": "(shell == single)" },
 
     "title": {
       "type": "parameter",
@@ -585,6 +587,18 @@
           "condition": "(!topShell)",
           "exclude": [
             "src/AppTemplate/Shells/TopShell.*"
+          ]
+        },
+        {
+          "condition": "(!singleShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/SingleShell.*"
+          ]
+        },
+        {
+          "condition": "(singleShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/NavigationViewSections.cs"
           ]
         },
         {
