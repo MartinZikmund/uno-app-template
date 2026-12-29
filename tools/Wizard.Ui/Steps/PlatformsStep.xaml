@@ -7,30 +7,32 @@
 
     <StackPanel Spacing="24">
         <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="Where your app runs. Pick at least one." />
-        <Border Style="{StaticResource CardBorderStyle}">
-            <ItemsRepeater AutomationProperties.Name="Platforms" ItemsSource="{x:Bind ViewModel.PlatformItems, Mode=OneWay}">
-                <ItemsRepeater.Layout>
-                    <controls:EqualColumnsLayout
-                        ColumnSpacing="24"
-                        MaxColumns="2"
-                        MinColumnWidth="260" />
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate x:DataType="models:PlatformItem">
-                        <controls:OptionCheckBox
-                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                            AutomationProperties.HelpText="{x:Bind HelpText}"
-                            AutomationProperties.Name="{x:Bind Title}"
-                            IsChecked="{x:Bind IsOn, Mode=TwoWay}"
-                            Style="{StaticResource OptionCheckBoxStyle}">
-                            <StackPanel>
-                                <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
-                                <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
-                            </StackPanel>
-                        </controls:OptionCheckBox>
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
-        </Border>
+        <ItemsRepeater AutomationProperties.Name="Platforms" ItemsSource="{x:Bind ViewModel.PlatformItems, Mode=OneWay}">
+            <ItemsRepeater.Layout>
+                <controls:EqualColumnsLayout MaxColumns="3" MinColumnWidth="260" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="models:PlatformItem">
+                    <controls:OptionCard
+                        AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                        AutomationProperties.HelpText="{x:Bind HelpText}"
+                        AutomationProperties.Name="{x:Bind Title}"
+                        IsChecked="{x:Bind IsOn, Mode=TwoWay}">
+                        <controls:OptionCard.Picture>
+                            <Viewbox Width="72">
+                                <controls:PlatformDrawing Id="{x:Bind Id}" />
+                            </Viewbox>
+                        </controls:OptionCard.Picture>
+                        <StackPanel>
+                            <TextBlock
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Title}"
+                                TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
+                        </StackPanel>
+                    </controls:OptionCard>
+                </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
     </StackPanel>
 </UserControl>

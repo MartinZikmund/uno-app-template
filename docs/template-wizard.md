@@ -16,9 +16,9 @@ This opens a local page. The only thing it needs from you is a name. Everything 
 |---|---|
 | Your app | The name, and what to start from |
 | App shell | The navigation around the pages, with a drawing of each one |
-| Platforms | Where the app runs |
+| Platforms | Where the app runs, with a drawing of the devices |
 | Features | What comes with it |
-| Details | The display name, application id and the like. All optional |
+| Details | The display name, application id and the like, with a preview of what people see. All optional |
 | Finish | An overview, the folder, and **Create app**, which writes the app to disk and says how to build it |
 
 You can open the steps in any order. The command that does the same thing is next to them, ready to copy, or on the last

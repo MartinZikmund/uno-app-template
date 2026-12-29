@@ -60,6 +60,7 @@ public sealed record TemplateManifest(
                 datatype == "choice" ? Choices(symbol.Value) : null));
         }
 
+        var icons = wizard.RootElement.TryGetProperty("icons", out var list) ? list : default;
         List<ManifestGroup> groups = [];
         foreach (var group in wizard.RootElement.GetProperty("groups").EnumerateArray())
         {
@@ -76,7 +77,8 @@ public sealed record TemplateManifest(
                     CliName(cliNames, id),
                     symbol.GetProperty("displayName").GetString()!,
                     symbol.GetProperty("description").GetString()!,
-                    string.Equals(symbol.GetProperty("defaultValue").GetString(), "true", StringComparison.OrdinalIgnoreCase)));
+                    string.Equals(symbol.GetProperty("defaultValue").GetString(), "true", StringComparison.OrdinalIgnoreCase),
+                    icons.ValueKind == JsonValueKind.Object && icons.TryGetProperty(id, out var icon) ? icon.GetString()! : ""));
             }
 
             groups.Add(new ManifestGroup(
@@ -157,7 +159,8 @@ public sealed record ManifestChoice(string Id, string DisplayName, string Descri
 /// <param name="Choices">What to pick from, starting with the default, or <see langword="null"/> for free text.</param>
 public sealed record ManifestParameter(string Id, string CliName, string DisplayName, string Description, string DefaultValue, IReadOnlyList<ManifestChoice>? Choices = null);
 
-public sealed record ManifestFeature(string Id, string CliName, string DisplayName, string Description, bool DefaultEnabled);
+/// <param name="Icon">A character of the symbol font, or empty for a feature without one in wizard.json.</param>
+public sealed record ManifestFeature(string Id, string CliName, string DisplayName, string Description, bool DefaultEnabled, string Icon = "");
 
 public sealed record ManifestGroup(string Id, string Title, string Description, string Icon, IReadOnlyList<ManifestFeature> Features);
 

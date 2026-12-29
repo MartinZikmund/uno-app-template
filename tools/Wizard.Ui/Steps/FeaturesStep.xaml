@@ -10,65 +10,70 @@
         <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="What comes with your app. Whatever you leave out isn't in the code at all." />
         <ItemsRepeater ItemsSource="{x:Bind ViewModel.FeatureGroups, Mode=OneWay}">
             <ItemsRepeater.Layout>
-                <StackLayout Spacing="16" />
+                <StackLayout Spacing="32" />
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate x:DataType="models:FeatureGroupItem">
-                    <Border Style="{StaticResource CardBorderStyle}">
-                        <StackPanel Spacing="12">
-                            <controls:OptionCheckBox
-                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                AutomationProperties.HelpText="{x:Bind Description}"
-                                AutomationProperties.Name="{x:Bind AutomationName, Mode=OneWay}"
-                                Command="{x:Bind ToggleAllCommand}"
-                                IsChecked="{x:Bind IsAllOn, Mode=OneWay}"
-                                Style="{StaticResource OptionCheckBoxStyle}">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
-                                        <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
-                                    </StackPanel>
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        Style="{StaticResource SecondaryTextBlockStyle}"
-                                        Text="{x:Bind Counts, Mode=OneWay}" />
-                                </Grid>
-                            </controls:OptionCheckBox>
-                            <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                            <ItemsRepeater ItemsSource="{x:Bind Features}">
-                                <ItemsRepeater.Layout>
-                                    <controls:EqualColumnsLayout
-                                        ColumnSpacing="24"
-                                        MaxColumns="2"
-                                        MinColumnWidth="260" />
-                                </ItemsRepeater.Layout>
-                                <ItemsRepeater.ItemTemplate>
-                                    <DataTemplate x:DataType="models:FeatureItem">
-                                        <controls:OptionCheckBox
-                                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                            AutomationProperties.HelpText="{x:Bind HelpText, Mode=OneWay}"
-                                            AutomationProperties.Name="{x:Bind Title}"
-                                            IsChecked="{x:Bind IsOn, Mode=TwoWay}"
-                                            IsEnabled="{x:Bind CanChange, Mode=OneWay}"
-                                            Style="{StaticResource OptionCheckBoxStyle}">
-                                            <StackPanel>
-                                                <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
-                                                <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
-                                                <TextBlock
-                                                    Style="{StaticResource NoteTextBlockStyle}"
-                                                    Text="{x:Bind Note, Mode=OneWay}"
-                                                    Visibility="{x:Bind local:View.ShowText(Note), Mode=OneWay}" />
-                                            </StackPanel>
-                                        </controls:OptionCheckBox>
-                                    </DataTemplate>
-                                </ItemsRepeater.ItemTemplate>
-                            </ItemsRepeater>
-                        </StackPanel>
-                    </Border>
+                    <StackPanel Spacing="12">
+                        <controls:OptionCheckBox
+                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                            AutomationProperties.HelpText="{x:Bind Description}"
+                            AutomationProperties.Name="{x:Bind AutomationName, Mode=OneWay}"
+                            Command="{x:Bind ToggleAllCommand}"
+                            IsChecked="{x:Bind IsAllOn, Mode=OneWay}"
+                            Style="{StaticResource OptionCheckBoxStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Glyph="{x:Bind Glyph}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
+                                    <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Style="{StaticResource SecondaryTextBlockStyle}"
+                                    Text="{x:Bind Counts, Mode=OneWay}" />
+                            </Grid>
+                        </controls:OptionCheckBox>
+                        <ItemsRepeater ItemsSource="{x:Bind Features}">
+                            <ItemsRepeater.Layout>
+                                <controls:EqualColumnsLayout
+                                    ColumnSpacing="8"
+                                    MaxColumns="3"
+                                    MinColumnWidth="260"
+                                    RowSpacing="8" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="models:FeatureItem">
+                                    <controls:OptionCard
+                                        AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                        AutomationProperties.HelpText="{x:Bind HelpText, Mode=OneWay}"
+                                        AutomationProperties.Name="{x:Bind Title}"
+                                        IsChecked="{x:Bind IsOn, Mode=TwoWay}"
+                                        IsEnabled="{x:Bind CanChange, Mode=OneWay}">
+                                        <controls:OptionCard.Picture>
+                                            <FontIcon Glyph="{x:Bind Glyph}" />
+                                        </controls:OptionCard.Picture>
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
+                                            <TextBlock
+                                                Style="{StaticResource NoteTextBlockStyle}"
+                                                Text="{x:Bind Note, Mode=OneWay}"
+                                                Visibility="{x:Bind local:View.ShowText(Note), Mode=OneWay}" />
+                                        </StackPanel>
+                                    </controls:OptionCard>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
                 </DataTemplate>
             </ItemsRepeater.ItemTemplate>
         </ItemsRepeater>

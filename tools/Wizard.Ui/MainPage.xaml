@@ -276,7 +276,7 @@
                         Visibility="{x:Bind local:View.Hide(ViewModel.IsFinishStep), Mode=OneWay}">
                         <StackPanel Padding="24" Spacing="16">
                             <Viewbox MaxWidth="272" Visibility="{x:Bind local:MainPage.ShowShell(ViewModel.SelectedShell), Mode=OneWay}">
-                                <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Shell="{x:Bind local:MainPage.ShellId(ViewModel.SelectedShell), Mode=OneWay}" />
+                                <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Id="{x:Bind local:MainPage.ShellId(ViewModel.SelectedShell), Mode=OneWay}" />
                             </Viewbox>
                             <TextBlock
                                 AutomationProperties.HeadingLevel="Level2"
@@ -292,6 +292,7 @@
                                     AutomationProperties.AutomationId="PlatformsText"
                                     Text="{x:Bind ViewModel.PlatformsText, Mode=OneWay}"
                                     TextWrapping="Wrap" />
+                                <controls:PictureStrip Margin="0,8,0,0" Pictures="{x:Bind ViewModel.PlatformPictures, Mode=OneWay}" />
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="Features" />
@@ -299,6 +300,7 @@
                                     AutomationProperties.AutomationId="FeaturesText"
                                     Text="{x:Bind ViewModel.FeaturesText, Mode=OneWay}"
                                     TextWrapping="Wrap" />
+                                <controls:PictureStrip Margin="0,8,0,0" Pictures="{x:Bind ViewModel.FeaturePictures, Mode=OneWay}" />
                             </StackPanel>
                             <StackPanel Spacing="8">
                                 <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="Command" />

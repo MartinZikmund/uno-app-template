@@ -19,7 +19,7 @@
             Message="Run these next. The README in the app says how to go on."
             Severity="Success"
             Visibility="{x:Bind local:View.Show(ViewModel.IsCreated), Mode=OneWay}">
-            <StackPanel Margin="0,0,0,12" Spacing="8">
+            <StackPanel Margin="0,0,16,12" Spacing="8">
                 <controls:CommandBox CopyName="Copy the next steps" Text="{x:Bind ViewModel.NextSteps, Mode=OneWay}" />
                 <TextBlock
                     Style="{StaticResource SecondaryTextBlockStyle}"
@@ -100,15 +100,31 @@
                     <DataTemplate x:DataType="models:OverviewItem">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
+                            <FontIcon
+                                VerticalAlignment="Top"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Glyph="{x:Bind Glyph}" />
+                            <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
                                 <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                                <Viewbox
+                                    Width="120"
+                                    Margin="0,4"
+                                    HorizontalAlignment="Left"
+                                    Visibility="{x:Bind local:View.ShowText(Shell)}">
+                                    <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Id="{x:Bind local:View.OrEmpty(Shell)}" />
+                                </Viewbox>
+                                <controls:PictureStrip
+                                    Margin="0,4"
+                                    Pictures="{x:Bind Pictures}"
+                                    Visibility="{x:Bind local:View.ShowAny(Pictures)}" />
                             </StackPanel>
                             <HyperlinkButton
-                                Grid.Column="1"
+                                Grid.Column="2"
                                 MinHeight="{StaticResource TouchTargetSize}"
                                 VerticalAlignment="Top"
                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"

@@ -31,31 +31,52 @@
       "id": "services",
       "title": "App services",
       "description": "Plumbing wired into dependency injection, ready to use.",
-      "icon": "",
+      "icon": "\uEA86",
       "features": [ "http", "sqlite", "dialogs", "launcher", "rating", "share", "displayRequest", "fileLogging", "czech" ]
     },
     {
       "id": "devExperience",
       "title": "Developer experience",
       "description": "Build-time helpers for working on the app day to day.",
-      "icon": "",
+      "icon": "\uEC7A",
       "features": [ "devAssets", "worktreeIdentity", "xamlStyler", "tests" ]
     },
     {
       "id": "automation",
       "title": "CI and release",
       "description": "GitHub Actions for the platforms you picked.",
-      "icon": "",
+      "icon": "\uE9F5",
       "features": [ "ci", "packaging", "macAppStore" ]
     },
     {
       "id": "repository",
       "title": "Repository",
       "description": "Guidance and templates that live next to the code.",
-      "icon": "",
+      "icon": "\uE8F1",
       "features": [ "agents", "specKit", "community" ]
     }
   ],
+  "icons": {
+    "http": "\uE774",
+    "sqlite": "\uEE94",
+    "dialogs": "\uE8BD",
+    "launcher": "\uE8A7",
+    "rating": "\uE734",
+    "share": "\uE72D",
+    "displayRequest": "\uE706",
+    "fileLogging": "\uF000",
+    "czech": "\uF2B7",
+    "devAssets": "\uE8EC",
+    "worktreeIdentity": "\uE928",
+    "xamlStyler": "\uE943",
+    "tests": "\uE9D5",
+    "ci": "\uE895",
+    "packaging": "\uE7B8",
+    "macAppStore": "\uE14D",
+    "agents": "\uE99A",
+    "specKit": "\uEB3C",
+    "community": "\uE716"
+  },
   "requires": {
     "fileLogging": [ "dialogs" ],
     "specKit": [ "agents" ]

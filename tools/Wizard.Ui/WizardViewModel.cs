@@ -28,6 +28,9 @@ public sealed partial class WizardViewModel : ObservableObject
         CommandLine = "";
         PlatformsText = "";
         FeaturesText = "";
+        PlatformPictures = [];
+        FeaturePictures = [];
+        Preview = new("", "", "");
         Summary = "";
         Overview = [];
         Problems = [];
@@ -106,6 +109,17 @@ public sealed partial class WizardViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string FeaturesText { get; set; }
+
+    /// <summary>The chosen platforms.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Picture> PlatformPictures { get; set; }
+
+    /// <summary>The chosen features.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Picture> FeaturePictures { get; set; }
+
+    [ObservableProperty]
+    public partial AppPreview Preview { get; set; }
 
     /// <summary>All choices in one line, for windows without room for the overview next to the steps.</summary>
     [ObservableProperty]
@@ -197,11 +211,10 @@ public sealed partial class WizardViewModel : ObservableObject
         IsPreview = !info.CanCreate;
         OutputDirectory = info.OutputRoot;
 
-        var featureCount = manifest.Features.Count();
         StartingPoints.Clear();
         foreach (var point in manifest.StartingPoints)
         {
-            StartingPoints.Add(new StartingPointItem(point, featureCount, ApplyStartingPoint));
+            StartingPoints.Add(new StartingPointItem(point, manifest, ApplyStartingPoint));
         }
 
         var shell = manifest.Parameters.FirstOrDefault(parameter => parameter is { Id: _shellParameter, Choices: not null });
@@ -405,9 +418,10 @@ public sealed partial class WizardViewModel : ObservableObject
 
         var features = _manifest.Features.ToList();
         var picked = features.Where(feature => _selection.IsEnabled(feature.Id)).ToList();
-        PlatformsText = _selection.Platforms.Count == 0
-            ? "None yet"
-            : string.Join(", ", _manifest.Platforms.Where(p => _selection.IsPlatformEnabled(p.Id)).Select(p => p.DisplayName));
+        var platforms = _manifest.Platforms.Where(platform => _selection.IsPlatformEnabled(platform.Id)).ToList();
+        PlatformPictures = [.. platforms.Select(Picture.Of)];
+        FeaturePictures = [.. picked.Select(Picture.Of)];
+        PlatformsText = platforms.Count == 0 ? "None yet" : string.Join(", ", platforms.Select(platform => platform.DisplayName));
         FeaturesText = picked.Count == features.Count ? $"All {features.Count}" : $"{picked.Count} of {features.Count}";
 
         // Non-breaking spaces, so a narrow window only breaks it after a dot.
@@ -421,7 +435,13 @@ public sealed partial class WizardViewModel : ObservableObject
                 StartingPointItem.Counted(_selection.Features.Count, "feature"),
             }.OfType<string>().Select(part => part.Replace(' ', '\u00A0')));
 
-        Overview = [.. BuildOverview(picked, [.. features.Except(picked)])];
+        Preview = new(DetailOf("title"), DetailOf("publisher"), DetailOf("appId"));
+        List<OverviewItem> overview = [.. BuildOverview(picked, [.. features.Except(picked)])];
+        if (!overview.Select(item => item.Text).SequenceEqual(Overview.Select(item => item.Text)))
+        {
+            Overview = overview;
+        }
+
         Problems = [.. _selection.FindProblems().Select(problem => new OverviewItem("", problem.Message, StepFor(problem.Field), _ => Fix(problem.Field)))];
         CommandHint = Problems.Count == 0 ? ""
             : _selection.Name.Length == 0 ? $"{ExampleName} is only an example. Name your app to get your own command."
@@ -442,13 +462,13 @@ public sealed partial class WizardViewModel : ObservableObject
                     yield return new("Name", Selection.Name.Length > 0 ? Selection.Name : "Not set yet", step, Open);
                     break;
                 case StepKind.Shell:
-                    yield return new(step.Title, SelectedShell?.Name ?? "", step, Open);
+                    yield return new(step.Title, SelectedShell?.Name ?? "", step, Open) { Shell = SelectedShell?.Id };
                     break;
                 case StepKind.Platforms:
-                    yield return new(step.Title, PlatformsText, step, Open);
+                    yield return new(step.Title, PlatformsText, step, Open) { Pictures = PlatformPictures };
                     break;
                 case StepKind.Features:
-                    yield return new(step.Title, FeaturesText + ShorterList(picked, leftOut), step, Open);
+                    yield return new(step.Title, FeaturesText + ShorterList(picked, leftOut), step, Open) { Pictures = FeaturePictures };
                     break;
                 case StepKind.Details:
                     yield return new(step.Title, string.Join("\n", Details.Select(item => $"{item.Title}: {item.Result}")), step, Open);
@@ -456,6 +476,8 @@ public sealed partial class WizardViewModel : ObservableObject
             }
         }
     }
+
+    private string DetailOf(string id) => Details.FirstOrDefault(item => item.Id == id)?.Result ?? "";
 
     private static string ShorterList(List<ManifestFeature> picked, List<ManifestFeature> leftOut)
     {
@@ -483,7 +505,7 @@ public sealed partial class WizardViewModel : ObservableObject
                 [.. Selection.Features]);
             if (_ownMix is null)
             {
-                _ownMix = new StartingPointItem(mix, _manifest!.Features.Count(), ApplyStartingPoint);
+                _ownMix = new StartingPointItem(mix, _manifest!, ApplyStartingPoint);
                 StartingPoints.Add(_ownMix);
             }
             else

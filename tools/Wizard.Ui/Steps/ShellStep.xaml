@@ -20,7 +20,7 @@
                         MaxWidth="280"
                         Margin="0,20,0,16"
                         HorizontalAlignment="Center">
-                        <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Shell="{x:Bind Id}" />
+                        <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Id="{x:Bind Id}" />
                     </Viewbox>
                     <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
                     <TextBlock
@@ -47,7 +47,7 @@
                         <ColumnDefinition Width="3*" />
                     </Grid.ColumnDefinitions>
                     <Viewbox VerticalAlignment="Top">
-                        <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Shell="{x:Bind Id}" />
+                        <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Id="{x:Bind Id}" />
                     </Viewbox>
                     <StackPanel Grid.Column="1">
                         <TextBlock

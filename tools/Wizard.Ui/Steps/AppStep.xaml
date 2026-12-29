@@ -79,7 +79,16 @@
                                     Margin="0,0,28,0"
                                     Style="{StaticResource BodyStrongTextBlockStyle}"
                                     Text="{x:Bind Title}" />
+                                <controls:PictureStrip
+                                    MinHeight="21"
+                                    Margin="0,8"
+                                    Pictures="{x:Bind Pictures, Mode=OneWay}" />
                                 <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Description}" />
+                                <ProgressBar
+                                    Margin="0,8,0,0"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Maximum="{x:Bind FeatureCount}"
+                                    Value="{x:Bind Point.Features.Count, Mode=OneWay}" />
                                 <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="{x:Bind Counts, Mode=OneWay}" />
                             </StackPanel>
                         </RadioButton>

@@ -15,7 +15,7 @@ The agent-facing rules, including the marker syntax table, are in
 | `.template.config/dotnetcli.host.json` | CLI option names, such as `--display-request` |
 | `.template.config/ide.host.json` | What the Visual Studio dialog shows |
 | `src/AppTemplate/Shells/` | Every app shell. An app gets the one it chose |
-| `.template.config/wizard.json` | How the wizards group features, which features require others, and the visual wizard's starting points |
+| `.template.config/wizard.json` | How the wizards group features, which features require others, and the visual wizard's starting points and icons |
 | `template/overlay/` | Files only an app receives: its own `README.md`, `.template-state.json`, the license notice |
 | `template/variants/` | Whole-file replacements for one combination of options, when markers won't do. `dotnet-tools.json` is strict JSON that Dependabot parses, so comments are out |
 | `tools/TemplatePack/` | Packs the repository root as `MZikmund.UnoApp.Templates` and stamps the version into the state file |
@@ -47,8 +47,13 @@ Say you're adding a "Telemetry" service that apps can leave out.
 2. **Register it** in four more places. `RealConfig_*` tests fail if you forget one:
    - `dotnetcli.host.json`: `"telemetry": { "longName": "telemetry", "shortName": "" }`
    - `ide.host.json`: `{ "id": "telemetry", "isVisible": true }`
-   - `wizard.json`: add it to a group's `features`, and to `requires` if it needs another feature
+   - `wizard.json`: add it to a group's `features`, to `icons`, and to `requires` if it needs another feature
    - `template/overlay/.template-state.json`: `"telemetry": "__opt_telemetry__"`
+
+   The icon is a character of the symbol font, such as `"telemetry": "\uE9D9"`. Pick one that no other feature has from the
+   [list of Segoe Fluent Icons](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font). In a
+   browser the wizard uses Uno's version of that font, which has only some of them, so a test looks it up there. A feature
+   without an icon gets a neutral one, but the test fails.
 
 3. **Remove its files when off.** Add to `modifiers` in `template.json`:
 
@@ -84,6 +89,13 @@ and as an option of `mzuno-app new` with the name from `dotnetcli.host.json`.
 
 If your feature needs another one, use a computed symbol, as `useDialogs` does with `(dialogs || fileLogging)`, and
 test both directions, as `FileLoggingOn_KeepsDialogsEvenWhenTurnedOff` and `FileLoggingOff_DropsDialogsWhenTurnedOff` do.
+
+## Adding a platform
+
+It's one more choice of the `platforms` parameter in `template.json`, with its head and its files. For the visual wizard,
+draw its devices as `PlatformDrawing.{choice}` in `tools/Wizard.Ui/Themes/PlatformDrawings.xaml`. The comment at the top says
+how big the drawing is and which brushes to use. Leave out the logo of whoever makes the platform, because most of them
+have rules for that. A platform without a drawing gets a neutral one, but a test fails.
 
 ## Adding a shell
 

@@ -9,6 +9,51 @@
 
     <StackPanel Spacing="24">
         <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="All optional. An empty field gets what it shows in gray. Most can wait, but stores don't let you change the application id after the first release." />
+
+        <!--  What people see of it. The fields below say the same, so a screen reader skips it.  -->
+        <Border HorizontalAlignment="Left" Style="{StaticResource CardBorderStyle}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border
+                    Width="64"
+                    Height="64"
+                    VerticalAlignment="Top"
+                    Background="{ThemeResource ChoiceCardSelectedBrush}"
+                    CornerRadius="{ThemeResource OverlayCornerRadius}">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        Foreground="{ThemeResource ChoiceCardSelectedMarkBrush}"
+                        Style="{StaticResource TitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Preview.Initial, Mode=OneWay}" />
+                </Border>
+                <StackPanel
+                    Grid.Column="1"
+                    MinWidth="200"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Preview.Name, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Text="{x:Bind ViewModel.Preview.Publisher, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Style="{StaticResource SecondaryTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Preview.AppId, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
         <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details, Mode=OneWay}">
             <ItemsRepeater.Layout>
                 <controls:EqualColumnsLayout

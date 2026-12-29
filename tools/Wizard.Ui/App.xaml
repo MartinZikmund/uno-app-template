@@ -10,6 +10,7 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="Themes/Choices.xaml" />
                 <ResourceDictionary Source="Themes/ShellDrawings.xaml" />
+                <ResourceDictionary Source="Themes/PlatformDrawings.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!--  Tall enough for a finger  -->

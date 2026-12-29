@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MZikmund.UnoApp.WizardUi.Models;
 
 public enum StepKind
@@ -66,18 +68,37 @@ public abstract class CardItem(Action<CardItem> choose) : ObservableObject
     }
 }
 
+/// <summary>A small picture of a choice, with the name of it for a tooltip.</summary>
+/// <param name="Platform">The platform to draw, if it's one.</param>
+/// <param name="Glyph">Otherwise a character of the symbol font.</param>
+public sealed record Picture(string Name, string? Platform = null, string? Glyph = null)
+{
+    /// <summary>Stands in for the icon of a feature that has none in wizard.json.</summary>
+    public const string NeutralGlyph = "\uE74C";
+
+    public static Picture Of(ManifestChoice platform) => new(platform.DisplayName, Platform: platform.Id);
+
+    public static Picture Of(ManifestFeature feature) =>
+        new(feature.DisplayName, Glyph: feature.Icon.Length > 0 ? feature.Icon : NeutralGlyph);
+}
+
 /// <summary>A ready-made set of platforms and features, or the user's own once it's none of the ready-made ones.</summary>
-public sealed class StartingPointItem(ManifestStartingPoint point, int featureCount, Action<CardItem> choose) : CardItem(choose)
+public sealed class StartingPointItem(ManifestStartingPoint point, TemplateManifest manifest, Action<CardItem> choose) : CardItem(choose)
 {
     public const string OwnMixId = "own";
 
     public ManifestStartingPoint Point { get; private set; } = point;
 
+    public IReadOnlyList<Picture> Pictures =>
+        [.. manifest.Platforms.Where(platform => Point.Platforms.Contains(platform.Id)).Select(Picture.Of)];
+
+    public int FeatureCount => manifest.Features.Count();
+
     public override string Title => Point.Title;
 
     public override string Description => Point.Description;
 
-    public string Counts => $"{Counted(Point.Platforms.Count, "platform")}, {Point.Features.Count} of {Counted(featureCount, "feature")}";
+    public string Counts => $"{Counted(Point.Platforms.Count, "platform")}, {Point.Features.Count} of {Counted(FeatureCount, "feature")}";
 
     public override string AutomationId => $"StartingPoint_{Point.Id}";
 
@@ -86,6 +107,8 @@ public sealed class StartingPointItem(ManifestStartingPoint point, int featureCo
     public void Update(ManifestStartingPoint point)
     {
         Point = point;
+        OnPropertyChanged(nameof(Point));
+        OnPropertyChanged(nameof(Pictures));
         OnPropertyChanged(nameof(Counts));
         OnPropertyChanged(nameof(AutomationName));
     }
@@ -169,6 +192,8 @@ public sealed class PlatformItem(ManifestChoice choice, WizardSelection selectio
 public sealed class FeatureItem(ManifestFeature feature, WizardSelection selection, Func<string, string> neededBy, Action changed)
     : OptionItem(feature.Id, feature.DisplayName, feature.Description, changed)
 {
+    public string Glyph { get; } = Picture.Of(feature).Glyph!;
+
     public override string AutomationId => $"Feature_{Id}";
 
     public override string Note => neededBy(Id);
@@ -184,6 +209,8 @@ public sealed partial class FeatureGroupItem(ManifestGroup group, IReadOnlyList<
     public string Title => group.Title;
 
     public string Description => group.Description;
+
+    public string Glyph => group.Icon;
 
     public IReadOnlyList<FeatureItem> Features => features;
 
@@ -266,12 +293,25 @@ public sealed class ParameterItem(ManifestParameter parameter, WizardSelection s
     }
 }
 
+/// <summary>What people see of the app before they open it.</summary>
+public sealed record AppPreview(string Name, string Publisher, string AppId)
+{
+    public string Initial => Name.Length > 0 ? StringInfo.GetNextTextElement(Name).ToUpperInvariant() : "";
+}
+
 /// <summary>A line on the last step: what was chosen, or what's wrong, and the step that changes it.</summary>
 public sealed class OverviewItem(string title, string text, StepItem step, Action<StepItem> open)
 {
     public string Title => title;
 
     public string Text => text;
+
+    public string Glyph => step.Glyph;
+
+    /// <summary>The shell, if that's what the line is about.</summary>
+    public string? Shell { get; init; }
+
+    public IReadOnlyList<Picture> Pictures { get; init; } = [];
 
     public string AutomationId => $"Change_{step.Kind}";
 
