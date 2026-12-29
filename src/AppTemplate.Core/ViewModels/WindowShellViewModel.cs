@@ -71,6 +71,12 @@ public partial class WindowShellViewModel : ObservableObject
     /// </summary>
     public void ShowPage(ViewModelBase? page)
     {
+        // Showing the same page again doesn't mean that people came back to it.
+        if (page == CurrentPage)
+        {
+            return;
+        }
+
         if (CurrentPage is not null)
         {
             CurrentPage.PropertyChanged -= OnPagePropertyChanged;

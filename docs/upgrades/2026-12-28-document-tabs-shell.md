@@ -35,8 +35,8 @@ Only apps that want the tabs. Skip this if your app has another shell and should
 
    - `src/AppTemplate/Shells/TabsShell.xaml`, `TabsShell.xaml.cs` and `IShell.cs`
    - `src/AppTemplate.Core/ViewModels/DocumentTab.cs`, `TabsViewModel.cs` and `WindowShellViewModel.cs`. If you've changed the
-     last one, add only `CurrentPage`, which replaces the `_currentPage` field, and with the rating prompt `SkipNextRating` and
-     `_pagesShown`.
+     last one, add only `CurrentPage`, which replaces the `_currentPage` field, and with the rating prompt `SkipNextRating`,
+     `_pagesShown` and the check at the start of `ShowPage`.
    - `src/AppTemplate.Core/ViewModels/SectionsViewModel.cs`. If you've changed it, add only `First`, and let `OpenFirst` check
      `!_navigationService.HasPage` instead of `CurrentSection`. Without that, the first section covers an open document when
      the shell is loaded again.
