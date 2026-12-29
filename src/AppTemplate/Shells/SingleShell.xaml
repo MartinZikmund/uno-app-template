@@ -11,37 +11,45 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="TopRow">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!--  Scrolls when the sections don't fit  -->
-            <ScrollViewer
-                x:Name="SwitcherScroller"
-                HorizontalScrollBarVisibility="Auto"
-                HorizontalScrollMode="Auto"
-                VerticalScrollBarVisibility="Disabled"
-                VerticalScrollMode="Disabled">
-                <SelectorBar
-                    x:Name="Switcher"
-                    Margin="12,0"
-                    AutomationProperties.LandmarkType="Navigation">
-                    <SelectorBar.Resources>
-                        <Style TargetType="SelectorBarItem">
-                            <!--  Without one, a tap between the icon and the title does nothing.  -->
-                            <Setter Property="Background" Value="Transparent" />
-                            <!--  Makes it 44 high.  -->
-                            <Setter Property="Padding" Value="12,12,12,9" />
-                        </Style>
-                    </SelectorBar.Resources>
-                </SelectorBar>
-            </ScrollViewer>
+            <Grid x:Name="SwitcherRow">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!--  Scrolls when the sections don't fit  -->
+                <ScrollViewer
+                    x:Name="SwitcherScroller"
+                    HorizontalScrollBarVisibility="Auto"
+                    HorizontalScrollMode="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <SelectorBar
+                        x:Name="Switcher"
+                        Margin="12,0"
+                        AutomationProperties.LandmarkType="Navigation"
+                        GettingFocus="Switcher_GettingFocus"
+                        PreviewKeyDown="Switcher_PreviewKeyDown">
+                        <SelectorBar.Resources>
+                            <Style TargetType="SelectorBarItem">
+                                <!--  Without one, a tap between the icon and the title does nothing.  -->
+                                <Setter Property="Background" Value="Transparent" />
+                                <!--  Makes it 44 high.  -->
+                                <Setter Property="Padding" Value="12,12,12,9" />
+                            </Style>
+                        </SelectorBar.Resources>
+                    </SelectorBar>
+                </ScrollViewer>
+            </Grid>
 
             <!--  The title bar has the footer's buttons where there is one.  -->
-            <Border x:Name="FooterHost" Grid.Column="2" />
+            <Border x:Name="FooterHost" Grid.Column="1" />
         </Grid>
 
         <local:PageHost x:Name="PageHost" Grid.Row="1" />

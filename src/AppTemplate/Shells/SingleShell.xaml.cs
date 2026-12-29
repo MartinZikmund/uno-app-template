@@ -2,10 +2,8 @@ using AppTemplate.Core.ViewModels;
 using AppTemplate.Services.Localization;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
-#if HAS_UNO
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
-#endif
 
 namespace AppTemplate.Shells;
 
@@ -16,7 +14,6 @@ namespace AppTemplate.Shells;
 public sealed partial class SingleShell : UserControl, IShell
 {
     private readonly SectionsViewModel _sections;
-    private readonly WindowShellViewModel _window;
     private readonly Dictionary<SectionItem, SelectorBarItem> _items = [];
     private readonly StackPanel _footer = new() { Orientation = Orientation.Horizontal };
     private readonly Button _more;
@@ -25,7 +22,6 @@ public sealed partial class SingleShell : UserControl, IShell
     {
         InitializeComponent();
         _sections = sections;
-        _window = window;
         PageHost.Initialize(window);
         BottomBar.Initialize(sections);
 
@@ -66,17 +62,18 @@ public sealed partial class SingleShell : UserControl, IShell
             {
                 sections.Choose(section);
             }
+            else
+            {
+                // Ctrl+click on the open section deselects it.
+                UpdateSelection();
+            }
         };
-#if HAS_UNO
-        // Without this, only the first arrow key moves: https://github.com/unoplatform/uno/issues/27208
-        Switcher.PreviewKeyDown += Switcher_PreviewKeyDown;
-#endif
 
         // On Uno, the row doesn't scroll with a plain mouse wheel, so a menu lists the sections when they don't all fit.
         _more = CreateButton(Localizer.Instance["More"], "\uE712", "MoreItem");
         _more.Flyout = CreateMoreMenu(sections);
         Grid.SetColumn(_more, 1);
-        TopRow.Children.Add(_more);
+        SwitcherRow.Children.Add(_more);
         Switcher.SizeChanged += (_, _) => UpdateMore();
         SwitcherScroller.SizeChanged += (_, _) =>
         {
@@ -89,7 +86,6 @@ public sealed partial class SingleShell : UserControl, IShell
             UpdateSelection();
             UpdateParts();
         };
-        window.PropertyChanged += (_, _) => UpdateParts();
         UpdateSelection();
         UpdateParts();
     }
@@ -129,18 +125,30 @@ public sealed partial class SingleShell : UserControl, IShell
         return menu;
     }
 
-#if HAS_UNO
-    private void Switcher_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    // SelectorBar would go to the section it had the focus on last, even when another one has been opened since.
+    // Not when the focus is already inside, or the arrow keys and Shift+Tab couldn't move it.
+    private void Switcher_GettingFocus(UIElement sender, GettingFocusEventArgs args)
     {
-        if (e.Key is VirtualKey.Left or VirtualKey.Right)
+        if (args.OldFocusedElement is not SelectorBarItem
+            && args.Direction is not FocusNavigationDirection.None
+            && OpenItem is { } item)
         {
-            var isNext = (e.Key == VirtualKey.Right) == (FlowDirection == FlowDirection.LeftToRight);
-            var index = Switcher.Items.IndexOf(Switcher.SelectedItem) + (isNext ? 1 : -1);
-            Switcher.Items[Math.Clamp(index, 0, Switcher.Items.Count - 1)].Focus(FocusState.Keyboard);
-            e.Handled = true;
+            args.TrySetNewFocusedElement(item);
         }
     }
-#endif
+
+    // SelectorBar would continue from the section it had the focus on last. On Uno, it would also stop after the first key:
+    // https://github.com/unoplatform/uno/issues/27208
+    private void Switcher_PreviewKeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        if (args.Key is VirtualKey.Left or VirtualKey.Right && args.OriginalSource is SelectorBarItem focused)
+        {
+            var isNext = (args.Key == VirtualKey.Right) == (FlowDirection == FlowDirection.LeftToRight);
+            var index = Switcher.Items.IndexOf(focused) + (isNext ? 1 : -1);
+            Switcher.Items[Math.Clamp(index, 0, Switcher.Items.Count - 1)].Focus(FocusState.Keyboard);
+            args.Handled = true;
+        }
+    }
 
     private void Widths_CurrentStateChanged(object sender, VisualStateChangedEventArgs e) => UpdateParts();
 
@@ -171,15 +179,12 @@ public sealed partial class SingleShell : UserControl, IShell
 
     private void UpdateParts()
     {
-        var canSwitch = _items.Count > 0;
-        var hasBottomBar = canSwitch && Widths.CurrentState == Phone;
+        var hasBottomBar = _items.Count > 0 && Widths.CurrentState == Phone;
         BottomBar.Visibility = ToVisibility(hasBottomBar);
 
         // Settings has Back instead. If the row stayed, moving the focus into it would open a section, because SelectorBar
         // then selects one by itself. That's also why the row goes before the button that has the focus.
-        TopRow.Visibility = ToVisibility(canSwitch
-            ? OpenItem is not null && !hasBottomBar
-            : !WindowShell.HasTitleBar && !_window.CanGoBack);
+        SwitcherRow.Visibility = ToVisibility(OpenItem is not null && !hasBottomBar);
 
         // The bottom bar has these too.
         _footer.Visibility = ToVisibility(!hasBottomBar);
