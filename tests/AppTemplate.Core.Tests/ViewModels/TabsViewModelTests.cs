@@ -284,6 +284,28 @@ public class TabsViewModelTests
         }
     }
 
+    // Such as a first page that opens the documents from last time
+    [TestMethod]
+    public void Open_WhileAPageIsOpening_KeepsTheTitleOfItsTab()
+    {
+        PageViewModel page = new() { PageTitle = "List" };
+        _tabs.Open(_ =>
+        {
+            Show(Other);
+            // The frame has the page, but the window doesn't know it before its OnNavigatedTo is done.
+            _view.Pages[_tabs.Active] = page;
+            OpenDocument("a.txt");
+        });
+        var list = _tabs.Tabs[1];
+
+        list.Title.Should().Be("List");
+        list.Glyph.Should().Be("other");
+
+        _tabs.Activate(list);
+
+        _window.Title.Should().Be("List");
+    }
+
     [TestMethod]
     public void Open_WithoutKey_AlwaysOpensATab()
     {
@@ -635,6 +657,9 @@ public class TabsViewModelTests
 
         public List<DocumentTab> Removed { get; } = [];
 
+        /// <summary>What the frame of a tab shows.</summary>
+        public Dictionary<DocumentTab, ViewModelBase> Pages { get; } = [];
+
         public bool TryCloseWindow()
         {
             if (CanCloseWindow)
@@ -644,6 +669,8 @@ public class TabsViewModelTests
 
             return CanCloseWindow;
         }
+
+        public ViewModelBase? GetPage(DocumentTab tab) => Pages.GetValueOrDefault(tab);
 
         public void RemovePages(DocumentTab tab) => Removed.Add(tab);
     }
