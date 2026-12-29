@@ -86,7 +86,7 @@ Leave out what the page doesn't need. Use `x:Bind` in there, because the shell s
 | | From 640 | Phone, below 640 |
 |---|---|---|
 | Sections | Top left, as icons | The same |
-| Full screen, and footer sections such as Settings | Top right | The same, but phones have no full screen button |
+| Full screen (Windows and Linux), and footer sections such as Settings | Top right | The same |
 | Tools | Bottom, in the middle | The same |
 | Details | A card on the right | A sheet above the tools |
 
@@ -102,10 +102,11 @@ your tools and details, and don't make their background transparent.
 
 ## Full screen
 
-The button, F11 and Esc switch it on Windows and desktop. The button stays at the same place in full screen, on every page.
-In a browser, F11 belongs to the browser and does the same. Phones already give the app the whole screen.
+The button, F11 and Esc switch it on Windows and Linux. The button stays at the same place in full screen, on every page.
 
-On macOS, the system may use F11 itself. The button and the window's own green button work.
+macOS and browsers have their own full screen, so the shell has no button and no keys for it there. On macOS, it's the
+window's green button, and the app's title bar stays. In a browser, it's usually F11. Phones already give the app the whole
+screen.
 
 ## What it can't do
 

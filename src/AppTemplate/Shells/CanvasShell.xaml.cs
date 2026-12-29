@@ -70,20 +70,25 @@ public sealed partial class CanvasShell : UserControl, IShell
             EndPanel.Children.Add(AddButton(section, sections.FooterItems));
         }
 
-#if WINDOWS || __DESKTOP__
-        // Phones fill the screen anyway. In a browser, F11 does it, and Uno wouldn't notice when people leave it there.
-        FullScreenButton.Visibility = Visibility.Visible;
-        _window.Changed += (_, args) =>
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
         {
-            if (args.DidPresenterChange)
+            UpdateFullScreen();
+            _window.Changed += (_, args) =>
             {
-                UpdateFullScreen();
-            }
-        };
-#endif
-        UpdateFullScreen();
-        EndCard.Visibility = EndPanel.Children.Any(child => child.Visibility == Visibility.Visible)
-            ? Visibility.Visible : Visibility.Collapsed;
+                if (args.DidPresenterChange)
+                {
+                    UpdateFullScreen();
+                }
+            };
+        }
+        else
+        {
+            // Phones fill the screen anyway. macOS and browsers have their own full screen, and Uno doesn't notice when people
+            // leave that. Only hidden, the button's keys would still work: https://github.com/unoplatform/uno/issues/26387
+            EndPanel.Children.Remove(FullScreenButton);
+        }
+
+        EndCard.Visibility = EndPanel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (WindowShell.HasTitleBar)
         {
             DevChannelBadge.Visibility = Visibility.Collapsed;

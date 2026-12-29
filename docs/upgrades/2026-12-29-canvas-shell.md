@@ -9,7 +9,7 @@ platforms: []
 
 A map, a drawing or a photo wants the whole window. In `CanvasShell`, such a page reaches every edge, also behind the title
 bar and a phone's notch. The sections float over it, together with the page's own tools and details, and a button for full
-screen on Windows and desktop. Ordinary pages, such as Settings, still start below the sections.
+screen on Windows and Linux. Ordinary pages, such as Settings, still start below the sections.
 
 For that, a shell can now fill the whole window. Nothing changes in an app that keeps its shell.
 
@@ -132,6 +132,6 @@ Only apps that want this shell. Skip this if yours has another one and should ke
 
 ## Verify
 
-Run the app. The first page reaches up behind the title bar, with the sections floating over it at the top left. F11 switches
-to full screen, and Esc back. Settings starts below the sections. Make the window narrower than 640: the same page is still
-open.
+Run the app. The first page reaches up behind the title bar, with the sections floating over it at the top left. Settings
+starts below the sections. Make the window narrower than 640: the same page is still open. On Windows and Linux, F11 switches
+to full screen, and Esc back.

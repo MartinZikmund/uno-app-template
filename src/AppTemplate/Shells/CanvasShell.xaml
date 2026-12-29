@@ -104,8 +104,7 @@
                         AutomationProperties.AutomationId="FullScreenButton"
                         Click="FullScreenButton_Click"
                         FocusVisualMargin="3"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        Visibility="Collapsed">
+                        Style="{StaticResource SubtleButtonStyle}">
                         <!--  Both keys do the same as the button.  -->
                         <Button.KeyboardAccelerators>
                             <KeyboardAccelerator Key="F11" />
