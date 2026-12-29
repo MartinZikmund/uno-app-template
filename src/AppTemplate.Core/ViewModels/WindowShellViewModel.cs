@@ -16,6 +16,9 @@ public partial class WindowShellViewModel : ObservableObject
     //#if (rating)
     private bool _mainPageShown;
     private bool _mainPageLeft;
+    //#if (tabsShell)
+    private int _pagesShown;
+    //#endif
     //#endif
 
     public WindowShellViewModel(
@@ -115,6 +118,7 @@ public partial class WindowShellViewModel : ObservableObject
         //#if (tabsShell)
         var skip = SkipNextRating;
         SkipNextRating = false;
+        var shown = ++_pagesShown;
         //#endif
         if (page is not MainViewModel)
         {
@@ -136,6 +140,14 @@ public partial class WindowShellViewModel : ObservableObject
 
         //#endif
         await Task.Delay(PauseBeforeRating);
+        //#if (tabsShell)
+        // People may have been in another tab in the meantime, and be back on the same page.
+        if (shown != _pagesShown)
+        {
+            return;
+        }
+
+        //#endif
         if (CurrentPage == page)
         {
             await _rating.TryPromptForRatingAsync();
