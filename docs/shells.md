@@ -111,10 +111,11 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 
-In `.template-state.json`, `"shell"` still has to be one of the template's. Enter the one yours is closest to, or `left`.
-`mzuno-app upgrade --patch` then leaves your shell alone, and lists changes to the template's as skipped, so you can decide
-whether yours needs them too. If a newer template no longer has the shell you use, it's your own from then on, so enter the
-closest one here too. `mzuno-app adopt` leaves the entry out for a shell it doesn't know, which counts as `left`.
+In `.template-state.json`, `"shell"` still has to be one of the template's. Enter one that comes with every shared part yours
+uses, because upgrades can remove the other parts. With `ShowSections`, that's `left` or `top`, even if yours looks more like
+another one. `mzuno-app upgrade --patch` then leaves your shell alone, and lists changes to the template's as skipped, so you
+can decide whether yours needs them too. If a newer template no longer has the shell you use, it's your own from then on, so
+choose one here the same way. `mzuno-app adopt` leaves the entry out for a shell it doesn't know, which counts as `left`.
 
 A few rules keep it working everywhere:
 
@@ -130,7 +131,8 @@ A few rules keep it working everywhere:
 - **Make a bar of your own one stop for Tab,** at the open section, with the arrow keys moving inside. Set
   `TabFocusNavigation="Once"` on the element that scrolls, because one further out has no effect. Tell screen readers the
   place of each section with `AutomationProperties.PositionInSet` and `SizeOfSet`. `NavigationView` has this built in.
-- **Let it scroll when the window is low.** A phone held sideways is wider than 640, but only about 370 high.
+- **Let it scroll when the window is low.** A phone held sideways is wider than 640, but only about 370 high. Bring the open
+  section into view again when the bar appears or its height changes.
 - **Call `UpdateTitleBarInput()`** as described above, if you put something in the title bar.
 - **Leave the window's title to `WindowShell`.** It has the open page's name. With something in the title bar, WinUI writes
   the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back.
