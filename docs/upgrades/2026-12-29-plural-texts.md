@@ -51,6 +51,8 @@ Replace `AppTemplate` with your app's name in every file you copy.
      to `tests/AppTemplate.Core.Tests/Localization/`. It's the second half of `ResourceFileTests.cs`, so your app needs that
      file first: see
      [2026-12-28-translation-tests.md](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-28-translation-tests.md).
+     If your app has its own tests for translations instead of `ResourceFileTests.cs`, leave this file out, and delete it if
+     `mzuno-app upgrade --patch` has added it. The test project doesn't compile with only the second half.
 
 5. Replace texts such as `_localizer["WeeksFormat", weeks]` where you find them.
    [localization.md](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/localization.md#texts-with-a-number)
