@@ -83,6 +83,9 @@ bar hides it, so don't make it the only way to something.
 long app name instead. It's only for heads with a title bar. On the others, the shell has to show its buttons itself, as
 `SingleShell` does when `WindowShell.HasTitleBar` is `false`.
 
+Use `TitleBarContent` and `TitleBarEnd` together only if your app's name is short. The title bar doesn't shorten the name
+then, and in a narrow window on Windows, a long one pushes the button under the window's own.
+
 When something inside it moves without the whole content changing its size, such as a new tab that pushes a button along,
 call `IWindowShell.UpdateTitleBarInput()`. Otherwise the mouse drags the window where the button is now.
 
