@@ -300,6 +300,17 @@
     <comment>{0} is their number.</comment>
   </data>
   <!--#endif-->
+  <!--#if (canvasShell)-->
+  <data name="FullScreen" xml:space="preserve">
+    <value>Cel&#225; obrazovka</value>
+  </data>
+  <data name="ExitFullScreen" xml:space="preserve">
+    <value>Ukon&#269;it celou obrazovku</value>
+  </data>
+  <data name="CloseDetails" xml:space="preserve">
+    <value>Zav&#345;&#237;t podrobnosti</value>
+  </data>
+  <!--#endif-->
   <!--#if (rating)-->
   <data name="RateApp" xml:space="preserve">
     <value>Ohodnotit aplikaci</value>

@@ -11,5 +11,10 @@ public sealed partial class MainView : MainViewBase
     public MainView()
     {
         this.InitializeComponent();
+        //#if (canvasShell)
+
+        // Makes the page fill the window. With tools or details, set it in XAML instead: docs/canvas-shell.md
+        Shells.CanvasShell.SetOverlay(this, new());
+        //#endif
     }
 }

@@ -241,6 +241,9 @@ public partial class App : Application, IApplication
         services.AddScoped<ExplorerViewModel>();
         services.AddScoped<IExplorerSource, SampleFolders>();
         //#endif
+        //#if (canvasShell)
+        services.AddScoped<IShell, CanvasShell>();
+        //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);
         //#endif

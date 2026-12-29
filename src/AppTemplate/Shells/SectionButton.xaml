@@ -35,7 +35,10 @@
             Margin="4,0"
             VerticalAlignment="Center"
             Spacing="4">
-            <FontIcon FontSize="20" Glyph="{x:Bind Glyph}" />
+            <FontIcon
+                x:Name="Icon"
+                FontSize="20"
+                Glyph="{x:Bind Glyph}" />
             <TextBlock
                 x:Name="TitleText"
                 HorizontalAlignment="Center"
