@@ -12,6 +12,7 @@ public sealed class KeychainSecretStore(string service) : SecretStoreBase
     private const string Security = "/System/Library/Frameworks/Security.framework/Security";
     private const string CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
 
+    private const int DuplicateItem = -25299;
     private const int ItemNotFound = -25300;
 
     protected override string? Read(string name)
@@ -48,8 +49,14 @@ public sealed class KeychainSecretStore(string service) : SecretStoreBase
         var status = SecItemUpdate(entry.Handle, change.Handle);
         if (status == ItemNotFound)
         {
-            entry.Set("kSecValueData", bytes);
-            status = SecItemAdd(entry.Handle, 0);
+            using var added = FindEntry(name);
+            added.Set("kSecValueData", bytes);
+            status = SecItemAdd(added.Handle, 0);
+            if (status == DuplicateItem)
+            {
+                // Another instance of the app added it in the meantime.
+                status = SecItemUpdate(entry.Handle, change.Handle);
+            }
         }
 
         ThrowIfFailed(status);
