@@ -574,6 +574,7 @@
           "exclude": [
             "src/AppTemplate/Platforms/Desktop/**",
             "src/AppTemplate.Core/Infrastructure/MacAppearance.cs",
+            "src/AppTemplate/Shells/TabsShell.Mac.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/MacAppearanceTests.cs",
             ".github/workflows/_build-desktop.yml"
           ]
@@ -652,7 +653,7 @@
           ]
         },
         {
-          "condition": "(!menuShell)",
+          "condition": "(!tabsShell && !menuShell)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Services.Localization;
@@ -20,6 +21,9 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
 {
     private readonly IWindowShellProvider _shellProvider;
     private readonly Dictionary<DocumentTab, Frame> _frames = [];
+
+    // Those with ⌘. All others are accelerators.
+    private readonly Dictionary<VirtualKey, Action> _commandShortcuts = [];
 
     public TabsShell(TabsViewModel tabs, WindowShellViewModel window, IWindowShellProvider shellProvider)
     {
@@ -251,13 +255,19 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         return button;
     }
 
-    // On the whole window, because the row with the tabs is in the title bar. Browsers keep most of these for themselves.
+    // On the whole window, because the row with the tabs is in the title bar. Browsers keep some of these for themselves.
     private void AddShortcuts()
     {
         var window = (UIElement)_shellProvider.Shell;
         window.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
 
-        var command = OperatingSystem.IsMacOS() ? VirtualKeyModifiers.Windows : VirtualKeyModifiers.Control;
+#if HAS_UNO
+        if (Keyboard.IsApple)
+        {
+            LeaveCommandWToTabs();
+            Loaded += (_, _) => ListenForCommandKey();
+        }
+#endif
 
         AddShortcut(VirtualKey.T, Tabs.NewTab);
         AddShortcut(VirtualKey.W, () => Tabs.Close(Tabs.Active));
@@ -285,7 +295,14 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
 
         void AddShortcut(VirtualKey key, Action action)
         {
-            KeyboardAccelerator shortcut = new() { Modifiers = command, Key = key };
+            // Uno ignores accelerators with ⌘ in a text box: https://github.com/unoplatform/uno/issues/28124
+            if (Keyboard.IsApple)
+            {
+                _commandShortcuts.Add(key, action);
+                return;
+            }
+
+            KeyboardAccelerator shortcut = new() { Modifiers = VirtualKeyModifiers.Control, Key = key };
             shortcut.Invoked += (_, args) =>
             {
                 args.Handled = !IsDialogOpen();
@@ -297,6 +314,35 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
             window.KeyboardAccelerators.Add(shortcut);
         }
     }
+
+    // Only the desktop has menus.
+    static partial void LeaveCommandWToTabs();
+
+#if HAS_UNO
+    // On the topmost element, because Uno sends keys there when nothing has the focus:
+    // https://github.com/unoplatform/uno/issues/25004
+    private void ListenForCommandKey()
+    {
+        UIElement top = this;
+        while (VisualTreeHelper.GetParent(top) is UIElement parent)
+        {
+            top = parent;
+        }
+
+        top.KeyDown -= Top_KeyDown;
+        top.KeyDown += Top_KeyDown;
+    }
+
+    private void Top_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (!e.Handled && Keyboard.GetModifiers(e) == VirtualKeyModifiers.Windows && !IsDialogOpen()
+            && _commandShortcuts.TryGetValue(Keyboard.GetKey(e), out var action))
+        {
+            e.Handled = true;
+            action();
+        }
+    }
+#endif
 
     // On Uno, shortcuts work behind a dialog too. Everywhere, the focus stays in the window when the dialog has nothing to
     // focus, and so do the keys.

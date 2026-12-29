@@ -24,5 +24,32 @@ public static class Keyboard
     /// <summary>The modifiers that were held when somebody pressed the key of this event.</summary>
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_KeyboardModifiers")]
     public static extern VirtualKeyModifiers GetModifiers(KeyRoutedEventArgs e);
+
+    // On macOS and in browsers, Uno goes by a key's place on a US keyboard, so ⌘Z on a French one would be ⌘W.
+    // This can go once https://github.com/unoplatform/uno/issues/28125 is fixed.
+    /// <summary>The key of this event, by the letter it types.</summary>
+    public static VirtualKey GetKey(KeyRoutedEventArgs e) => GetKey(e.Key, GetCharacter(e));
+
+    /// <summary>The key by the letter it types. Digits and letters of other alphabets go by their place.</summary>
+    public static VirtualKey GetKey(VirtualKey place, char? character)
+    {
+        var isLetter = place is >= VirtualKey.A and <= VirtualKey.Z;
+
+        // VK_OEM_1 to VK_OEM_102, the signs. Keys that type nothing, such as ⌘ itself, can come with a random character on
+        // macOS: https://github.com/unoplatform/uno/issues/26944
+        var isSign = (int)place is >= 0xBA and <= 0xE2;
+
+        return character switch
+        {
+            { } letter when char.IsAsciiLetter(letter) && (isLetter || isSign) => (VirtualKey)char.ToUpperInvariant(letter),
+            { } sign when char.IsAscii(sign) && isLetter => VirtualKey.None,
+            _ => place,
+        };
+    }
+
+    // Internal in Uno too.
+    /// <summary>What the key of this event types, if anything.</summary>
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_UnicodeKey")]
+    public static extern char? GetCharacter(KeyRoutedEventArgs e);
 #endif
 }
