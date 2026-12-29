@@ -158,6 +158,40 @@ public class FilePickerServiceTests
     }
 
     [TestMethod]
+    public async Task AnyDialog_WhileTheSaveDialogIsOpen_CountsAsCancelled()
+    {
+        TaskCompletionSource userDecides = new();
+        _platform.UserDecides = userDecides.Task;
+        _platform.Picked = [CreateFile("trip.gpx")];
+        var service = CreateService();
+
+        var save = service.SaveFileAsync("Backup", ".json", "App backup", Stream.Null);
+        var second = service.PickFileAsync([".gpx"]);
+        userDecides.SetResult();
+
+        (await second).Should().BeNull();
+        (await save).Should().BeTrue();
+        _platform.DialogsShown.Should().Be(1);
+    }
+
+    [TestMethod]
+    public async Task AnyDialog_WhileAFileIsStillBeingWritten_Opens()
+    {
+        TaskCompletionSource written = new();
+        _platform.Written = written.Task;
+        _platform.Picked = [CreateFile("trip.gpx")];
+        var service = CreateService();
+
+        var save = service.SaveFileAsync("Backup", ".json", "App backup", Stream.Null);
+        var file = await service.PickFileAsync([".gpx"]);
+
+        file.Should().NotBeNull();
+        save.IsCompleted.Should().BeFalse();
+        written.SetResult();
+        (await save).Should().BeTrue();
+    }
+
+    [TestMethod]
     public async Task PickFileAsync_AfterTheDialogFailed_OpensAgain()
     {
         var service = CreateService();
@@ -207,6 +241,8 @@ public class FilePickerServiceTests
 
         public Task UserDecides { get; set; } = Task.CompletedTask;
 
+        public Task Written { get; set; } = Task.CompletedTask;
+
         public int DialogsShown { get; private set; }
 
         public string[]? Extensions { get; private set; }
@@ -224,17 +260,20 @@ public class FilePickerServiceTests
             return Picked;
         }
 
-        public async Task<bool> SaveAsync(string name, string extension, string typeName, Stream content)
+        public async Task<Func<Stream, Task>?> PickSaveFileAsync(string name, string extension, string typeName)
         {
             await ShowDialogAsync();
             if (CancelsSaving)
             {
-                return false;
+                return null;
             }
 
-            using StreamReader reader = new(content);
-            Saved = new(name, extension, typeName, await reader.ReadToEndAsync());
-            return true;
+            return async content =>
+            {
+                await Written;
+                using StreamReader reader = new(content);
+                Saved = new(name, extension, typeName, await reader.ReadToEndAsync());
+            };
         }
 
         private async Task ShowDialogAsync()
