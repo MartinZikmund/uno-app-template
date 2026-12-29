@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import contextlib
-import dataclasses
 import hashlib
 import io
 import os
@@ -79,8 +78,8 @@ class SigningCheckTests(unittest.TestCase):
         )
         return base64.b64encode(signed).decode()
 
-    def mac_profile(self) -> str:
-        return self.profile(Platform=["OSX"], Entitlements={"com.apple.application-identifier": f"{TEAM}.{APP}"})
+    def mac_profile(self, **changes) -> str:
+        return self.profile(Platform=["OSX"], Entitlements={"com.apple.application-identifier": f"{TEAM}.{APP}"}, **changes)
 
     def check(self, platform: str = "iOS", channel: str = "Prod", bundle_id: str = APP, now=None, **files: str) -> signing_check.Report:
         environment = {
@@ -169,20 +168,21 @@ class SigningCheckTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertEqual(len(self.check("macOS", PROFILE_BASE64=self.mac_profile(), CODESIGN_KEY=key).errors), errors)
 
-    def test_a_comma_in_the_key_may_be_escaped(self):
-        # MSBuild splits a property at a comma, so this is how a name with one gets through.
-        certificate = dataclasses.replace(self.certificate, name="Apple Distribution: Example, Inc.")
-        self.assertTrue(signing_check.signs_with(certificate, "Apple Distribution: Example%2C Inc.", "iOS"))
+    def test_a_comma_in_the_key_is_fine(self):
+        name = f"Apple Distribution: Example, Inc. ({TEAM})"
+        self.make_certificate("comma", name)
+        p12 = base64.b64encode(self.export("comma")).decode()
+        der = signing_check.read_certificates(p12, PASSWORD, "P12")[0].der
 
-    def test_a_plain_comma_or_semicolon_fails(self):
+        # %2C used to be the only way to get one through MSBuild, so there are secrets with it.
+        for platform, profile in (("iOS", self.profile(DeveloperCertificates=[der])), ("macOS", self.mac_profile(DeveloperCertificates=[der]))):
+            for key in (name, name.replace(",", "%2C")):
+                with self.subTest(platform=platform, key=key):
+                    self.assertEqual(self.check(platform, P12_BASE64=p12, PROFILE_BASE64=profile, CODESIGN_KEY=key).errors, [])
+
+    def test_a_comma_or_a_semicolon_in_the_name_of_the_profile_fails(self):
         for value in ("Example, Inc.", "Example; Inc."):
             with self.subTest(value=value):
-                certificate = dataclasses.replace(self.certificate, name=f"Apple Distribution: {value}")
-                with mock.patch.object(signing_check, "read_certificates", return_value=[certificate]):
-                    report = self.check(CODESIGN_KEY=certificate.name)
-                self.assert_one_error(report, "APPLE_CODESIGN_KEY", "%2C", "%3B", "Apple Distribution")
-                self.assertNotIn("Example", report.errors[0])
-
                 report = self.check(PROFILE_BASE64=self.profile(Name=value), PROFILE_NAME=value)
                 self.assert_one_error(report, "APPLE_PROVISIONING_PROFILE_NAME", "%2C", "%3B")
                 self.assertNotIn("Example", report.errors[0])
