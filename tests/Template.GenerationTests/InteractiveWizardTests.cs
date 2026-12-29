@@ -131,13 +131,68 @@ public class InteractiveWizardTests
     }
 
     [TestMethod]
+    public void Run_OnlyDesktopPicked_TakesAnIdThatWouldOnlyFailOnAndroid()
+    {
+        var manifest = Manifest();
+        WizardSelection selection = new(manifest) { Name = "Switch" };
+        var console = NewConsole();
+        foreach (var platform in manifest.Platforms)
+        {
+            if (platform.Id != "desktop")
+            {
+                console.Input.PushKey(ConsoleKey.Spacebar);
+            }
+
+            console.Input.PushKey(ConsoleKey.DownArrow);
+        }
+
+        console.Input.PushKey(ConsoleKey.Enter);
+        foreach (var _ in manifest.Parameters)
+        {
+            console.Input.PushKey(ConsoleKey.Enter);
+        }
+
+        console.Input.PushTextWithEnter("y");
+
+        InteractiveWizard.Run(console, manifest, selection, askFeatures: false, askPlatforms: true).Should().BeTrue();
+
+        selection.Platforms.Should().Equal("desktop");
+        selection.Validate().Should().BeEmpty();
+        console.Output.Should().NotContain("reserved word in Java");
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Run_AppIdPassed_IsAskedAgainOnlyIfItDoesNotFitThePlatforms(bool android)
+    {
+        var manifest = Manifest();
+        WizardSelection selection = new(manifest) { Name = "Contoso" };
+        selection.SetPlatform("android", android);
+        selection.SetParameter("appId", "com.contoso.switch");
+        var console = NewConsole();
+        foreach (var parameter in manifest.Parameters.Where(parameter => android || parameter.Id != "appId"))
+        {
+            console.Input.PushKey(ConsoleKey.Enter);
+        }
+
+        console.Input.PushTextWithEnter("y");
+
+        InteractiveWizard.Run(console, manifest, selection, askFeatures: false, askPlatforms: false).Should().BeTrue();
+
+        selection.Validate().Should().BeEmpty();
+        selection.GetParameter("appId").Should().Be(android ? "" : "com.contoso.switch");
+        console.Output.Contains("com.contoso.switch doesn't work for Android").Should().Be(android);
+    }
+
+    [TestMethod]
     public void Run_ValuesAlreadyPassed_AreNotAskedAgain()
     {
         var manifest = Manifest();
         WizardSelection selection = new(manifest) { Name = "Contoso" };
         foreach (var parameter in manifest.Parameters)
         {
-            selection.SetParameter(parameter.Id, parameter.Id == "appId" ? "com.contoso.app" : parameter.Id == "githubRepo" ? "contoso/app" : "Contoso");
+            selection.SetParameter(parameter.Id, parameter.Id == "appId" ? "com.contoso.app" : parameter.Id == "githubRepo" ? "contoso/app" : parameter.Choices?[0].Id ?? "Contoso");
         }
 
         var console = NewConsole();
