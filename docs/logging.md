@@ -44,11 +44,14 @@ These handlers record crashes. None of them marks the exception handled.
 
 On Uno's Skia heads, an exception after an `await` in an `async void` handler doesn't raise
 `Application.UnhandledException`
-([unoplatform/uno#6569](https://github.com/unoplatform/uno/issues/6569)). Uno logs it, so it still
-reaches the file. Catch and log in every `async void` handler anyway.
+([unoplatform/uno#6569](https://github.com/unoplatform/uno/issues/6569)). Uno only logs it, and on the
+Desktop head not into this file. So catch and log in every `async void` handler.
 <!--#if (useAgents)-->
 See [the error handling rule](../.claude/rules/error-handling.md).
 <!--#endif-->
+
+An app that can't start logs `Application startup failed`. On Windows and Linux, the message the user gets
+says where the log is. See [startup-failure.md](./startup-failure.md).
 
 ## Personal data
 
