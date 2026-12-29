@@ -43,9 +43,9 @@ markers in SVG files, so the icon didn't load anymore. It now keeps every pictur
    git restore --staged --worktree src/AppTemplate/Assets src/AppTemplate/Platforms/Desktop/macOS/AppIcon
    ```
 
-4. If the pictures changed and you've built the app before, run `dotnet clean` on the app project, with `-f` for each platform
-   you build. An ordinary build
-   [keeps the old icon](https://github.com/unoplatform/uno.resizetizer/issues/424) of the program and the browser tab.
+4. If the pictures changed and you've built the app before, delete the app project's `obj` folder, `src/AppTemplate/obj` in the
+   template. An ordinary build [keeps the old icon](https://github.com/unoplatform/uno.resizetizer/issues/424) of the program
+   and the browser tab, in Release too, and `dotnet clean` only covers one platform, configuration and runtime at a time.
 
 By hand, there's nothing to apply. Replace the logo if your app still has one that isn't yours.
 

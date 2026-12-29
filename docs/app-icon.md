@@ -21,12 +21,9 @@ the title bar and on the About card in Settings, and the web app's favicon, inst
 Dev builds stamp a badge onto them. See [dev-assets.md](./dev-assets.md).
 <!--#endif-->
 
-If you've built the app before, clean it once. Otherwise the Windows and Desktop programs and the browser tab
-[keep the old icon](https://github.com/unoplatform/uno.resizetizer/issues/424):
-
-```bash
-dotnet clean src/AppTemplate/AppTemplate.csproj -f net11.0-desktop   # and for each other platform you build
-```
+If you've built the app before, **delete the `src/AppTemplate/obj` folder once**. Otherwise the Windows and Desktop programs and
+the browser tab [keep the old icon](https://github.com/unoplatform/uno.resizetizer/issues/424), also in a release that you
+publish from this computer. `dotnet clean` isn't enough: each run cleans one platform, configuration and runtime.
 
 <!--#if (hasAndroid || hasIos || hasTvos)-->
 ## The background on phones and TV
