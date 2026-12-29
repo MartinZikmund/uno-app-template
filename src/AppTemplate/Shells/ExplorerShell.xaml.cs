@@ -526,6 +526,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
         }
     }
 
+    // With many sections in a low window, they scroll. The tree keeps room for two folders and a half.
+    private void NavigationPane_SizeChanged(object sender, SizeChangedEventArgs e) => SectionList.MaxHeight = Math.Max(0, e.NewSize.Height - 110);
+
     private void TreeButton_Click(object sender, RoutedEventArgs e) => TreePane.IsPaneOpen = !TreePane.IsPaneOpen;
 
     private void TreePane_PaneOpened(SplitView sender, object args)

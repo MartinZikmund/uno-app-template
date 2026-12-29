@@ -126,7 +126,10 @@
             OpenPaneLength="280"
             PaneBackground="Transparent">
             <SplitView.Pane>
-                <Grid x:Name="NavigationPane" AutomationProperties.LandmarkType="Navigation">
+                <Grid
+                    x:Name="NavigationPane"
+                    AutomationProperties.LandmarkType="Navigation"
+                    SizeChanged="NavigationPane_SizeChanged">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
