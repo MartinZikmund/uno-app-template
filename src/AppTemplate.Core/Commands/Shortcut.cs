@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices.JavaScript;
+using Microsoft.UI.Xaml.Input;
 using Windows.System;
 
 namespace AppTemplate.Core.Commands;
@@ -35,6 +37,16 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     // On Apple's systems, ⌥+Left goes back one word in a text box.
     public static Shortcut Back(bool isApple) =>
         isApple ? new(OpenBracket, VirtualKeyModifiers.Windows) : new(VirtualKey.Left, VirtualKeyModifiers.Menu);
+
+#if HAS_UNO
+    /// <summary>The keys that somebody has just pressed.</summary>
+    public static Shortcut From(KeyRoutedEventArgs e) => new(e.Key, GetModifiers(e));
+
+    // Internal in Uno, but the public InputKeyboardSource is wrong on macOS: it forgets ⌘ when ⇧, ⌥ or ⌃ goes up or down,
+    // and doesn't know the ⌘ on the right.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_KeyboardModifiers")]
+    private static extern VirtualKeyModifiers GetModifiers(KeyRoutedEventArgs e);
+#endif
 
     /// <summary>What a menu shows, or null if people couldn't run the command with these keys.</summary>
     public string? GetMenuText() => GetMenuText(OperatingSystem.IsIOS());

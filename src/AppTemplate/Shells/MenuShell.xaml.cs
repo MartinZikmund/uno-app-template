@@ -1,15 +1,11 @@
 using AppTemplate.Core.Commands;
 using AppTemplate.Core.ViewModels;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
-using Windows.UI.Core;
 #if HAS_UNO
 using Windows.UI.ViewManagement;
 #endif
-using VirtualKey = Windows.System.VirtualKey;
-using VirtualKeyModifiers = Windows.System.VirtualKeyModifiers;
 
 namespace AppTemplate.Shells;
 
@@ -245,16 +241,25 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
         foreach (var shortcut in ViewModel.Shortcuts.Where(shortcut => !shortcut.HasCommandKey))
         {
             KeyboardAccelerator accelerator = new() { Key = shortcut.VirtualKey, Modifiers = shortcut.Modifiers };
-            accelerator.Invoked += (_, args) => args.Handled = IsDialogOpen() || ViewModel.TryRun(shortcut);
+            accelerator.Invoked += (_, args) => args.Handled = TryRun(shortcut);
             KeyboardAccelerators.Add(accelerator);
         }
 
+#if HAS_UNO
         if (ViewModel.Shortcuts.Exists(shortcut => shortcut.HasCommandKey))
         {
             Loaded += (_, _) => ListenForCommandKey();
         }
+#endif
     }
 
+    // While a dialog is open, shortcuts do nothing. They count as handled then, or a browser would go back itself.
+    private bool TryRun(Shortcut shortcut) => IsDialogOpen() || ViewModel.TryRun(shortcut);
+
+    private bool IsDialogOpen() =>
+        VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog);
+
+#if HAS_UNO
     // On the topmost element, because Uno sends keys there when nothing has the focus:
     // https://github.com/unoplatform/uno/issues/25004
     private void ListenForCommandKey()
@@ -272,27 +277,13 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
     // Not PreviewKeyDown, so that a text box gets ⌘+Z first.
     private void Top_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        Shortcut pressed = new(e.Key, GetModifiers());
+        var pressed = Shortcut.From(e);
         if (!e.Handled && pressed.HasCommandKey && ViewModel.Shortcuts.Contains(pressed))
         {
-            e.Handled = IsDialogOpen() || ViewModel.TryRun(pressed);
+            e.Handled = TryRun(pressed);
         }
     }
 
-    private static VirtualKeyModifiers GetModifiers() =>
-        (IsDown(VirtualKey.Control) ? VirtualKeyModifiers.Control : VirtualKeyModifiers.None) |
-        (IsDown(VirtualKey.Menu) ? VirtualKeyModifiers.Menu : VirtualKeyModifiers.None) |
-        (IsDown(VirtualKey.Shift) ? VirtualKeyModifiers.Shift : VirtualKeyModifiers.None) |
-        (IsDown(VirtualKey.LeftWindows) || IsDown(VirtualKey.RightWindows) ? VirtualKeyModifiers.Windows : VirtualKeyModifiers.None);
-
-    private static bool IsDown(VirtualKey key) =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
-
-    // On Uno, shortcuts work behind a dialog too. They count as handled then, or a browser would go back itself.
-    private bool IsDialogOpen() =>
-        VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog);
-
-#if HAS_UNO
     // The on-screen keyboard leaves little room for the page. With a hardware keyboard, Android reports its navigation
     // bar as one too, hence the minimum height.
     private void MakeWayForKeyboard()
