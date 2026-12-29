@@ -45,6 +45,10 @@
                     </ComboBox>
                 </toolkit:SettingsCard>
 
+                <!--  #if (false)  -->
+                <shells:RepositoryShellCard xmlns:shells="using:AppTemplate.Shells" />
+                <!--  #endif  -->
+
                 <!--  About section  -->
                 <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{markup:Localize Key=About}" />
 

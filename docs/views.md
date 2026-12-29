@@ -64,6 +64,9 @@ service.RegisterView(typeof(Views.SettingsView), typeof(SettingsViewModel));
 services.AddTransient<SettingsViewModel>();
 ```
 
+To put the page in the app's navigation, add a line to `AppSections`, as described in
+[shells.md](./shells.md#add-a-section).
+
 Never `new` a view model or assign `DataContext` by hand — `ViewBase<TViewModel>` resolves it from
 the per-window scope. The full recipe, including where the view model belongs, is in
 `.claude/rules/architecture.md`.

@@ -14,6 +14,7 @@ The agent-facing rules, including the marker syntax table, are in
 | `.template.config/template.json` | The template: parameters, which files each feature removes, and marker syntax per file type |
 | `.template.config/dotnetcli.host.json` | CLI option names, such as `--display-request` |
 | `.template.config/ide.host.json` | What the Visual Studio dialog shows |
+| `src/AppTemplate/Shells/` | Every app shell. An app gets the one it chose |
 | `.template.config/wizard.json` | How the wizards group features, and which features require others |
 | `template/overlay/` | Files only an app receives: its own `README.md`, `.template-state.json`, the license notice |
 | `template/variants/` | Whole-file replacements for one combination of options, when markers won't do. `dotnet-tools.json` is strict JSON that Dependabot parses, so comments are out |
@@ -71,6 +72,51 @@ Say you're adding a "Telemetry" service that apps can leave out.
 
 If your feature needs another one, use a computed symbol, as `useDialogs` does with `(dialogs || fileLogging)`, and
 test both directions, as `FileLoggingOn_KeepsDialogsEvenWhenTurnedOff` and `FileLoggingOff_DropsDialogsWhenTurnedOff` do.
+
+## Adding a shell
+
+A new app picks one shell, and this repository compiles them all. Say you're adding a "Rail" shell.
+
+1. **Write it** as described in [shells.md](./shells.md#write-your-own-shell): `RailShell.xaml` and `RailShell.xaml.cs` in
+   `src/AppTemplate/Shells/`. The name has to end in `Shell`, because tests find it by that.
+2. **Offer it.** In `template.json`, add it at the end of the `shell` parameter's `choices`, with a computed symbol for the
+   markers and a modifier that removes its files:
+
+   ```json
+   { "choice": "rail", "displayName": "Rail", "description": "One sentence about what it looks like and fits." }
+   ```
+
+   ```json
+   "railShell": { "type": "computed", "value": "(shell == rail)" }
+   ```
+
+   ```json
+   { "condition": "(!railShell)", "exclude": [ "src/AppTemplate/Shells/RailShell.*" ] }
+   ```
+
+   Name the choice after the file, such as `store-bar` for `StoreBarShell.xaml`. `mzuno-app adopt` recognizes an app's
+   shell by that. Renaming or removing a choice later stops `mzuno-app upgrade --patch` in every app that has it, until its
+   owner enters another one, so the upgrade note has to say which.
+
+   The wizards, Visual Studio and the state file get it from there.
+3. **Register it** in `App.xaml.cs`, after the others:
+
+   ```csharp
+   //#if (railShell)
+   services.AddScoped<IShell, RailShell>();
+   //#endif
+   ```
+
+4. **Add its line** to `_shells` in `tests/Template.GenerationTests/ShellTests.cs`. That checks that an app with it has
+   nothing of the others, and that it compiles with every option off.
+5. **Add its row** to both tables in [shells.md](./shells.md), and write an upgrade note.
+
+If a shell needs a control of its own, put it next to the shell and name it after it, such as `RailShellButton`, so the
+modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too.
+
+**To run one,** build the Dev channel and choose it in **Settings > Shell**, then restart. That card and
+`RepositoryShells.cs` exist only here. CI starts only the first shell, so try yours yourself, on every kind of head. On
+Windows, run [the smoke test](./windows-packaging.md#the-smoke-test) on a build with your shell chosen.
 
 ## Testing
 

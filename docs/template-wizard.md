@@ -40,6 +40,9 @@ Anything you pass isn't asked again, and `--yes` skips the questions entirely, w
 mzuno-app new Contoso --yes --platforms windows,desktop --without rating,spec-kit --app-id com.contoso.app
 ```
 
+`--shell` picks the navigation around the pages, such as `--shell top`. [shells.md](./shells.md) says which one fits which
+app.
+
 Unless you pass `--no-git`, the tool also creates a git repository with an initial commit. `mzuno-app features` lists
 everything you can pick, and `--dry-run` prints the `dotnet new` command instead of running it.
 
@@ -50,7 +53,8 @@ dotnet new install MZikmund.UnoApp.Templates
 dotnet new mzuno-app -n Contoso --platforms windows --platforms desktop --rating false
 ```
 
-Every feature is on by default, so you turn off what you don't want. `dotnet new mzuno-app --help` lists the options.
+Every feature is on by default, so you turn off what you don't want, and the shell is `left`.
+`dotnet new mzuno-app --help` lists the options.
 This route doesn't create a git repository, though the app builds without one. It also doesn't check your values the
 way the wizards do: a `&` or a quote in `--title` or `--publisher` produces files that won't parse.
 
