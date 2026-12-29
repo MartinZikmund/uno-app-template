@@ -38,6 +38,11 @@ public sealed partial class StoreShell : UserControl, IShell
 
         sections.PropertyChanged += (_, _) => UpdateSelection();
         UpdateSelection();
+
+        // Keeps the open section in sight when the bar gets lower, or comes back from phone width with another one open.
+        // It takes both: WinUI raises no SizeChanged when the bar comes back at the size it had.
+        SideBar.SizeChanged += (_, _) => ShowSelected();
+        SideBar.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => ShowSelected());
     }
 
     public Frame RootFrame => PageHost.Frame;
@@ -51,6 +56,15 @@ public sealed partial class StoreShell : UserControl, IShell
             {
                 button.StartBringIntoView();
             }
+        }
+    }
+
+    // An animation could end past the last section on Uno, when the size changes again meanwhile.
+    private void ShowSelected()
+    {
+        if (_sections.Selected is { } selected)
+        {
+            _buttons[selected].StartBringIntoView(new() { AnimationDesired = false });
         }
     }
 
