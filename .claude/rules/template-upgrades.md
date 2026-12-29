@@ -15,6 +15,7 @@ If the change touches anything an app receives, **add an upgrade note in the sam
 2. Fill in the front matter and the four sections: Why, Who is affected, Steps, Verify.
 3. Use feature ids from `.template.config/wizard.json` in `features`, and `android`, `ios`, `tvos`, `windows`, `desktop`
    or `wasm` in `platforms`, so apps without that feature never see the note. Leave a list empty if it concerns every app.
+4. **Leave out a feature or platform that the note itself adds.** No app has it yet, so nobody would see the note.
 
 Write for someone whose app has drifted from the template and who has none of your context:
 

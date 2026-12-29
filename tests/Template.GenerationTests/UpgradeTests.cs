@@ -136,7 +136,7 @@ public class UpgradeTests
     [TestMethod]
     public void Upgrade_ListsOnlyWhatApplies_AndRecordsProgress()
     {
-        var app = CreateApp("tool-pending", "--without", "worktree-identity");
+        var app = CreateApp("tool-pending", "--without", "http");
         var statePath = app.Path(".template-state.json");
 
         // Pretend the app predates every note.
@@ -149,7 +149,7 @@ public class UpgradeTests
 
         var list = Tool(app.Root, "upgrade");
         list.Should().Contain("2026-11-08-template-state-file");
-        list.Should().NotContain("2026-09-06-worktree-identity", "this app turned that feature off");
+        list.Should().NotContain("2026-12-25-http-log-secrets", "this app turned that feature off");
 
         Tool(app.Root, "upgrade", "--show", "2026-11-08-template-state-file").Should().Contain("## Steps");
 

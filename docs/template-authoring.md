@@ -83,7 +83,14 @@ Say you're adding a "Telemetry" service that apps can leave out.
    A test compares every option in `template.json` with what the visual wizard shows. It fails for an option of a kind
    the wizards have no control for, such as a number.
 
-7. **Write an upgrade note** with `features: [telemetry]`.
+7. **Write an upgrade note** with `features: []`. `mzuno-app upgrade` shows a note only to apps that have one of its
+   features, and no app has yours yet, so with `[telemetry]` nobody would see it. In the note:
+   - say under "Who is affected" who can skip it, such as apps that already have something like it
+   - end the steps with setting `"telemetry": "True"` in `.template-state.json`, or `"False"` to stay without it. Later
+     patches and notes go by that.
+
+   A test looks for that line in a note that doesn't list the feature. A later note about a change to it does get
+   `features: [telemetry]`, because it's only for the apps that have it.
 
 An option that isn't a feature works the same way. A text or a choice of one appears under **Details** in the visual wizard,
 and as an option of `mzuno-app new` with the name from `dotnetcli.host.json`.
