@@ -14,6 +14,12 @@ internal sealed class TemplateRunner
     /// <summary>Moves the hives out of the user's profile. The template's tests set it, because every run makes new packages.</summary>
     public const string HiveRootVariable = "MZUNO_APP_HIVES";
 
+    /// <summary>
+    /// A hive has one version for good, so newer ones don't matter. Looking for them also writes to the hive, which can stop
+    /// another run that is reading it.
+    /// </summary>
+    private const string NoUpdateCheck = "--no-update-check";
+
     private readonly string _source;
     private readonly string _hive;
 
@@ -44,7 +50,7 @@ internal sealed class TemplateRunner
         await EnsureInstalledAsync();
         await ProcessRunner.RunOrThrowAsync(
             "dotnet",
-            ["new", "mzuno-app", "-n", name, "-o", outputDirectory, "--debug:custom-hive", _hive, .. optionArguments]);
+            ["new", "mzuno-app", "-n", name, "-o", outputDirectory, NoUpdateCheck, "--debug:custom-hive", _hive, .. optionArguments]);
     }
 
     /// <summary>What this version of the template offers. Older ones too, so parsing can't require something new.</summary>
@@ -67,7 +73,7 @@ internal sealed class TemplateRunner
     public async Task RunRawAsync(IEnumerable<string> newArguments)
     {
         await EnsureInstalledAsync();
-        await ProcessRunner.RunOrThrowAsync("dotnet", [.. newArguments, "--debug:custom-hive", _hive]);
+        await ProcessRunner.RunOrThrowAsync("dotnet", [.. newArguments, NoUpdateCheck, "--debug:custom-hive", _hive]);
     }
 
     private static string HiveRoot() =>
@@ -84,6 +90,14 @@ internal sealed class TemplateRunner
         }
 
         Directory.CreateDirectory(_hive);
+
+        // Two installations at once would list the template twice, and dotnet new fails on that from then on.
+        await using var turn = await WaitForTurnAsync(Path.Combine(_hive, ".installing"));
+        if (File.Exists(marker))
+        {
+            return;
+        }
+
         var result = await ProcessRunner.RunAsync("dotnet", ["new", "install", _source, "--force", "--debug:custom-hive", _hive]);
         if (!result.Succeeded)
         {
@@ -93,5 +107,22 @@ internal sealed class TemplateRunner
         }
 
         await File.WriteAllTextAsync(marker, _source);
+    }
+
+    /// <summary>Only one process at a time can have the file open like this, and it closes even when the process gets killed.</summary>
+    private static async Task<FileStream> WaitForTurnAsync(string file)
+    {
+        var deadline = DateTime.UtcNow.AddMinutes(2);
+        while (true)
+        {
+            try
+            {
+                return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(100);
+            }
+        }
     }
 }
