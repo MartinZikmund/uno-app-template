@@ -602,6 +602,7 @@
           "exclude": [
             "src/AppTemplate/Platforms/Desktop/**",
             "src/AppTemplate.Core/Infrastructure/MacAppearance.cs",
+            "src/AppTemplate/Shells/TabsShell.Mac.cs",
             "src/AppTemplate.Core/Services/Secrets/KeychainSecretStore.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/MacAppearanceTests.cs",
             "tests/AppTemplate.Core.Tests/Services/Secrets/KeychainSecretStoreTests.cs",
@@ -684,7 +685,7 @@
           ]
         },
         {
-          "condition": "(!menuShell && !explorerShell)",
+          "condition": "(!tabsShell && !menuShell && !explorerShell)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"

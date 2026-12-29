@@ -87,16 +87,47 @@ Pages in the background stay in memory until their tab is closed.
 
 ## Keys
 
-| Keys | What they do |
-|---|---|
-| Ctrl+T | New tab |
-| Ctrl+W | Close the tab |
-| Ctrl+Tab, Ctrl+Shift+Tab | Next and previous tab |
-| Ctrl+1 to Ctrl+8 | That tab |
-| Ctrl+9 | The last tab |
+| Keys | On macOS | What they do |
+|---|---|---|
+| Ctrl+T | ⌘T | New tab |
+| Ctrl+W | ⌘W | Close the tab |
+| Ctrl+1 to Ctrl+8 | ⌘1 to ⌘8 | That tab |
+| Ctrl+9 | ⌘9 | The last tab |
+| Ctrl+Tab, Ctrl+Shift+Tab | The same | Next and previous tab |
 
-On macOS, it's Command instead of Ctrl, except with Tab. In a browser, most of these belong to the browser's own tabs.
-While a dialog is open, they do nothing. They're in `AddShortcuts` in `TabsShell.xaml.cs`.
+They're in `AddShortcuts` in `TabsShell.xaml.cs`, and work in a text box too. While a dialog is open, they do nothing.
+
+With ⌘, letters go by what the key types, so ⌘W is where the W is on any keyboard. Digits go by their place, so on a French or
+Czech keyboard, they need no Shift.
+
+If `KeyboardTests` fails after an update of Uno, `Keyboard.cs` can't find a property of Uno's any more. The comments there say
+what each is for.
+<!--#if (hasDesktop)-->
+
+On macOS, ⇧⌘W closes the window. Uno's own menu has ⌘W for that, which would close all tabs at once, so `TabsShell.Mac.cs`
+changes it.
+<!--#endif-->
+<!--#if (hasIos)-->
+
+On iOS, they do nothing yet. Uno doesn't pass on the keys of a hardware keyboard there
+([unoplatform/uno#24751](https://github.com/unoplatform/uno/issues/24751)).
+<!--#endif-->
+<!--#if (hasWasm)-->
+
+### In a browser
+
+On a Mac, the keys are those of macOS here too. But a browser has tabs of its own and keeps some keys for them, so not all of
+them reach your app:
+
+| Where | New tab, close the tab | A tab by its number |
+|---|---|---|
+| A tab in Chrome, Edge or Firefox | The browser's | Your app's |
+| A tab in Safari | The browser's | The browser's |
+| Installed with Chrome or Edge, in its own window | Your app's | Your app's |
+
+Ctrl+Tab switches the browser's tabs, and does nothing in an installed app. So don't tell people on the web about shortcuts for
+your tabs, unless they've installed the app.
+<!--#endif-->
 
 ## What it can't do
 

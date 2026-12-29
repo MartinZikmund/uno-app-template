@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using AppTemplate.Services.Localization;
@@ -20,6 +21,14 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
 {
     private readonly IWindowShellProvider _shellProvider;
     private readonly Dictionary<DocumentTab, Frame> _frames = [];
+
+    // Those with ⌘. All others are accelerators.
+    private readonly Dictionary<VirtualKey, Action> _commandShortcuts = [];
+
+#if HAS_UNO
+    // Gets the focus back before the next shortcut runs, see Top_PreviewKeyDown.
+    private Control? _textBox;
+#endif
 
     public TabsShell(TabsViewModel tabs, WindowShellViewModel window, IWindowShellProvider shellProvider)
     {
@@ -251,13 +260,19 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         return button;
     }
 
-    // On the whole window, because the row with the tabs is in the title bar. Browsers keep most of these for themselves.
+    // On the whole window, because the row with the tabs is in the title bar. Browsers keep some of these for themselves.
     private void AddShortcuts()
     {
         var window = (UIElement)_shellProvider.Shell;
         window.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
 
-        var command = OperatingSystem.IsMacOS() ? VirtualKeyModifiers.Windows : VirtualKeyModifiers.Control;
+#if HAS_UNO
+        if (Keyboard.IsApple)
+        {
+            LeaveCommandWToTabs();
+            Loaded += (_, _) => ListenForCommandKey();
+        }
+#endif
 
         AddShortcut(VirtualKey.T, Tabs.NewTab);
         AddShortcut(VirtualKey.W, () => Tabs.Close(Tabs.Active));
@@ -285,16 +300,87 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
 
         void AddShortcut(VirtualKey key, Action action)
         {
-            KeyboardAccelerator shortcut = new() { Modifiers = command, Key = key };
+            // Uno ignores accelerators with ⌘ in a text box: https://github.com/unoplatform/uno/issues/28124
+            if (Keyboard.IsApple)
+            {
+                _commandShortcuts.Add(key, action);
+                return;
+            }
+
+            KeyboardAccelerator shortcut = new() { Modifiers = VirtualKeyModifiers.Control, Key = key };
             shortcut.Invoked += (_, args) =>
             {
-                args.Handled = !IsDialogOpen();
-                if (args.Handled)
-                {
-                    action();
-                }
+                args.Handled = true;
+                Run(action);
             };
             window.KeyboardAccelerators.Add(shortcut);
+        }
+    }
+
+    // Only the desktop has menus.
+    static partial void LeaveCommandWToTabs();
+
+#if HAS_UNO
+    // On the topmost element, because Uno sends keys there when nothing has the focus:
+    // https://github.com/unoplatform/uno/issues/25004
+    private void ListenForCommandKey()
+    {
+        UIElement top = this;
+        while (VisualTreeHelper.GetParent(top) is UIElement parent)
+        {
+            top = parent;
+        }
+
+        top.PreviewKeyDown -= Top_PreviewKeyDown;
+        top.PreviewKeyDown += Top_PreviewKeyDown;
+    }
+
+    // Not KeyDown, because a text box goes by the key's place: on a French keyboard, it would undo with ⌘W.
+    private void Top_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        var key = Keyboard.GetKey(e);
+        if (e.Handled || Keyboard.GetModifiers(e) != VirtualKeyModifiers.Windows
+            || !_commandShortcuts.TryGetValue(key, out var action))
+        {
+            return;
+        }
+
+        e.Handled = true;
+
+        // Uno's text boxes act on it all the same, by its place, and with a French ⌘W, the last typing would be lost: in this
+        // tab, in the next one or in a dialog. So the focus is elsewhere until the key press is over.
+        // This can go once https://github.com/unoplatform/uno/issues/27026 is fixed.
+        var focused = FocusManager.GetFocusedElement(XamlRoot!);
+        if (key != e.Key && focused is TextBox or PasswordBox or RichEditBox)
+        {
+            _textBox = (Control)focused;
+            IsTabStop = true;
+            Focus(FocusState.Programmatic);
+        }
+
+        // All of them wait, so that they run in the order somebody pressed them.
+        var isDialogOpen = IsDialogOpen();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _textBox?.Focus(FocusState.Programmatic);
+            _textBox = null;
+            IsTabStop = false;
+
+            if (!isDialogOpen)
+            {
+                Run(action);
+            }
+        });
+    }
+#endif
+
+    // Shortcuts do nothing while a dialog is open, but still count as handled. Otherwise, a browser would take Ctrl+W or ⌘W
+    // and close an installed app.
+    private void Run(Action action)
+    {
+        if (!IsDialogOpen())
+        {
+            action();
         }
     }
 
