@@ -51,41 +51,64 @@ public partial class TabsViewModel : ObservableObject
 
     /// <summary>Opens the app's first section in a new tab.</summary>
     [RelayCommand]
-    public void NewTab() => Open(_sections.MenuItems[0].Definition.Open);
+    public void NewTab() => Open(_sections.First.Definition.Open);
 
     /// <summary>
-    /// Opens a page in a new tab.
+    /// Opens a page in a new tab. If that fails, the tab before it is open again, and the exception goes on to the caller.
     /// </summary>
     /// <param name="open">Navigates to the page.</param>
-    /// <param name="key">What the page shows, such as a file's path. If a tab with an equal key is open, it's used instead.</param>
+    /// <param name="key">
+    /// What the page shows, such as a file's path. If a tab with an equal key is open, it's used instead. When that one has
+    /// moved on to another page, this one opens there again, with a way back.
+    /// </param>
     public void Open(Action<INavigationService> open, object? key = null)
     {
-        if (key is not null && Tabs.FirstOrDefault(tab => key.Equals(tab.Key)) is { } existing)
+        var existing = key is null ? null : Tabs.FirstOrDefault(tab => key.Equals(tab.Key));
+        if (existing is not null && Equals(existing.Location, existing.KeyLocation))
         {
             Activate(existing);
             return;
         }
 
         //#if (rating)
-        _window.SkipNextRating = true;
+        _window.SkipNextRating = existing is null;
         //#endif
-        Active = Add(key);
-        open(_navigationService);
+        var previous = Active;
+        var tab = existing ?? Add(key);
+        Active = tab;
+        try
+        {
+            open(_navigationService);
+            tab.KeyLocation = tab.Location;
+        }
+        catch
+        {
+            // The page may be there, but broken. So don't just switch to it next time.
+            tab.KeyLocation = null;
+
+            //#if (rating)
+            _window.SkipNextRating = tab != previous;
+            //#endif
+            Active = previous;
+            if (existing is null)
+            {
+                Remove(tab);
+            }
+
+            throw;
+        }
     }
 
     /// <summary>Opens the first section in a new tab, and every other one in the tab that has it already, if there is one.</summary>
     public void OpenSection(SectionItem section)
     {
-        if (section == _sections.MenuItems[0])
+        if (section == _sections.First)
         {
             NewTab();
             return;
         }
 
         Open(section.Definition.Open, key: section.Section);
-
-        // Its tab may show a page of another section by now.
-        _sections.Choose(section);
     }
 
     public void Activate(DocumentTab tab)
@@ -141,9 +164,7 @@ public partial class TabsViewModel : ObservableObject
             ActivateAt(index < Tabs.Count - 1 ? index + 1 : index - 1);
         }
 
-        Tabs.Remove(tab);
-        tab.Page = null;
-        View?.RemovePages(tab);
+        Remove(tab);
     }
 
     partial void OnActiveChanged(DocumentTab value) => _window.ShowPage(value.Page);
@@ -153,6 +174,13 @@ public partial class TabsViewModel : ObservableObject
         DocumentTab tab = new(key, Close);
         Tabs.Add(tab);
         return tab;
+    }
+
+    private void Remove(DocumentTab tab)
+    {
+        Tabs.Remove(tab);
+        tab.Page = null;
+        View?.RemovePages(tab);
     }
 }
 

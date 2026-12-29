@@ -22,8 +22,14 @@ public sealed partial class DocumentTab : ObservableObject
 
     public string Glyph => Section?.Glyph ?? DocumentGlyph;
 
+    /// <summary>Which page the tab shows: its type and its parameter. The shell sets it after each navigation.</summary>
+    public object? Location { get; set; }
+
     /// <summary>What the tab was opened for, if it should be opened only once.</summary>
     internal object? Key { get; }
+
+    /// <summary>The <see cref="Location"/> of the page that <see cref="Key"/> stands for.</summary>
+    internal object? KeyLocation { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]

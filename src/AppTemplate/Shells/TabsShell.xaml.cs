@@ -85,8 +85,10 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         var previous = RootFrame;
         if (!_frames.TryGetValue(Tabs.Active, out var active))
         {
+            var tab = Tabs.Active;
             active = new();
-            _frames.Add(Tabs.Active, active);
+            active.Navigated += (_, e) => tab.Location = (e.SourcePageType, e.Parameter);
+            _frames.Add(tab, active);
             Pages.Children.Add(active);
         }
 
