@@ -6,7 +6,8 @@
 
 .DESCRIPTION
     A trimmed app can start fine and still break on the first list it shows or the first setting it saves, and no build
-    step notices. CI runs this after packaging; you can run it too. See docs/windows-packaging.md.
+    step notices. CI runs this after packaging, and with -StartOnly for every pull request; you can run it too. See
+    docs/windows-packaging.md.
 
     Everything is found by AutomationId, so the app's language doesn't matter. If you change the app's pages on purpose,
     pass the new ids. An empty id skips that part.
@@ -24,11 +25,20 @@ param(
     # Gets the screenshots, and the app's log when something fails.
     [Parameter(Mandatory)] [string] $Output,
 
+    # Stops once Settings is open. The rest is about trimming, which a plain build doesn't do.
+    [switch] $StartOnly,
+
     # Opened one after another before Settings, such as the navigation items of the pages that show lists.
     [string[]] $Open = @(),
 
     [string] $SettingsItem = 'SettingsItem',
     [string] $ThemeBox = 'ThemeComboBox',
+
+    # Errors in the app's log that are fine here, as a regular expression, such as those of a service CI can't reach.
+    [string] $IgnoreErrors = '',
+
+    # Passed on to the app.
+    [string[]] $AppArguments = @(),
 
     # Missing from the copy that has to fail. The app must need it for starting, but not before OnLaunched.
     [string] $BreakStart = 'Uno.Extensions.Hosting.WinUI.dll'
@@ -71,7 +81,8 @@ function Start-Step([string] $Name) {
 }
 
 function Start-App([string] $From = $Layout) {
-    $run = winapp run $From --manifest $Manifest --detach --json | ConvertFrom-Json
+    $passOn = $AppArguments ? @('--') + $AppArguments : @()
+    $run = winapp run $From --manifest $Manifest --detach --json @passOn | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or -not $run.ProcessId) { throw "winapp run failed ($LASTEXITCODE)" }
     $script:family = ($run.AUMID -split '!')[0]
     $script:app = Get-Process -Id $run.ProcessId -ErrorAction SilentlyContinue
@@ -117,7 +128,24 @@ function Assert-Running {
         }
         if (-not $app.WaitForExit(30000)) { throw 'the app has no window any more, but is still running' }
     }
-    throw ('the app exited with code 0x{0:X8}' -f $app.ExitCode)
+    $reason = Get-LoggedError
+    throw ('the app exited with code 0x{0:X8}' -f $app.ExitCode) + ($reason ? ": $reason" : '')
+}
+
+function Get-AppLog { Get-ChildItem "$env:LOCALAPPDATA/Packages/$family/LocalState/Logs" -Filter *.log -ErrorAction SilentlyContinue }
+
+# The first error since this script started. There is none when the app writes no log file.
+function Get-LoggedError {
+    Get-AppLog | Get-Content | Where-Object {
+        $_ -match '^(\S+ \S+ \S+) \[(ERR|FTL)\] ' -and [datetimeoffset]$Matches[1] -ge $started -and
+            (-not $IgnoreErrors -or $_ -notmatch $IgnoreErrors)
+    } | Select-Object -First 1
+}
+
+# An app can carry on after an error.
+function Assert-NothingLogged {
+    $logged = Get-LoggedError
+    if ($logged) { throw "the app logged an error: $logged. If it's fine, pass -IgnoreErrors with a part of it, $where" }
 }
 
 # $Problem is what to say when it fails: a text, or a script block that builds one from what the app shows by then.
@@ -133,8 +161,19 @@ function Invoke-Ui([string[]] $Arguments, $Problem) {
 
 function Open-Item([string] $Id, [string] $Hint) {
     $null = Invoke-Ui 'wait-for', $Id, '--timeout', 30000 "nothing with the AutomationId '$Id' appeared. $Hint"
-    $null = Invoke-Ui 'invoke', $Id "'$Id' could not be opened"
+    $null = Invoke-Ui 'invoke', $Id {
+        # If the page throws, UI Automation keeps the reason to itself. After a real click the app gets it and logs it.
+        # That takes a new start, because the item is selected by now.
+        Stop-App
+        Start-App
+        Wait-AppWindow
+        $null = winapp ui wait-for $Id --timeout 30000 -a $app.Id --json 2>&1
+        $null = winapp ui click $Id -a $app.Id --json 2>&1
+        Assert-Running
+        "'$Id' could not be opened. The page behind it may throw an exception"
+    }
     Assert-Running
+    Assert-NothingLogged
 }
 
 function Open-Settings {
@@ -210,12 +249,15 @@ function Save-Diagnostics {
     }
 
     if ($family) {
-        Get-ChildItem "$env:LOCALAPPDATA/Packages/$family/LocalState/Logs" -Filter *.log -ErrorAction SilentlyContinue |
-            Copy-Item -Destination $Output
+        Get-AppLog | ForEach-Object {
+            Copy-Item $_ $Output
+            Write-Host "The end of the app's $($_.Name):"
+            Get-Content $_ -Tail 40 | Write-Host
+        }
     }
 }
 
-$where = 'where .github/workflows/_build-windows.yml runs smoke_windows.ps1.'
+$where = "where .github/workflows/$($StartOnly ? 'ci' : '_build-windows').yml runs smoke_windows.ps1."
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $started = Get-Date
 $app = $family = $null
@@ -232,6 +274,7 @@ try {
     Start-App
     Wait-AppWindow
     Assert-Running
+    Assert-NothingLogged
 
     foreach ($id in $Open) {
         Start-Step "Open $id"
@@ -241,11 +284,11 @@ try {
     if ($SettingsItem) {
         Start-Step 'Open Settings'
         Open-Settings
+        if ($ThemeBox) { $box = Find-ThemeBox }
     }
 
-    if ($SettingsItem -and $ThemeBox) {
+    if ($SettingsItem -and $ThemeBox -and -not $StartOnly) {
         Start-Step 'Change the theme'
-        $box = Find-ThemeBox
         $before = Get-Theme $box
         $null = Invoke-Ui 'invoke', $box, '--action', 'expand' "'$ThemeBox' did not open"
         $choice = Find-ThemeChoice $before
@@ -266,7 +309,7 @@ try {
 
     Save-Screenshot 'smoke'
 
-    if ($BreakStart) {
+    if ($BreakStart -and -not $StartOnly) {
         Start-Step 'Break the start'
         Stop-App
         Assert-FailedStart

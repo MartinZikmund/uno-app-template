@@ -144,8 +144,11 @@ If a shell needs a control of its own, put it next to the shell and name it afte
 modifier covers it. If it doesn't use one of the shared parts, exclude that part for it too.
 
 **To run one,** build the Dev channel and choose it in **Settings > Shell**, then restart. That card and
-`RepositoryShells.cs` exist only here. CI starts only the first shell, so try yours yourself, on every kind of head. On
-Windows, run [the smoke test](./windows-packaging.md#the-smoke-test) on a build with your shell chosen.
+`RepositoryShells.cs` exist only here. For one start, pass the name on the command line instead: `--shell=RailShell`.
+
+Every pull request [starts the Windows app](./windows-packaging.md#starting-the-app-on-every-pull-request) once with each
+shell and opens Settings. That finds a shell that doesn't start, not one that looks wrong, so try yours yourself, on every kind
+of head.
 
 ## Testing
 

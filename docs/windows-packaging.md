@@ -99,9 +99,9 @@ each step it checks that the app is still running.
 Then it leaves one file out of a copy of the app and checks that this copy [says it can't start](./startup-failure.md) and
 ends when the message is closed.
 
-When it fails, the error names the step. The run's `dev-windows-smoke` artifact has a screenshot, the elements on the
-screen with their ids and, if the app writes one, its log file. On a public repository anyone with a GitHub account can
-download them, so don't log secrets.
+When it fails, the error names the step, and the end of the app's log is below it. The run's `dev-windows-smoke` artifact
+has a screenshot, the elements on the screen with their ids and, if the app writes one, its whole log file. On a public
+repository anyone with a GitHub account can see them, so don't log secrets.
 
 The test finds things by `AutomationId`, never by their text. **When your app's pages change**, tell the script in the
 "Smoke test the packaged app" step of `_build-windows.yml`:
@@ -112,6 +112,7 @@ The test finds things by `AutomationId`, never by their text. **When your app's 
 | `-ThemeBox` | `ThemeComboBox` | the theme setting has another id. `''` skips the theme and the restart |
 | `-SettingsItem` | `SettingsItem` | the app opens Settings another way. `''` skips Settings and the theme |
 | `-BreakStart` | `Uno.Extensions.Hosting.WinUI.dll` | your app starts without that file. Pass another one it needs. `''` skips the failed start |
+| `-IgnoreErrors 'Loading prices failed'` | nothing | your app logs an error that's fine here, such as one about a service that CI can't reach. It's a regular expression |
 
 Every section in the navigation has an id like that: its name in `NavigationSection`, followed by `Item`.
 
@@ -130,6 +131,37 @@ $manifest = (Get-ChildItem $bin -Recurse -Filter AppxManifest.xml |
 ```
 
 It opens the app's window, and removes the app with its settings at the end.
+<!--#if (ci)-->
+
+### Starting the app on every pull request
+
+A missing service or XAML resource doesn't fail the build, only the start. So `ci.yml` starts every Release build it makes of
+the Windows app, using the same script with `-StartOnly`. That opens the first page and Settings and stops there, because the
+rest of the smoke test is about trimming. It adds about 20 seconds.
+
+| It finds | It doesn't find |
+|---|---|
+| A service that isn't registered | Mistakes on other pages, until you add them with `-Open` |
+| A XAML resource or a file that's missing in `App.xaml`, the shell, the first page or Settings | A page that opens but looks wrong |
+| An exception while the app starts or opens those pages, also in an `async void` method | What only breaks in the trimmed app, which the smoke test on `main` finds |
+| An app that hangs for a minute or ends early | What only breaks on another platform |
+| An error in the app's log, if it writes one | |
+
+WinUI ends an app when a page throws while it opens. So when the app still runs and shows its navigation, the first page is
+there. It runs on Windows because on the other platforms Uno leaves out a missing resource without saying so.
+
+The parameters above work here too, in the "Start the app" step of `ci.yml`. If it fails, the reason is in the job's output,
+and the screenshot and the log are in the run's `start-failure` artifact. An app without a log file often shows only an exit
+code such as `0xC000027B`, WinUI's code for an exception that nobody caught. Then start the app from your IDE to see it.
+
+To run it on your machine, for example because `ci.yml` skips pull requests in a private repository:
+
+```powershell
+dotnet build src/AppTemplate/AppTemplate.csproj -c Release -f net11.0-windows10.0.26100
+$build = 'src/AppTemplate/bin/Release/net11.0-windows10.0.26100'
+./.github/scripts/smoke_windows.ps1 -StartOnly -Layout $build -Manifest "$build/AppxManifest.xml" -Output "$env:TEMP/smoke"
+```
+<!--#endif-->
 
 ## Per-architecture publish
 
