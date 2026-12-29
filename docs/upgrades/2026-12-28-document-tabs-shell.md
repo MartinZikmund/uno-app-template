@@ -33,7 +33,10 @@ Only apps that want the tabs. Skip this if your app has another shell and should
 
    Copy these into your app, then delete it:
 
-   - `src/AppTemplate/Shells/TabsShell.xaml`, `TabsShell.xaml.cs` and `IShell.cs`
+   - `src/AppTemplate/Shells/TabsShell.xaml`, `TabsShell.xaml.cs`, `TabsShell.Mac.cs` if your app runs on desktop, and
+     `IShell.cs`
+   - `src/AppTemplate.Core/Infrastructure/Keyboard.cs` and
+     `tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs`
    - `src/AppTemplate.Core/ViewModels/DocumentTab.cs`, `TabsViewModel.cs` and `WindowShellViewModel.cs`. If you've changed the
      last one, add only `CurrentPage`, which replaces the `_currentPage` field, and with the rating prompt `SkipNextRating`,
      `_pagesShown` and the check at the start of `ShowPage`.
