@@ -11,6 +11,9 @@ public class BuildTests
 {
     private const string _desktop = "net11.0-desktop";
 
+    // Harder to get right than a plain name, so the app with everything on and one app per platform have it.
+    private const string _dottedName = "Contoso.Photos";
+
     // Without this, the matrix fills a CI runner's disk.
     [TestCleanup]
     public void DeleteBuildOutput() => TemplateFixture.DeleteBuildOutput(TemplateFixture.WorkRoot);
@@ -31,12 +34,12 @@ public class BuildTests
     [TestMethod]
     public void Default_BuildsAndItsTestsPass()
     {
-        var app = TemplateFixture.Generate("b-default", "Contoso");
+        var app = TemplateFixture.Generate("b-default", _dottedName);
         GitInit(app);
 
         Build(app, _desktop);
 
-        var test = TemplateFixture.Run("dotnet", ["test", app.Path("tests/Contoso.Core.Tests/Contoso.Core.Tests.csproj")], app.Root);
+        var test = TemplateFixture.Run("dotnet", ["test", app.Path($"tests/{app.Name}.Core.Tests/{app.Name}.Core.Tests.csproj")], app.Root);
         test.Should().Contain("succeeded:").And.NotContain("failed: 1");
     }
 
@@ -154,7 +157,7 @@ public class BuildTests
     [DataRow("tvos", "net11.0-tvos")]
     public void SinglePlatform_Builds(string platform, string framework)
     {
-        var app = TemplateFixture.Generate($"b-only-{platform}", "Contoso", "--platforms", platform);
+        var app = TemplateFixture.Generate($"b-only-{platform}", _dottedName, "--platforms", platform);
         GitInit(app);
 
         Build(app, framework);

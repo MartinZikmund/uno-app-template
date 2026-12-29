@@ -56,7 +56,7 @@ public class CloneTests
     private static (GeneratedApp App, string Log) Create(string scenario, string hive)
     {
         var output = Path.Combine(TemplateFixture.WorkRoot, scenario);
-        var log = TemplateFixture.Run("dotnet", ["new", "mzuno-app", "-n", "ContosoNotes", "-o", output, "--debug:custom-hive", hive], TemplateFixture.WorkRoot);
+        var log = TemplateFixture.Run("dotnet", ["new", "mzuno-app", "-n", "ContosoNotes", "-o", output, TemplateFixture.NoUpdateCheck, "--debug:custom-hive", hive], TemplateFixture.WorkRoot);
         return (new GeneratedApp(output, "ContosoNotes"), log);
     }
 

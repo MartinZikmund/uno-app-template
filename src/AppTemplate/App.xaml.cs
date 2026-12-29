@@ -63,17 +63,24 @@ public partial class App : Application, IApplication
 
     public App()
     {
-        this.InitializeComponent();
-        //#if (fileLogging)
-        StartFileLogging();
-        //#endif
+        try
+        {
+            //#if (fileLogging)
+            StartFileLogging();
+            //#endif
+            this.InitializeComponent();
+        }
+        catch (Exception ex)
+        {
+            HandleStartupFailure(ex);
+            throw;
+        }
     }
 
     protected Window? MainWindow { get; private set; }
     protected IHost? Host { get; private set; }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
-    //#if (fileLogging)
     {
         try
         {
@@ -81,15 +88,11 @@ public partial class App : Application, IApplication
         }
         catch (Exception ex)
         {
-            Log.LogCritical(ex, "Application startup failed");
-
-            // A half-started app is worse than a crash, so let it surface.
-            throw;
+            HandleStartupFailure(ex);
         }
     }
 
     private async Task LaunchAsync(LaunchActivatedEventArgs args)
-    //#endif
     {
         var builder = this.CreateBuilder(args)
             .Configure(host => host
@@ -212,6 +215,9 @@ public partial class App : Application, IApplication
         //#endif
         //#if (topShell)
         services.AddScoped<IShell, TopShell>();
+        //#endif
+        //#if (storeShell)
+        services.AddScoped<IShell, StoreShell>();
         //#endif
         //#if (explorerShell)
         services.AddScoped<IShell, ExplorerShell>();

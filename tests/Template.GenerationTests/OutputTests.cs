@@ -290,7 +290,8 @@ public class OutputTests
         var app = TemplateFixture.Generate("file-logging-leftovers", "App1", "--file-logging", "false");
 
         app.Read("src/Directory.Build.props").Should().NotContain("LoggingSerilog");
-        app.Read("src/App1/App.xaml.cs").Should().NotContain("LaunchAsync").And.NotContain("LogFolder");
+        app.Read("src/App1/App.xaml.cs").Should().NotContain("StartFileLogging").And.NotContain("LogFolder");
+        app.Read("src/App1/App.StartupFailure.cs").Should().NotContain("Log.").And.NotContain("_logFolder").And.NotContain("_bootstrapLogger");
         app.Read("src/App1/Views/SettingsView.xaml").Should().NotContain("OpenLogsFolder");
         app.Read("src/App1.Core/ViewModels/SettingsViewModel.cs").Should().NotContain("LogsFolder");
         foreach (var language in new[] { "en", "cs" })

@@ -140,7 +140,8 @@ Step 6 concerns every app.
    ```
 
 6. Look for the same mistake in your own code. Search for `async void`, `+= async` and `TryEnqueue(async`. Each of them needs
-   a `try`/`catch` around everything it does, and the `catch` has to log. Only `OnLaunched` should throw again.
+   a `try`/`catch` around everything it does, and the `catch` has to log. `OnLaunched` also has to end the app, see
+   [the note about that](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-startup-failure.md).
 
 ## Verify
 

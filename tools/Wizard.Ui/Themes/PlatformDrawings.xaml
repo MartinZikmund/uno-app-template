@@ -1,0 +1,253 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MZikmund.UnoApp.WizardUi.Controls">
+
+    <!--
+        One drawing per platform, called PlatformDrawing.{id} after its id in template.json. A test fails for a platform without one.
+        It's 48 x 32 and shows the devices the platform is for, not anybody's logo. The wizard also uses it at two thirds of
+        that size, so draw little and keep lines at 1.5 or more. The brushes are the ones of the shell drawings.
+    -->
+
+    <Style TargetType="controls:PlatformDrawing">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:PlatformDrawing">
+                    <ContentPresenter
+                        Width="48"
+                        Height="32"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  A tablet behind a phone with a camera hole and three buttons  -->
+    <DataTemplate x:Key="PlatformDrawing.android">
+        <Canvas>
+            <Path
+                Data="M5,4 h24 a3,3 0 0 1 3,3 v16 a3,3 0 0 1 -3,3 h-24 a3,3 0 0 1 -3,-3 v-16 a3,3 0 0 1 3,-3 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M8,10 h10 M8,15 h6"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path
+                Data="M30.5,1 h11.0 a3.5,3.5 0 0 1 3.5,3.5 v23.0 a3.5,3.5 0 0 1 -3.5,3.5 h-11.0 a3.5,3.5 0 0 1 -3.5,-3.5 v-23.0 a3.5,3.5 0 0 1 3.5,-3.5 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M36,5 h0.1"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path Data="M32,9.5 h8 a1,1 0 0 1 1,1 v4 a1,1 0 0 1 -1,1 h-8 a1,1 0 0 1 -1,-1 v-4 a1,1 0 0 1 1,-1 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path
+                Data="M32,27 h0.1 M36,27 h0.1 M40,27 h0.1"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.75" />
+        </Canvas>
+    </DataTemplate>
+
+    <!--  A tablet on its end behind a phone with a pill at the top  -->
+    <DataTemplate x:Key="PlatformDrawing.ios">
+        <Canvas>
+            <Path
+                Data="M7,1 h18 a3,3 0 0 1 3,3 v24 a3,3 0 0 1 -3,3 h-18 a3,3 0 0 1 -3,-3 v-24 a3,3 0 0 1 3,-3 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M9,7 h10 M9,12 h6"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path
+                Data="M28.5,5 h7.0 a4.5,4.5 0 0 1 4.5,4.5 v17.0 a4.5,4.5 0 0 1 -4.5,4.5 h-7.0 a4.5,4.5 0 0 1 -4.5,-4.5 v-17.0 a4.5,4.5 0 0 1 4.5,-4.5 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M30.5,9 h3"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2.25" />
+            <Path Data="M29.5,13.5 h5.0 a1.5,1.5 0 0 1 1.5,1.5 v3.0 a1.5,1.5 0 0 1 -1.5,1.5 h-5.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-3.0 a1.5,1.5 0 0 1 1.5,-1.5 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path
+                Data="M30,27.5 h4"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+        </Canvas>
+    </DataTemplate>
+
+    <!--  A television with a play button  -->
+    <DataTemplate x:Key="PlatformDrawing.tvos">
+        <Canvas>
+            <Path
+                Data="M6.5,2 h35.0 a2.5,2.5 0 0 1 2.5,2.5 v18.0 a2.5,2.5 0 0 1 -2.5,2.5 h-35.0 a2.5,2.5 0 0 1 -2.5,-2.5 v-18.0 a2.5,2.5 0 0 1 2.5,-2.5 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M24,25 v5 M16,30.5 h16"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M21,9 v9 l7.5,-4.5 Z"
+                Fill="{ThemeResource DrawingAccentBrush}"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+        </Canvas>
+    </DataTemplate>
+
+    <!--  One window with a pane of sections  -->
+    <DataTemplate x:Key="PlatformDrawing.windows">
+        <Canvas>
+            <Path
+                Data="M7,2 h34 a3,3 0 0 1 3,3 v22 a3,3 0 0 1 -3,3 h-34 a3,3 0 0 1 -3,-3 v-22 a3,3 0 0 1 3,-3 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M4,9 h40"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M32,5.5 h0.1 M36,5.5 h0.1 M40,5.5 h0.1"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.75" />
+            <Path
+                Data="M9,19 h6 M9,24 h6"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path
+                Data="M9,14 h6"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path Data="M20,13 h19 v12 h-19 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+        </Canvas>
+    </DataTemplate>
+
+    <!--  Three windows of three systems  -->
+    <DataTemplate x:Key="PlatformDrawing.desktop">
+        <Canvas>
+            <Path
+                Data="M4.0,1.5 h23.0 a2.5,2.5 0 0 1 2.5,2.5 v13.0 a2.5,2.5 0 0 1 -2.5,2.5 h-23.0 a2.5,2.5 0 0 1 -2.5,-2.5 v-13.0 a2.5,2.5 0 0 1 2.5,-2.5 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M6,5.5 h0.1 M10,5.5 h0.1 M14,5.5 h0.1"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.75" />
+            <Path
+                Data="M6,11 h7"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path
+                Data="M19.5,8 h24.5 a2.5,2.5 0 0 1 2.5,2.5 v17.0 a2.5,2.5 0 0 1 -2.5,2.5 h-24.5 a2.5,2.5 0 0 1 -2.5,-2.5 v-17.0 a2.5,2.5 0 0 1 2.5,-2.5 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M17,15 h29.5"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M34.5,11.5 h0.1 M38.5,11.5 h0.1 M42.5,11.5 h0.1"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.75" />
+            <Path
+                Data="M22,20 h12"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path
+                Data="M22,25 h18"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+        </Canvas>
+    </DataTemplate>
+
+    <!--  A browser with an address and a globe  -->
+    <DataTemplate x:Key="PlatformDrawing.wasm">
+        <Canvas>
+            <Path
+                Data="M7,2 h34 a3,3 0 0 1 3,3 v22 a3,3 0 0 1 -3,3 h-34 a3,3 0 0 1 -3,-3 v-22 a3,3 0 0 1 3,-3 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M4,10 h40"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M9,6 h0.1"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2" />
+            <Path
+                Data="M15,6 h20"
+                Stroke="{ThemeResource DrawingQuietBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2.5" />
+            <Path
+                Data="M24,14 a6,6 0 1 1 0,12 a6,6 0 1 1 0,-12 M18,20 h12 M24,14 c-3.5,3.5 -3.5,8.5 0,12 c3.5,-3.5 3.5,-8.5 0,-12"
+                Stroke="{ThemeResource DrawingAccentBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+        </Canvas>
+    </DataTemplate>
+
+    <!--  For a platform without a drawing  -->
+    <DataTemplate x:Key="PlatformDrawing.other">
+        <Canvas>
+            <Path
+                Data="M16,3 h16 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-16 a5,5 0 0 1 -5,-5 v-16 a5,5 0 0 1 5,-5 Z"
+                Fill="{ThemeResource DrawingPageBrush}"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M20.5,16 h0.1 M24,16 h0.1 M27.5,16 h0.1"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="2.25" />
+        </Canvas>
+    </DataTemplate>
+</ResourceDictionary>

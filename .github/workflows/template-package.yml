@@ -29,7 +29,7 @@ jobs:
     name: Generated output and upgrades
     if: github.repository == 'MartinZikmund/uno-app-template'
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,8 +40,12 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      # Every test writes an app or more to the temp folder. On the system disk, that takes twice as long.
       - name: Output, leak, link and upgrade tests
         shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: dotnet test tests/Template.GenerationTests/Template.GenerationTests.csproj --filter "TestCategory!=Build"
 
   builds:

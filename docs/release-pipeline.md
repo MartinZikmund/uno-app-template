@@ -136,9 +136,7 @@ every problem it found, when:
 - the password is wrong, or the `.p12` has no private key or the key of another certificate
 - the profile doesn't contain the certificate, or is for another bundle id or platform
 - the profile of a release isn't an App Store profile
-- `APPLE_CODESIGN_KEY` or the variable with the profile's name says something else than the files. For the key,
-  `Apple Distribution` is enough
-- one of those two has a comma or a semicolon, because MSBuild cuts the value there. Write `%2C` or `%3B` instead
+- `APPLE_CODESIGN_KEY` says something else than the certificate. `Apple Distribution` is enough
 <!--#if (useMacAppStore)-->
 - `APPLE_MAC_INSTALLER_P12_BASE64` has another kind of certificate than Mac Installer Distribution
 <!--#endif-->
@@ -146,8 +144,6 @@ every problem it found, when:
 It only warns when the certificate or the profile expires within 30 days, and when a Dev build has an expired profile or an
 App Store one, because it still builds, but nobody can install it. The log shows dates and what to fix, never a name, a team
 id or a password.
-
-With `Automatic` instead of a profile's name, an expired profile always stops the build, because the SDK then skips it.
 
 <!--#if (hasTvos)-->
 A tvOS release with an expired profile, or without an App Store one, only gets a warning too, because nothing uploads that
@@ -224,7 +220,7 @@ push and triggers `release.yml` the normal way.
 |---|---|---|
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` | Android build | any one missing ⇒ unsigned AAB, job green, Play jobs skip |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play publish, with `vars.ANDROID_PACKAGE_NAME` | Play jobs skip green |
-| `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISIONING_PROFILE_BASE64`, `APPLE_CODESIGN_KEY`, `APPLE_TEAM_ID` | iOS build, with `vars.APPLE_PROVISIONING_PROFILE_NAME` | any one missing ⇒ simulator build; TestFlight and App Store jobs skip |
+| `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISIONING_PROFILE_BASE64`, `APPLE_CODESIGN_KEY`, `APPLE_TEAM_ID` | iOS build | any one missing ⇒ simulator build; TestFlight and App Store jobs skip |
 | `KEYCHAIN_PASSWORD` | iOS build | optional: a random one is generated |
 | `APPLE_ADHOC_PROVISIONING_PROFILE_BASE64` | iOS build on `main` | `main` falls back to a simulator build |
 | `APPLE_TVOS_PROVISIONING_PROFILE_BASE64`, `APPLE_TVOS_ADHOC_PROVISIONING_PROFILE_BASE64` | tvOS build | simulator build with a smoke test |
@@ -241,7 +237,6 @@ Microsoft account will not authenticate.
 |---|---|
 | `ANDROID_PACKAGE_NAME` | Play listing id, e.g. `dev.mzikmund.apptemplate`. Required by the Play jobs. |
 | `APPSTORE_APP_ID` | numeric App Store Connect app id, used by every review-submission call |
-| `APPLE_PROVISIONING_PROFILE_NAME` | profile **name**, not UUID — names survive regeneration, UUIDs do not |
 | `MS_STORE_PRODUCT_ID` | 12-character Store id from Partner Center |
 | `WINDOWS_STORE_IDENTITY_NAME`, `WINDOWS_STORE_PUBLISHER`, `WINDOWS_STORE_PUBLISHER_DISPLAY_NAME` | the three Partner Center → *Product identity* values, stamped into the manifest. All unset ⇒ the manifest is left alone; only some set ⇒ the Prod build fails. See `docs/windows-packaging.md`. |
 | `VERSION_CODE_OFFSET` | only for an app already live on Play above the computed versionCode |

@@ -53,11 +53,13 @@
       "choices": [
         { "choice": "left", "displayName": "Left navigation", "description": "A pane with the sections on the left. Fits most apps." },
         { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." },
+        { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." },
         { "choice": "explorer", "displayName": "Explorer", "description": "Folders, a list and details, like File Explorer. For content in levels." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
     "topShell": { "type": "computed", "value": "(shell == top)" },
+    "storeShell": { "type": "computed", "value": "(shell == store)" },
     "explorerShell": { "type": "computed", "value": "(shell == explorer)" },
 
     "title": {
@@ -101,6 +103,18 @@
       "generator": "coalesce",
       "parameters": { "sourceVariableName": "appId", "fallbackVariableName": "appIdDefault" },
       "replaces": "dev.mzikmund.apptemplate"
+    },
+    "jsonContextName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "jsonContextName",
+      "replaces": "AppTemplateJsonContext"
+    },
+    "jsonContextFile": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "jsonContextFile",
+      "fileRename": "AppTemplateJsonContext"
     },
     "iosShortName": {
       "type": "derived",
@@ -324,6 +338,10 @@
   },
   "forms": {
     "alnum": { "identifier": "replace", "pattern": "[^A-Za-z0-9]", "replacement": "" },
+    "withoutDots": { "identifier": "replace", "pattern": "\\.", "replacement": "" },
+    "addJsonContext": { "identifier": "replace", "pattern": "$", "replacement": "JsonContext" },
+    "jsonContextName": { "identifier": "chain", "steps": [ "withoutDots", "safe_name", "addJsonContext" ] },
+    "jsonContextFile": { "identifier": "chain", "steps": [ "withoutDots", "addJsonContext" ] },
     "lower": { "identifier": "lowerCase" },
     "lowerAlnum": { "identifier": "chain", "steps": [ "alnum", "lower" ] },
     "firstSeven": { "identifier": "replace", "pattern": "^(.{7}).*$", "replacement": "$1" },
@@ -590,6 +608,18 @@
           ]
         },
         {
+          "condition": "(!storeShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/StoreShell.*"
+          ]
+        },
+        {
+          "condition": "(storeShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/NavigationViewSections.cs"
+          ]
+        },
+        {
           "condition": "(!explorerShell)",
           "exclude": [
             "src/AppTemplate/Shells/ExplorerShell.*",
@@ -751,7 +781,6 @@
           "condition": "(!ci)",
           "exclude": [
             ".github/workflows/ci.yml",
-            ".github/workflows/todo.yml",
             ".github/dependabot.yml"
           ]
         },
