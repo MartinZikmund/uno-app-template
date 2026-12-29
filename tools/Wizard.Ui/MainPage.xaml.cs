@@ -27,7 +27,8 @@ public sealed partial class MainPage : Page
 
     public static string NameOrPlaceholder(string name) => name.Trim() is { Length: > 0 } trimmed ? trimmed : "Your app";
 
-    public static string VersionText(string version) => version.Length > 0 ? $"Template {version}" : "";
+    /// <summary>A phone only has room for the number.</summary>
+    public static string VersionText(string version, bool isWide) => version.Length > 0 && isWide ? $"Template {version}" : version;
 
     public static string CreateText(bool isBusy) => isBusy ? "Creating" : "Create app";
 

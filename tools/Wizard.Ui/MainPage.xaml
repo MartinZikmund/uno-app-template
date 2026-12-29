@@ -56,7 +56,7 @@
                 VerticalAlignment="Center"
                 AutomationProperties.AutomationId="VersionText"
                 Style="{StaticResource SecondaryTextBlockStyle}"
-                Text="{x:Bind local:MainPage.VersionText(ViewModel.Version), Mode=OneWay}"
+                Text="{x:Bind local:MainPage.VersionText(ViewModel.Version, Navigation.IsPaneVisible), Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="NoWrap" />
         </Grid>
