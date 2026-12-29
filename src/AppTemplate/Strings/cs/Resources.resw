@@ -117,6 +117,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ResourceLanguage" xml:space="preserve">
+    <value>cs</value>
+    <comment>Don't translate. The language of this file, which decides the plural forms. See docs/localization.md.</comment>
+  </data>
   <data name="ApplicationName" xml:space="preserve">
     <value>App Template</value>
   </data>
@@ -141,6 +145,12 @@
     <comment>{0} is the git worktree name; shown under the version in About for local worktree builds.</comment>
   </data>
   <!--#endif-->
+  <data name="PrivacyPolicy" xml:space="preserve">
+    <value>Zásady ochrany osobních údajů</value>
+  </data>
+  <data name="PrivacyPolicyDescription" xml:space="preserve">
+    <value>Jak aplikace nakládá s vašimi údaji</value>
+  </data>
   <data name="FeedbackAndContributing" xml:space="preserve">
     <value>Zp&#283;tn&#225; vazba a p&#345;ispívání</value>
   </data>
@@ -188,9 +198,43 @@
   <data name="Back" xml:space="preserve">
     <value>Zp&#283;t</value>
   </data>
+  <!--#if (menuShell)-->
+  <data name="FileMenu" xml:space="preserve">
+    <value>Soubor</value>
+  </data>
+  <data name="GoMenu" xml:space="preserve">
+    <value>P&#345;ej&#237;t</value>
+  </data>
+  <data name="HelpMenu" xml:space="preserve">
+    <value>N&#225;pov&#283;da</value>
+  </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Nab&#237;dka</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Ukon&#269;it</value>
+  </data>
+  <!--#if (useDialogs)-->
+  <data name="VersionFormat" xml:space="preserve">
+    <value>Verze {0}</value>
+  </data>
+  <!--#endif-->
+  <!--#endif-->
   <data name="More" xml:space="preserve">
     <value>V&#237;ce</value>
   </data>
+  <!--#if (tabsShell)-->
+  <data name="NewTab" xml:space="preserve">
+    <value>Nov&#225; karta</value>
+  </data>
+  <data name="CloseTab" xml:space="preserve">
+    <value>Zav&#345;&#237;t kartu</value>
+  </data>
+  <data name="OpenTabsFormat" xml:space="preserve">
+    <value>Otev&#345;en&#233; karty: {0}</value>
+    <comment>{0} is their number.</comment>
+  </data>
+  <!--#endif-->
   <!--#if (rating)-->
   <data name="RateApp" xml:space="preserve">
     <value>Ohodnotit aplikaci</value>

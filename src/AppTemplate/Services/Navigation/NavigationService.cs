@@ -15,6 +15,7 @@ public sealed class NavigationService : INavigationService
     private readonly Dictionary<Type, Type> _viewModelToViewMap = new();
     private bool _initialized;
 #if HAS_UNO
+    private Frame? _openFrame;
     private bool _backRequestedSubscribed;
 #endif
 
@@ -29,11 +30,20 @@ public sealed class NavigationService : INavigationService
 
     public NavigationSection? CurrentSection { get; private set; }
 
+    public bool HasPage => Frame.Content is not null;
+
     public void Initialize()
     {
         _initialized = true;
+        CurrentSection = GetOpenSection();
 #if HAS_UNO
-		Frame.Navigated += OnFrameNavigated;
+		if (_openFrame is not null)
+		{
+			_openFrame.Navigated -= OnFrameNavigated;
+		}
+
+		_openFrame = Frame;
+		_openFrame.Navigated += OnFrameNavigated;
 		UpdateBackRequestedSubscription();
 #endif
     }
@@ -105,6 +115,11 @@ public sealed class NavigationService : INavigationService
 		UpdateBackRequestedSubscription();
 #endif
     }
+
+    // A page without a section belongs to the one that was open before it.
+    private NavigationSection? GetOpenSection() =>
+        Frame.BackStack.Select(entry => entry.SourcePageType).Append(Frame.CurrentSourcePageType).OfType<Type>()
+            .Select(GetNavigationInfo).LastOrDefault(info => info is not null)?.Section;
 
     private static NavigationInfoAttribute? GetNavigationInfo(Type viewType)
     {

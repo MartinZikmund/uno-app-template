@@ -12,6 +12,9 @@ public record AppConfig
     public string? MicrosoftStoreId { get; init; }
 
     //#endif
+    /// <summary>Address of the privacy policy, shown under Settings. Leave empty to hide it.</summary>
+    public string? PrivacyPolicyUrl { get; init; }
+
     /// <summary>GitHub repository URL shown under Settings. Leave empty to hide it.</summary>
     public string? RepositoryUrl { get; init; }
 }

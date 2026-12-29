@@ -1,0 +1,166 @@
+﻿<UserControl
+    x:Class="AppTemplate.Shells.MenuShell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:AppTemplate.Controls"
+    xmlns:markup="using:AppTemplate.Markup"
+    KeyboardAcceleratorPlacementMode="Hidden">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  The menus, or on phones a button with all of them  -->
+        <Grid MinHeight="48" Padding="4,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!--  The title bar has it where there is one.  -->
+            <Button
+                Width="48"
+                VerticalAlignment="Stretch"
+                AutomationProperties.AutomationId="BackButton"
+                AutomationProperties.Name="{markup:Localize Key=Back}"
+                Command="{x:Bind Window.GoBackCommand}"
+                Style="{StaticResource SubtleButtonStyle}"
+                Visibility="{x:Bind GetBackVisibility(Window.CanGoBack), Mode=OneWay}">
+                <FontIcon
+                    FontSize="16"
+                    Glyph="&#xE72B;"
+                    MirroredWhenRightToLeft="True" />
+            </Button>
+
+            <MenuBar
+                x:Name="MenuBar"
+                Grid.Column="2"
+                VerticalAlignment="Center" />
+
+            <Button
+                x:Name="MenuButton"
+                Grid.Column="1"
+                Width="48"
+                VerticalAlignment="Stretch"
+                AutomationProperties.AutomationId="MenuButton"
+                AutomationProperties.Name="{markup:Localize Key=Menu}"
+                Style="{StaticResource SubtleButtonStyle}"
+                Visibility="Collapsed">
+                <Button.Flyout>
+                    <MenuFlyout x:Name="PhoneMenu" Placement="BottomEdgeAlignedLeft" />
+                </Button.Flyout>
+                <FontIcon FontSize="16" Glyph="&#xE700;" />
+            </Button>
+            <TextBlock
+                x:Name="PageTitle"
+                Grid.Column="2"
+                Margin="8,0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="{x:Bind Window.Title, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="NoWrap"
+                Visibility="Collapsed" />
+
+            <Border
+                Grid.Column="3"
+                Margin="8,0,4,0"
+                VerticalAlignment="Center"
+                Visibility="{x:Bind BadgeVisibility}">
+                <controls:DevChannelBadge />
+            </Border>
+        </Grid>
+
+        <!--  The most used commands  -->
+        <Grid
+            x:Name="CommandRow"
+            Grid.Row="1"
+            Padding="4,0"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,0,0,1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <CommandBar
+                x:Name="CommandBar"
+                HorizontalAlignment="Left"
+                Background="Transparent"
+                DefaultLabelPosition="Right"
+                DynamicOverflowItemsChanging="CommandBar_DynamicOverflowItemsChanging"
+                OverflowButtonVisibility="Collapsed" />
+            <!--
+                Not CommandBar's own button. On Uno, its menu often opens upwards, over the menus, and stays open after a click
+                next to it: https://github.com/unoplatform/uno/issues/24673 and 24674.
+            -->
+            <Button
+                x:Name="MoreButton"
+                Grid.Column="1"
+                Width="48"
+                Height="48"
+                AutomationProperties.AutomationId="MoreItem"
+                AutomationProperties.Name="{markup:Localize Key=More}"
+                Style="{StaticResource SubtleButtonStyle}"
+                ToolTipService.ToolTip="{markup:Localize Key=More}"
+                Visibility="Collapsed">
+                <Button.Flyout>
+                    <MenuFlyout x:Name="MoreMenu" Placement="BottomEdgeAlignedRight" />
+                </Button.Flyout>
+                <FontIcon FontSize="16" Glyph="&#xE712;" />
+            </Button>
+            <StackPanel
+                x:Name="CommandBarEnd"
+                Grid.Column="2"
+                Orientation="Horizontal" />
+        </Grid>
+
+        <Frame x:Name="PageFrame" Grid.Row="2" />
+
+        <!--  Two elements, because the bar is hidden in a wide window, and its content behind the on-screen keyboard.  -->
+        <Border
+            x:Name="PhoneBar"
+            Grid.Row="3"
+            Visibility="Collapsed">
+            <!--  No background: the window's own continues behind the phone's gesture bar.  -->
+            <Grid
+                x:Name="PhoneBarButtons"
+                MinHeight="64"
+                Padding="4"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0"
+                TabFocusNavigation="Once"
+                XYFocusKeyboardNavigation="Enabled" />
+        </Border>
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <!--  CommandBar takes out the commands that don't fit, and they go to "More".  -->
+                <VisualState x:Name="WideOrMedium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource MediumWindowWidth}" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="Phone">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="MenuBar.Visibility" Value="Collapsed" />
+                        <Setter Target="MenuButton.Visibility" Value="Visible" />
+                        <Setter Target="PageTitle.Visibility" Value="Visible" />
+                        <Setter Target="CommandRow.Visibility" Value="Collapsed" />
+                        <Setter Target="PhoneBar.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>
