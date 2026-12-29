@@ -126,9 +126,12 @@ static Command BuildWizard()
             throw new CliException($"No wizard UI found in {ui}. Use 'mzuno-app new', or pass --ui-root.");
         }
 
+        // Every app gets its own runner. This one is only for the error, which should come now and not with the first app.
+        var templateSource = parse.GetValue(source);
+        _ = TemplateRunner.ForCurrentVersion(templateSource);
         WizardServer server = new(
             Bundled.Manifest(),
-            TemplateRunner.ForCurrentVersion(parse.GetValue(source)),
+            () => TemplateRunner.ForCurrentVersion(templateSource),
             Path.GetFullPath(ui),
             parse.GetValue(outputRoot) ?? Environment.CurrentDirectory);
         await server.RunAsync(parse.GetValue(port), !parse.GetValue(noBrowser), cancellationToken);
