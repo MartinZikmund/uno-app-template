@@ -32,4 +32,16 @@ public class CleanedNameTests
         references.Should().OnlyContain(path => File.Exists(path));
         app.Exists($"src/{cleanName}.slnx").Should().BeTrue();
     }
+
+    // Android would put the x there itself, and then its id differs from the other platforms.
+    [TestMethod]
+    [DataRow("2048Game", "_2048Game", "com.example.x2048game")]
+    [DataRow("Contoso.2048", "Contoso._2048", "com.example.contoso2048")]
+    [DataRow("Contoso-Photos", "Contoso_Photos", "com.example.contosophotos")]
+    public void DefaultAppId_HasALetterFirstInEachPart(string name, string cleanName, string expected)
+    {
+        var app = TemplateFixture.Generate($"cleaned-id-{name}", name);
+
+        app.Read($"src/{cleanName}/{cleanName}.csproj").Should().Contain($"<ApplicationId>{expected}</ApplicationId>");
+    }
 }
