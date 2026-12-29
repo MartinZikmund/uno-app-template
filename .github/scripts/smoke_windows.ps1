@@ -97,14 +97,18 @@ function Stop-App {
 
 # Closes the app as its user would. Errors and crashes count here too, because that's when apps save things.
 function Close-App {
-    if ($app.CloseMainWindow() -and $app.WaitForExit(10000)) {
-        if ($app.ExitCode -ne 0) { throw Get-ExitReason }
-    }
-    else {
+    $asked = $app.CloseMainWindow()
+    # An app that crashed has no window any more, but stays while Windows writes the crash report.
+    if (-not $app.WaitForExit(10000) -and -not (Get-AppWindow)) { $null = $app.WaitForExit(30000) }
+
+    $forced = -not $app.HasExited
+    if (-not $forced -and $app.ExitCode -ne 0) { throw Get-ExitReason }
+    if ($forced -or -not $asked) {
         # Not a failure, because an app may ask whether to save, or stay in the tray.
-        Write-Host "::warning title=Smoke test::$step`: the app was still running 10 s after it was asked to close, so it was ended by force"
-        Stop-App
+        $problem = $asked ? 'the app was still running after it was asked to close' : 'the app had no window that could be closed'
+        Write-Host "::warning title=Smoke test::$step`: $problem$($forced ? ', so it was ended by force' : '')"
     }
+    if ($forced) { Stop-App }
     Assert-NothingLogged
 }
 
