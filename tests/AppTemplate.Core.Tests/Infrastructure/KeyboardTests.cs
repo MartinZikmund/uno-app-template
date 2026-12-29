@@ -30,6 +30,7 @@ public class KeyboardTests
     [DataRow((VirtualKey)188, 'w', VirtualKey.W, DisplayName = "W on a Dvorak keyboard")]
     [DataRow((VirtualKey)188, ',', (VirtualKey)188, DisplayName = "The comma on a US keyboard")]
     [DataRow(VirtualKey.W, 'ц', VirtualKey.W, DisplayName = "Russian keyboard")]
+    [DataRow(VirtualKey.W, 'š', VirtualKey.W, DisplayName = "Northern Sami keyboard, which has no W")]
     [DataRow(VirtualKey.F5, null, VirtualKey.F5, DisplayName = "A key that types nothing")]
     [DataRow(VirtualKey.LeftWindows, 'w', VirtualKey.LeftWindows, DisplayName = "⌘ alone, with a random character")]
     [DataRow(VirtualKey.None, 't', VirtualKey.None, DisplayName = "The right ⌘ alone, with a random character")]
