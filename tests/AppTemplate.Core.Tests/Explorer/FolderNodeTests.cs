@@ -78,6 +78,31 @@ public class FolderNodeTests
     }
 
     [TestMethod]
+    public async Task LoadAsync_FolderIsGoneAndMoreChangesCome_KeepsItsNodeUntilTheLastResult()
+    {
+        await Root.LoadAsync();
+        var folder = Root.Folders[0];
+        TaskCompletionSource first = new();
+        TaskCompletionSource second = new();
+        _explorer.Contents[""] = [Folder("new")];
+        _explorer.BeforeLoading = () => first.Task;
+        var loading = Root.LoadAsync(again: true);
+        _ = Root.LoadAsync(again: true);
+
+        _explorer.BeforeLoading = () => second.Task;
+        first.SetResult();
+
+        Root.Entries.Select(entry => entry.Id).Should().Equal("new");
+        Root.Folders.Select(node => node.Folder.Id).Should().Equal("a", "empty", "new");
+        folder.IsRemoved.Should().BeFalse("the next result may have it again");
+
+        second.SetResult();
+        await loading;
+        Root.Folders.Select(node => node.Folder.Id).Should().Equal("new");
+        folder.IsRemoved.Should().BeTrue();
+    }
+
+    [TestMethod]
     public void LoadAsync_SourceReportsAChangeWhileItLoads_DoesNotLoadWithoutAPause()
     {
         _explorer.BeforeLoading = () =>

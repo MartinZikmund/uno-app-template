@@ -281,6 +281,25 @@ public class ExplorerViewModelTests
     }
 
     [TestMethod]
+    public async Task ReloadAsync_OpenFolderIsMissingOnlyForAMoment_StaysOpen()
+    {
+        _explorer.Open("a");
+        TaskCompletionSource source = new();
+        _explorer.BeforeLoading = () => source.Task;
+
+        _explorer.Contents[""] = [Folder("b")];
+        var removed = _explorer.ViewModel.ReloadAsync("");
+        _explorer.Contents[""] = [Folder("a"), Folder("b")];
+        var added = _explorer.ViewModel.ReloadAsync("");
+        source.SetResult();
+        await Task.WhenAll(removed, added);
+
+        _explorer.Shown.Should().Be("Library/a");
+        _explorer.Pages.Should().Equal("", "a");
+        _explorer.ViewModel.Place!.Folder.Should().BeSameAs(_explorer.ViewModel.Root.Folders[0]);
+    }
+
+    [TestMethod]
     public async Task ReloadAsync_FoldersInTheWayBackAreGone_BackLeavesThemOut()
     {
         _explorer.Open("a");
