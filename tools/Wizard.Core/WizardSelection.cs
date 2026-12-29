@@ -291,7 +291,7 @@ public sealed record CreateRequest(
     IReadOnlyDictionary<string, string> Parameters,
     bool InitializeGit);
 
-/// <param name="NextCommands">Build the new app. There are none when the computer can't build any platform the app has.</param>
+/// <param name="NextCommands">Open the new app's folder and build it, if the computer can build any platform the app has.</param>
 /// <param name="NextNote">What can get in the way of those commands.</param>
 /// <param name="Warning">What didn't work, though the app is there.</param>
 public sealed record CreateResponse(

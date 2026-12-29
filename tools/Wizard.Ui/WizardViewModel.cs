@@ -302,7 +302,7 @@ public sealed partial class WizardViewModel : ObservableObject
             var response = await _api.CreateAsync(request);
             if (response.Success)
             {
-                NextSteps = string.Join('\n', [$"cd \"{response.Path}\"", .. response.NextCommands ?? []]);
+                NextSteps = string.Join('\n', response.NextCommands ?? []);
                 NextNote = response.NextNote;
                 CreateWarning = response.Warning;
                 IsCreated = true;

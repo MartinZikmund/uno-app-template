@@ -91,12 +91,6 @@ static Command BuildNew()
             Console.WriteLine(created.Warning);
         }
 
-        if (created.FirstBuild.Commands.Count == 0)
-        {
-            Console.WriteLine("Next: see the README in the app.");
-            return 0;
-        }
-
         Console.WriteLine("Next:");
         foreach (var next in created.FirstBuild.Commands)
         {
@@ -107,6 +101,8 @@ static Command BuildNew()
         {
             Console.WriteLine(created.FirstBuild.Note);
         }
+
+        Console.WriteLine("The README in the app says how to go on.");
 
         return 0;
     });
