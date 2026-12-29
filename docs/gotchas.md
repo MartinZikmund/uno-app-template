@@ -83,6 +83,11 @@ same values back as if the user had changed them. Guard the handlers (or the set
 loads, and only persist when the value really differs. Source:
 [daily-plants#71](https://github.com/MartinZikmund/daily-plants/pull/71).
 
+## `UISettings.AnimationsEnabled` is always true on most platforms
+
+It follows the system's setting on Windows (WinUI) and Android. On iOS, the web and desktop it never says no, so a check for
+people who turned animations off does nothing there. [reduced-motion.md](./reduced-motion.md) has what to ask instead.
+
 ## WebAssembly can't fetch third-party feeds without CORS
 
 Browsers block cross-origin requests to servers that don't send `Access-Control-Allow-Origin`, and
