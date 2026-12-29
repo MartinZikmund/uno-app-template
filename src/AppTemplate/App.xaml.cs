@@ -235,6 +235,9 @@ public partial class App : Application, IApplication
             service.RegisterView(typeof(Views.FolderView), typeof(FolderViewModel));
             service.RegisterView(typeof(Views.SampleItemView), typeof(SampleItemViewModel));
             //#endif
+            //#if (tilesShell)
+            service.RegisterView(typeof(Views.StartView), typeof(StartViewModel));
+            //#endif
             return service;
         });
 
@@ -267,6 +270,10 @@ public partial class App : Application, IApplication
         //#endif
         //#if (canvasShell)
         services.AddScoped<IShell, CanvasShell>();
+        //#endif
+        //#if (tilesShell)
+        services.AddScoped<IShell, TilesShell>();
+        services.AddScoped<StartViewModel>();
         //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);
