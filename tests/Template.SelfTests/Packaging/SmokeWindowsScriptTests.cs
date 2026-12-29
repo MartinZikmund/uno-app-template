@@ -26,10 +26,15 @@ public class SmokeWindowsScriptTests
             Add-Content "$env:LOCALAPPDATA/Packages/Pretend_1/LocalState/Logs/app.log" "$($Time.ToString('yyyy-MM-dd HH:mm:ss.fff zzz')) $Line"
         }
 
-        # Closing the ping comes down to this, because it has no window.
-        function global:Stop-Process {
-            if ($global:scenario -eq 'LogsAnErrorWhileClosing') { Write-AppLog (Get-Date) '[ERR] Pretend.App: Saving failed' }
-            Microsoft.PowerShell.Management\Stop-Process @args
+        # The ping has no window to close and can't choose its exit code, so this does both for it.
+        function global:Get-Process {
+            Microsoft.PowerShell.Management\Get-Process @args | Add-Member -Force -PassThru ScriptMethod CloseMainWindow {
+                if ($global:scenario -eq 'HangsWhileClosing') { return $true }
+                if ($global:scenario -eq 'LogsAnErrorWhileClosing') { Write-AppLog (Get-Date) '[ERR] Pretend.App: Saving failed' }
+                Stop-Process -InputObject $this -Force
+                $this | Add-Member -Force NoteProperty ExitCode ($global:scenario -eq 'CrashesWhileClosing' ? 0xC000027B : 0)
+                $true
+            }
         }
 
         function global:winapp {
@@ -133,6 +138,7 @@ public class SmokeWindowsScriptTests
         var (exitCode, output) = Run("Healthy");
 
         exitCode.Should().Be(0, output);
+        output.Should().NotContain("::warning");
         Calls().Count(call => call.StartsWith("run ", StringComparison.Ordinal)).Should().Be(3, "the theme has to survive a restart, and then a start has to fail");
     }
 
@@ -149,6 +155,7 @@ public class SmokeWindowsScriptTests
     [DataRow("ThemeLogsAnError", "Change the theme: the app logged an error: ")]
     [DataRow("LogsAnErrorLater", "Change the theme: the app logged an error: ")]
     [DataRow("LogsAnErrorWhileClosing", "Restart the app: the app logged an error: ")]
+    [DataRow("CrashesWhileClosing", "Restart the app: the app exited with code 0xC000027B")]
     [DataRow("ThemeNotSaved", "Check that the theme was kept: picked 'Dark' before the restart, but it wasn't kept: the setting shows 'System default'")]
     [DataRow("NoMessage", "Break the start: the app shows no message, or starts without Uno.Extensions.Hosting.WinUI.dll")]
     public void BrokenApp_FailsAndNamesTheStep(string scenario, string message)
@@ -197,6 +204,24 @@ public class SmokeWindowsScriptTests
         exitCode.Should().Be(1, output);
         output.Should().MatchRegex($"::error title=Smoke test::{message}.*{logged}");
         File.ReadAllText(Path.Combine(_folder, "out", "app.log")).Should().Contain(logged, "the artifact has the log");
+    }
+
+    [TestMethod]
+    public void StartOnly_CrashesWhileClosing_Fails()
+    {
+        var (exitCode, output) = Run("CrashesWhileClosing", "-StartOnly");
+
+        exitCode.Should().Be(1, output);
+        output.Should().Contain("::error title=Smoke test::Close the app: the app exited with code 0xC000027B");
+    }
+
+    [TestMethod]
+    public void StartOnly_HangsWhileClosing_PassesWithAWarning()
+    {
+        var (exitCode, output) = Run("HangsWhileClosing", "-StartOnly");
+
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("::warning title=Smoke test::Close the app: the app was still running 10 s after it was asked to close");
     }
 
     [TestMethod]
