@@ -38,6 +38,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private FocusState _focusToMove;
     private bool _wasPageFocused;
 
+    // Folders that changed while a page opened. The tree shows it afterwards.
+    private readonly HashSet<FolderNode> _changedFolders = [];
+
     public ExplorerShell(ExplorerViewModel explorer, SectionsViewModel sections, WindowShellViewModel window)
     {
         ViewModel = explorer;
@@ -117,7 +120,7 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private void PageFrame_Navigated(object sender, NavigationEventArgs e)
     {
         // The page has no parameter yet, and a layout pass would load it without one. Focus, scrolling and, in WinUI, a new
-        // selection need one, so they wait.
+        // selection need one, so they wait, and so does everything in the tree.
         if (!_isPageOpening)
         {
             _isPageOpening = true;
@@ -138,6 +141,12 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private void FinishOpening()
     {
         _isPageOpening = false;
+        foreach (var folder in _changedFolders)
+        {
+            UpdateTreeNode(folder, _treeNodes[folder]);
+        }
+
+        _changedFolders.Clear();
         ShowSelection();
         if (_isPlaceNew)
         {
@@ -379,8 +388,8 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private void SelectOpenFolder()
     {
         // Only if it isn't selected yet, because focus would go there from another folder.
-        var node = _shownPlace is { Folder.IsRemoved: false } ? _treeNodes[_shownPlace.Folder] : null;
-        if (!_isPageOpening && Tree.SelectedNode != node)
+        var node = _shownPlace is { Folder.IsRemoved: false } ? _treeNodes.GetValueOrDefault(_shownPlace.Folder) : null;
+        if (Tree.SelectedNode != node)
         {
             _isShowing = true;
             Tree.SelectedNode = node;
@@ -413,11 +422,19 @@ public sealed partial class ExplorerShell : UserControl, IShell
 
     private void UpdateTreeNode(FolderNode folder, TreeViewNode node)
     {
+        if (_isPageOpening)
+        {
+            _changedFolders.Add(folder);
+            return;
+        }
+
         var children = folder.Folders.Select(child => _treeNodes.GetValueOrDefault(child) ?? CreateTreeNode(child)).ToList();
         if (!node.Children.SequenceEqual(children))
         {
+            // Folders that are only new leave the rows of the others alone, and focus with them.
+            var isOnlyNew = children.Intersect(node.Children).SequenceEqual(node.Children);
             var focusState = GetFocusState(Tree);
-            var focused = GetFocusedElement() is TreeViewItem row ? Tree.NodeFromContainer(row) : null;
+            var focused = !isOnlyNew && GetFocusedElement() is TreeViewItem row ? Tree.NodeFromContainer(row) : null;
 
             // One by one, because a node collapses when its children are cleared.
             foreach (var removed in node.Children.Except(children).ToList())
