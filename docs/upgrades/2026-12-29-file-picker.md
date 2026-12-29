@@ -1,7 +1,7 @@
 ---
 title: A service for opening and saving files
 impact: optional
-features: [filePicker]
+features: []
 platforms: []
 ---
 
@@ -14,6 +14,7 @@ and avoids these problems:
 - In Firefox and Safari, `PickSingleFileAsync` never returns when the user cancels.
 - In Safari, saving [throws](https://github.com/unoplatform/uno/issues/25683) or
   [adds zeros to the file](https://github.com/unoplatform/uno/issues/25684), depending on the version.
+- In Chrome and Edge, a save that fails, for example on a full disk, looks as if it had worked.
 - In browsers, any read that isn't `async` throws.
 - Saving over a longer file leaves the end of the old one behind.
 - On Android and iOS, a second picker while one is open can leave a call waiting forever.
