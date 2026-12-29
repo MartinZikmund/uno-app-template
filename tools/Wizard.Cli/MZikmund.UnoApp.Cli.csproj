@@ -12,6 +12,7 @@
     <Description>Create Uno Platform apps from the Uno App template with a guided or visual feature picker, and upgrade existing apps to newer template versions.</Description>
     <PackageTags>uno;unoplatform;winui;template;wizard;scaffolding</PackageTags>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <RollForward>Major</RollForward>
     <!-- NuGet's default excludes drop a .nupkg nested in a package, and the template ships that way. -->
     <NoDefaultExcludes>true</NoDefaultExcludes>
@@ -34,6 +35,7 @@
     <EmbeddedResource Include="$(RepoRoot)docs/upgrades/*.md"
                       Exclude="$(RepoRoot)docs/upgrades/README.md;$(RepoRoot)docs/upgrades/_TEMPLATE.md"
                       LogicalName="upgrades/%(Filename).md" />
+    <None Include="../../.template.config/icon.png" Pack="true" PackagePath="icon.png" />
     <None Include="PACKAGE.md" Pack="true" PackagePath="PACKAGE.md" />
   </ItemGroup>
 

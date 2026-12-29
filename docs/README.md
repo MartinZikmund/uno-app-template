@@ -4,6 +4,7 @@ One page per topic. Keep it that way.
 
 ## Building & tooling
 
+- [app-icon.md](./app-icon.md) — replacing the template's logo with your own icon and splash screen.
 - [building.md](./building.md) — target frameworks, per-platform prerequisites, build and run commands.
 <!--#if (devAssets)-->
 - [dev-assets.md](./dev-assets.md) — the Dev-channel icon and splash, badged at build time from your prod artwork.
