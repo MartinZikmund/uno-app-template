@@ -24,8 +24,8 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     //#endif
     private readonly CancellationTokenSource _windowClosed = new();
 
-    // One for each page that Back leads to, oldest first, and the open one at the end. Null for a page of another section.
-    private readonly List<ExplorerPlace?> _places = [];
+    // One for each page that Back leads to, oldest first, and the open one at the end.
+    private readonly List<OpenPage> _pages = [];
     private ExplorerPlace? _opening;
 
     public ExplorerViewModel(
@@ -44,6 +44,11 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         Section = sections.MenuItems.Concat(sections.FooterItems).First(section => section.Section == NavigationSection.Folders);
         Root = new(new ExplorerFolder("", Section.Title, Section.Glyph), parent: null, source, logger, _windowClosed.Token);
     }
+
+    /// <summary>
+    /// Back must not lead to a page anymore. The number says how many steps back it is, 1 for the last one.
+    /// </summary>
+    public event Action<int>? PageDropped;
 
     /// <summary>The section the folders belong to.</summary>
     public SectionItem Section { get; }
@@ -65,10 +70,7 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
         if (entry is ExplorerItem item)
         {
-            if (item.Id != place.Item?.Id)
-            {
-                Navigate(new(place.Folder, item, IsPageOpen: true), item.Open);
-            }
+            Open(new(place.Folder, item, IsPageOpen: true), item.Open);
         }
         else if (place.Folder.Folders.FirstOrDefault(folder => folder.Folder.Id == entry.Id) is { } folder)
         {
@@ -76,22 +78,11 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Opens a folder from anywhere, such as from the tree.</summary>
+    /// <summary>Opens a folder from anywhere, such as from the tree. If it's gone, the one it was in opens.</summary>
     public void Open(FolderNode folder)
     {
-        // An item of this folder is open, so the folder itself is just one step back.
-        while (Place is { IsPageOpen: true } && Place.Folder == folder && _places is [.., { } previous, _] && previous.Folder == folder)
-        {
-            if (!_navigationService.GoBack())
-            {
-                break;
-            }
-        }
-
-        if (Place is not { IsPageOpen: false } || Place.Folder != folder)
-        {
-            Navigate(new(folder, Item: null, IsPageOpen: false), navigation => navigation.Navigate<FolderViewModel>(folder));
-        }
+        folder = folder.Path.Last(other => !other.IsRemoved);
+        Open(new(folder, Item: null, IsPageOpen: false), navigation => navigation.Navigate<FolderViewModel>(folder));
     }
 
     /// <summary>One level up: from an item to its folder, from a folder to the one it's in.</summary>
@@ -115,11 +106,18 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         // One that isn't loaded yet gets the change anyway when somebody opens it.
         if (folder is not null and not { State: FolderState.NotLoaded })
         {
-            await folder.LoadAsync(again: true);
-            if (Place is { Folder.IsRemoved: true } place)
-            {
-                Open(place.Folder.Path.Last(other => !other.IsRemoved));
-            }
+            await LoadAsync(folder, again: true);
+        }
+    }
+
+    /// <summary>Loads a folder that the shell needs, unless it's loaded already.</summary>
+    public async Task LoadAsync(FolderNode folder, bool again = false)
+    {
+        await folder.LoadAsync(again);
+        DropPagesOfGoneFolders();
+        if (Place is { Folder.IsRemoved: true } place)
+        {
+            Open(place.Folder);
         }
     }
 
@@ -128,31 +126,27 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="isFolderPage">Whether it's the page of <see cref="FolderViewModel"/>.</param>
     /// <param name="backStackDepth">How many pages Back leads to.</param>
-    /// <returns>How many of those pages to drop, starting with the last one, because this page takes their place.</returns>
-    public int PageOpened(bool isBack, bool isFolderPage, int backStackDepth)
+    public void PageOpened(bool isBack, bool isFolderPage, int backStackDepth)
     {
-        var replaced = 0;
         if (isBack)
         {
-            _places.RemoveRange(Math.Min(backStackDepth + 1, _places.Count), Math.Max(0, _places.Count - backStackDepth - 1));
+            _pages.RemoveRange(Math.Min(backStackDepth + 1, _pages.Count), Math.Max(0, _pages.Count - backStackDepth - 1));
         }
         else
         {
             // The app may have cleared the way back.
-            _places.RemoveRange(0, Math.Max(0, _places.Count - backStackDepth));
+            _pages.RemoveRange(0, Math.Max(0, _pages.Count - backStackDepth));
 
-            var place = _opening ?? GetPlaceOfOtherPage(isFolderPage);
-            while (_opening?.Item is not null && _places is [.., { IsPageOpen: true } last] && last.Folder == place?.Folder)
+            _pages.Add(_opening is null ? GetOtherPage(isFolderPage) : new(_opening, IsOwn: true));
+            while (_opening?.Item is not null && _pages is [.., { Place: { IsPageOpen: true } last }, _] && last.Folder == _opening.Folder)
             {
-                _places.RemoveAt(_places.Count - 1);
-                replaced++;
+                DropPage(_pages.Count - 2);
             }
-
-            _places.Add(place);
         }
 
         _opening = null;
-        Place = _places.LastOrDefault();
+        DropPagesOfGoneFolders();
+        Place = _pages.LastOrDefault()?.Place;
         //#if (rating)
         if (isBack && Place is { IsPageOpen: false } && Place.Folder == Root)
         {
@@ -160,7 +154,6 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         }
 
         //#endif
-        return replaced;
     }
 
     public void Dispose()
@@ -169,33 +162,92 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         _windowClosed.Dispose();
     }
 
-    partial void OnPlaceChanged(ExplorerPlace? value) => _ = value?.Folder.LoadAsync();
+    partial void OnPlaceChanged(ExplorerPlace? value)
+    {
+        if (value is not null)
+        {
+            _ = LoadAsync(value.Folder);
+        }
+    }
 
     private static FolderNode? Find(FolderNode folder, string id) =>
         folder.Folder.Id == id ? folder : folder.Folders.Select(inner => Find(inner, id)).FirstOrDefault(found => found is not null);
 
-    private void Navigate(ExplorerPlace place, Action<INavigationService> open)
+    private void Open(ExplorerPlace target, Action<INavigationService> open)
     {
-        _opening = place;
-        open(_navigationService);
-        _opening = null;
+        // An item of the folder is open, or a page that opened from the item. Then it's just a few steps back.
+        while (!IsOpen() && Contains(Place) && _pages is [.., { Place: var previous }, _] && Contains(previous))
+        {
+            var count = _pages.Count;
+            if (!_navigationService.GoBack())
+            {
+                break;
+            }
+
+            if (_pages.Count == count)
+            {
+                // The page stays, for example because of unsaved changes.
+                return;
+            }
+        }
+
+        if (!IsOpen())
+        {
+            _opening = target;
+            try
+            {
+                open(_navigationService);
+            }
+            finally
+            {
+                _opening = null;
+            }
+        }
+
+        bool IsOpen() => _pages is [.., { IsOwn: true, Place: { } place }] && place.Folder == target.Folder && place.Item?.Id == target.Item?.Id;
+
+        bool Contains(ExplorerPlace? place) =>
+            place?.Folder == target.Folder && (target.Item is null || place.Item?.Id == target.Item.Id);
     }
 
     // Not opened from the folders: a section, or a page that an item's page opened.
-    private ExplorerPlace? GetPlaceOfOtherPage(bool isFolderPage)
+    private OpenPage GetOtherPage(bool isFolderPage)
     {
         if (isFolderPage)
         {
-            return new(Root, Item: null, IsPageOpen: false);
+            return new(new(Root, Item: null, IsPageOpen: false), IsOwn: true);
         }
 
         if (_navigationService.CurrentSection != NavigationSection.Folders)
         {
-            return null;
+            return new(Place: null, IsOwn: false);
         }
 
-        var previous = _places.LastOrDefault();
-        return new(previous?.Folder ?? Root, previous?.Item, IsPageOpen: true);
+        var previous = _pages.LastOrDefault()?.Place;
+        return new(new(previous?.Folder ?? Root, previous?.Item, IsPageOpen: true), IsOwn: false);
+    }
+
+    private void DropPagesOfGoneFolders()
+    {
+        for (var i = _pages.Count - 2; i >= 0; i--)
+        {
+            // Without the pages between them, the same folder may be there twice in a row.
+            if (_pages[i].Place is { } place && (place.Folder.IsRemoved || (!place.IsPageOpen && place == _pages[i + 1].Place)))
+            {
+                DropPage(i);
+            }
+        }
+    }
+
+    private void DropPage(int index)
+    {
+        _pages.RemoveAt(index);
+        PageDropped?.Invoke(_pages.Count - index);
+        if (_pages.Count == 1)
+        {
+            // Android's own Back only notices it this way.
+            _navigationService.ClearBackStack();
+        }
     }
 
     //#if (rating)
@@ -211,5 +263,9 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
             await _rating.TryPromptForRatingAsync();
         }
     }
+
     //#endif
+    /// <param name="Place"><see langword="null"/> for a page of another section.</param>
+    /// <param name="IsOwn">Whether the folder or the item itself opened it, and not another page.</param>
+    private sealed record OpenPage(ExplorerPlace? Place, bool IsOwn);
 }

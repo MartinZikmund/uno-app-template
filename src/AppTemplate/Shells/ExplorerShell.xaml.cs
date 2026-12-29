@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices.JavaScript;
 using AppTemplate.Core.Explorer;
 using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
@@ -25,11 +27,14 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private readonly Dictionary<FolderNode, TreeViewNode> _treeNodes = [];
     private ExplorerPlace? _shownPlace;
     private bool _isShowing;
+    private bool _isOpenQueued;
 
     // The row to return to in the open folder: the one that was open or focused last.
     private string? _rowId;
 
     // Set while a page opens and focus has to go along, because its place may be gone afterwards.
+    private bool _isPageOpening;
+    private bool _isPlaceNew;
     private FocusState _focusToMove;
     private bool _wasPageFocused;
 
@@ -58,7 +63,12 @@ public sealed partial class ExplorerShell : UserControl, IShell
         PageFrame.Navigating += PageFrame_Navigating;
         PageFrame.Navigated += PageFrame_Navigated;
         explorer.PropertyChanged += (_, _) => ShowPlace();
-        sections.PropertyChanged += (_, _) => ShowParts();
+        explorer.PageDropped += Explorer_PageDropped;
+        sections.PropertyChanged += (_, _) =>
+        {
+            ShowParts();
+            ShowSelection();
+        };
         window.PropertyChanged += (_, _) => ShowPath();
     }
 
@@ -80,6 +90,12 @@ public sealed partial class ExplorerShell : UserControl, IShell
 
     private void PageFrame_Navigating(object sender, NavigatingCancelEventArgs e)
     {
+        if (_isPageOpening)
+        {
+            // Several steps back at once
+            return;
+        }
+
         _wasPageFocused = GetFocusState(PagePane) != FocusState.Unfocused;
 
         // In a wide window, the tree stays, and so does focus in it.
@@ -89,20 +105,45 @@ public sealed partial class ExplorerShell : UserControl, IShell
 
     private void PageFrame_Navigated(object sender, NavigationEventArgs e)
     {
-        var replaced = ViewModel.PageOpened(
+        // The page has no parameter yet, and a layout pass would load it without one. Focus, scrolling and, in WinUI, a new
+        // selection need one, so they wait.
+        if (!_isPageOpening)
+        {
+            _isPageOpening = true;
+            DispatcherQueue.TryEnqueue(FinishOpening);
+        }
+
+        ViewModel.PageOpened(
             e.NavigationMode == NavigationMode.Back,
             e.SourcePageType == typeof(Views.FolderView),
             PageFrame.BackStackDepth);
-        for (var i = 0; i < replaced; i++)
-        {
-            PageFrame.BackStack.RemoveAt(PageFrame.BackStack.Count - 1);
-        }
 
         ClosePane();
+        Debug.Assert(
+            e.Content is not Page { NavigationCacheMode: NavigationCacheMode.Disabled, DesiredSize.Width: > 0 },
+            "Something above ran a layout pass, so the page loads before it gets its parameter.");
+    }
+
+    private void FinishOpening()
+    {
+        _isPageOpening = false;
+        ShowSelection();
+        if (_isPlaceNew)
+        {
+            _isPlaceNew = false;
+            BringPlaceIntoView();
+        }
+
         if (_focusToMove != FocusState.Unfocused)
         {
             FocusContent(_focusToMove, _wasPageFocused && ViewModel.Place is { IsPageOpen: true });
         }
+    }
+
+    private void Explorer_PageDropped(int stepsBack)
+    {
+        PageFrame.BackStack.RemoveAt(PageFrame.BackStack.Count - stepsBack);
+        Window.NotifyCanGoBackChanged();
     }
 
     private void FocusContent(FocusState focusState, bool prefersPage = false)
@@ -155,14 +196,20 @@ public sealed partial class ExplorerShell : UserControl, IShell
             _rowId = place.Item?.Id ?? (isListKept ? _rowId : GetEntryLeft(_shownPlace, place)?.Id);
         }
 
-        _shownPlace?.Folder.PropertyChanged -= Folder_PropertyChanged;
+        foreach (var folder in _shownPlace?.Folder.Path ?? [])
+        {
+            folder.PropertyChanged -= Folder_PropertyChanged;
+        }
+
         _shownPlace = place;
-        _shownPlace?.Folder.PropertyChanged += Folder_PropertyChanged;
+        foreach (var folder in _shownPlace?.Folder.Path ?? [])
+        {
+            folder.PropertyChanged += Folder_PropertyChanged;
+        }
 
         ShowParts();
-        ShowTree();
         ShowEntries();
-        BringPlaceIntoView();
+        _isPlaceNew = true;
     }
 
     // The entry of the new folder that leads to where somebody was before.
@@ -182,10 +229,6 @@ public sealed partial class ExplorerShell : UserControl, IShell
         PagePane.BorderThickness = new(showsList ? 1 : 0, 0, 0, 0);
         ListColumn.Width = !showsList ? new(0) : showsPage ? new(IsWide ? 320 : 280) : new(1, GridUnitType.Star);
         PageColumn.Width = showsPage ? new(1, GridUnitType.Star) : new(0);
-
-        _isShowing = true;
-        SectionList.SelectedItem = _otherSections.Find(section => section == _sections.Selected);
-        _isShowing = false;
         ShowPath();
     }
 
@@ -213,7 +256,10 @@ public sealed partial class ExplorerShell : UserControl, IShell
     private void Folder_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         ShowPath();
-        ShowEntries();
+        if (sender == _shownPlace?.Folder)
+        {
+            ShowEntries();
+        }
     }
 
     private void ShowEntries()
@@ -242,17 +288,14 @@ public sealed partial class ExplorerShell : UserControl, IShell
             List.ItemsSource = entries;
         }
 
-        _isShowing = true;
-        List.SelectedItem = entries.Find(entry => entry.Id == _shownPlace.Item?.Id);
-        _isShowing = false;
-
-        if (List.FocusState != FocusState.Unfocused)
-        {
-            FocusRow(List.FocusState);
-        }
-        else
+        ShowSelection();
+        if (List.FocusState == FocusState.Unfocused)
         {
             List.IsTabStop = false;
+        }
+        else if (!_isPageOpening)
+        {
+            FocusRow(List.FocusState);
         }
     }
 
@@ -297,15 +340,28 @@ public sealed partial class ExplorerShell : UserControl, IShell
         return List.ContainerFromItem(entry) as Control;
     }
 
-    private void ShowTree()
+    private void ShowSelection()
     {
+        if (_isPageOpening)
+        {
+            return;
+        }
+
         var folder = _shownPlace is { Folder.IsRemoved: false } ? _shownPlace.Folder : null;
         for (var parent = folder?.Parent; parent is not null; parent = parent.Parent)
         {
             _treeNodes[parent].IsExpanded = true;
         }
 
+        _isShowing = true;
         Tree.SelectedNode = folder is null ? null : _treeNodes[folder];
+        SectionList.SelectedItem = _otherSections.Find(section => section == _sections.Selected);
+        if (_shownPlace is not null)
+        {
+            List.SelectedItem = _shownPlace.Folder.Entries.Find(entry => entry.Id == _shownPlace.Item?.Id);
+        }
+
+        _isShowing = false;
     }
 
     private void BringPlaceIntoView()
@@ -362,7 +418,7 @@ public sealed partial class ExplorerShell : UserControl, IShell
         }
     }
 
-    private void Tree_Expanding(TreeView sender, TreeViewExpandingEventArgs args) => _ = ((FolderNode)args.Node.Content).LoadAsync();
+    private void Tree_Expanding(TreeView sender, TreeViewExpandingEventArgs args) => _ = ViewModel.LoadAsync((FolderNode)args.Node.Content);
 
     private void Tree_ItemInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
     {
@@ -372,9 +428,17 @@ public sealed partial class ExplorerShell : UserControl, IShell
         }
     }
 
+    // Screen readers select a folder instead of clicking it.
+    private void Tree_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
+    {
+        if (!_isShowing && Tree.SelectedNode is { Content: FolderNode folder } && folder != _shownPlace?.Folder)
+        {
+            Open(() => ViewModel.Open(folder));
+        }
+    }
+
     private void List_ItemClick(object sender, ItemClickEventArgs e) => Open(() => ViewModel.Open((ExplorerEntry)e.ClickedItem));
 
-    // Screen readers select a row instead of clicking it.
     private void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_isShowing && List.SelectedItem is ExplorerEntry entry)
@@ -393,17 +457,26 @@ public sealed partial class ExplorerShell : UserControl, IShell
         }
     }
 
-    // Not right away: Uno selects the clicked row after its event, and fails when the list has other rows by then.
-    private void Open(Action open) => DispatcherQueue.TryEnqueue(() =>
+    private void Open(Action open)
     {
-        open();
+        // A click also selects, but a page with unsaved changes should ask only once.
+        if (_isOpenQueued)
+        {
+            return;
+        }
 
-        // Nothing opens if it's open already. Then the selection may be wrong now, for example after Ctrl+click.
-        ShowParts();
-        ShowTree();
-        ShowEntries();
-        ClosePane();
-    });
+        // Not right away: Uno selects the clicked row after its event, and fails when the list has other rows by then.
+        _isOpenQueued = true;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _isOpenQueued = false;
+            open();
+
+            // Nothing opens if it's open already. Then the selection may be wrong now, for example after Ctrl+click.
+            ShowSelection();
+            ClosePane();
+        });
+    }
 
     private void ClosePane()
     {
@@ -451,9 +524,16 @@ public sealed partial class ExplorerShell : UserControl, IShell
         _ = ViewModel.ReloadAsync();
     }
 
+    // On the web, only the browser knows whether it runs on a Mac or an iPad.
+    private static bool HasAppleKeyboard =>
+        OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ||
+        (OperatingSystem.IsBrowser()
+            && JSHost.GlobalThis.GetPropertyAsJSObject("navigator")?.GetPropertyAsString("platform") is { } platform
+            && (platform.StartsWith("Mac", StringComparison.Ordinal) || platform.StartsWith("iP", StringComparison.Ordinal)));
+
     private void AddShortcuts()
     {
-        if (OperatingSystem.IsMacOS() || OperatingSystem.IsIOS())
+        if (HasAppleKeyboard)
         {
             // Option with an arrow moves the caret there, so it's Command+[ as in Finder, and nothing for going up.
             AddShortcut((VirtualKey)219, VirtualKeyModifiers.Windows, Back_Invoked);

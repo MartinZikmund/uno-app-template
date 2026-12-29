@@ -37,7 +37,7 @@ thing from you in their place: what's in a folder.
    services.AddScoped<IExplorerSource, NoteFolders>();
    ```
 
-3. Delete `SampleFolders.cs`, its test in `FolderNodeTests`, `SampleItemViewModel.cs`, `SampleItemView`, its two lines in
+3. Delete `SampleFolders.cs`, `SampleFoldersTests.cs`, `SampleItemViewModel.cs`, `SampleItemView` and its two lines in
    `App.xaml.cs`, and the texts that start with `Sample` from every `Resources.resw`.
 4. Give the top level a name of your own. It's the title of the `Folders` section in `AppSections`, which said
    `SampleFolders` until now.
@@ -80,13 +80,25 @@ await explorer.ReloadAsync(folderId);
 
 `explorer` is the `ExplorerViewModel`, which a page's view model gets in its constructor. Without an id, it loads the open
 folder again. The open item, its page and the tree stay as they are. If the open folder itself is gone, the one it was in
-opens.
+opens. Back leaves out the folders that are gone, and the pages that opened from them.
 
 ## Back and up
 
 Back returns to what was open before, as in File Explorer. After a jump through the path or the tree, that's the folder the
-jump started in, not the one above. Up is the path, or Alt+Up. Alt+Left is Back. On
-macOS and iPads, Back is ⌘+[ and nothing goes up, because Option with an arrow moves the caret in a text box.
+jump started in, not the one above. Up is the path.
+
+Alt+Left is Back, and Alt+Up goes up. Except here:
+
+- On macOS, Back is ⌘+[ and nothing goes up, because ⌥ with an arrow moves the caret in a text box there.
+- On macOS, a shortcut goes by the key's place on a US keyboard, not by what the key types. ⌘+[ is the key right of P,
+  which types ú on a Czech keyboard and ü on a German one.
+<!--#if (hasWasm)-->
+- In a browser on a Mac, it's the same as on macOS.
+<!--#endif-->
+<!--#if (hasIos)-->
+- On iOS, shortcuts do nothing: Uno doesn't pass on the keys of a hardware keyboard there yet
+  ([unoplatform/uno#24751](https://github.com/unoplatform/uno/issues/24751)).
+<!--#endif-->
 
 If people look at one item after the other in the same folder, Back closes the open one and doesn't go through all of them.
 

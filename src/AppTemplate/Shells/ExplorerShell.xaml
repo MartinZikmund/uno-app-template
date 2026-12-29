@@ -139,7 +139,8 @@
                         CanDragItems="False"
                         CanReorderItems="False"
                         Expanding="Tree_Expanding"
-                        ItemInvoked="Tree_ItemInvoked">
+                        ItemInvoked="Tree_ItemInvoked"
+                        SelectionChanged="Tree_SelectionChanged">
                         <TreeView.Resources>
                             <!--  Big enough for touch, with the margins  -->
                             <x:Double x:Key="TreeViewItemMinHeight">44</x:Double>
