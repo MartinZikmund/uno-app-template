@@ -322,13 +322,63 @@ public class ExplorerViewModelTests
         _explorer.Shown.Should().Be("Library/a");
         _explorer.TimesAsked.Should().Be(1);
 
+        await Task.WhenAll(_explorer.ViewModel.ReloadAsync(""), _explorer.ViewModel.ReloadAsync("b"), _explorer.ViewModel.ReloadAsync(""));
+        _explorer.TimesAsked.Should().Be(1, "it has already said no");
+
         _explorer.PageStays = false;
         _explorer.OpenSettings();
         _explorer.Pages.Should().Equal("", "");
     }
 
     [TestMethod]
-    public async Task LoadAsync_FolderIsGoneAfterAnError_BackLeavesItOut()
+    public async Task ReloadAsync_FolderIsGoneAfterTheWayBackWasCleared_LeavesTheOpenPage()
+    {
+        _explorer.Open("a");
+        _explorer.ViewModel.Open(_explorer.ViewModel.Root);
+        _explorer.Open("b");
+        _explorer.ClearBackStack();
+        _explorer.Contents[""] = [Folder("b")];
+
+        await _explorer.ViewModel.ReloadAsync("");
+
+        _explorer.Pages.Should().Equal("b");
+        _explorer.Shown.Should().Be("Library/b");
+    }
+
+    [TestMethod]
+    public async Task Open_EntryOfAnOpenFolderThatIsGone_OpensTheOneAbove()
+    {
+        var isOpened = false;
+        _explorer.Contents["a"] = [new ExplorerItem("x", "x", "", _ => isOpened = true)];
+        _explorer.Open("a");
+        _explorer.Contents[""] = [Folder("b")];
+        _explorer.PageStays = true;
+        await _explorer.ViewModel.ReloadAsync("");
+        _explorer.PageStays = false;
+
+        _explorer.Open("x");
+
+        isOpened.Should().BeFalse();
+        _explorer.Pages.Should().Equal("");
+        _explorer.Shown.Should().Be("Library");
+    }
+
+    [TestMethod]
+    public async Task Place_PageOpensFromAFolderThatIsGone_StaysOpen()
+    {
+        _explorer.Open("a");
+        _explorer.Contents[""] = [Folder("b")];
+        _explorer.PageStays = true;
+        await _explorer.ViewModel.ReloadAsync("");
+        _explorer.PageStays = false;
+
+        _explorer.Navigate<FakePageViewModel>("editor");
+
+        _explorer.Pages.Should().Equal(["", "editor"], "going on right away would skip the page's OnNavigatedTo");
+    }
+
+    [TestMethod]
+    public async Task ReloadAsync_FolderIsGoneAfterAnError_BackLeavesItOut()
     {
         _explorer.Open("a");
         _explorer.ViewModel.Open(_explorer.ViewModel.Root.Folders[1]);
@@ -338,7 +388,7 @@ public class ExplorerViewModelTests
 
         _explorer.BeforeLoading = () => Task.CompletedTask;
         _explorer.Contents[""] = [Folder("b")];
-        await _explorer.ViewModel.LoadAsync(_explorer.ViewModel.Root);
+        await _explorer.ViewModel.ReloadAsync("");
 
         _explorer.Pages.Should().Equal("", "b");
     }

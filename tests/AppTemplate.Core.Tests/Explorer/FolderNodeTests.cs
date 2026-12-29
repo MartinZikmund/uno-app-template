@@ -59,6 +59,45 @@ public class FolderNodeTests
     }
 
     [TestMethod]
+    public async Task LoadAsync_AgainWhileLoading_ShowsTheFirstResultMeanwhile()
+    {
+        TaskCompletionSource first = new();
+        TaskCompletionSource second = new();
+        _explorer.BeforeLoading = () => first.Task;
+        var loading = Root.LoadAsync();
+        _ = Root.LoadAsync(again: true);
+
+        _explorer.BeforeLoading = () => second.Task;
+        first.SetResult();
+
+        Root.HasEntries.Should().BeTrue();
+        Root.IsLoading.Should().BeFalse();
+        loading.IsCompleted.Should().BeFalse("the change isn't in there yet");
+        second.SetResult();
+        await loading;
+    }
+
+    [TestMethod]
+    public void LoadAsync_SourceReportsAChangeWhileItLoads_DoesNotLoadWithoutAPause()
+    {
+        _explorer.BeforeLoading = () =>
+        {
+            if (_explorer.Loaded.Count < 100)
+            {
+                _ = Root.LoadAsync(again: true);
+            }
+
+            return Task.CompletedTask;
+        };
+
+        _ = Root.LoadAsync();
+
+        _explorer.Loaded.Should().ContainSingle();
+        Root.HasEntries.Should().BeTrue();
+        _explorer.ViewModel.Dispose();
+    }
+
+    [TestMethod]
     public async Task LoadAsync_AgainWhileLoadingFails_ShowsWhatTheLastTryGets()
     {
         TaskCompletionSource source = new();
