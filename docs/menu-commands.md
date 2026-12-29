@@ -75,13 +75,18 @@ If several pages can save, give their view models an interface with a `SaveComma
 ## Shortcuts
 
 - `Shortcut.Ctrl(VirtualKey.S)` is Ctrl+S, and ⌘S on macOS. For other keys, write `new(VirtualKey.F5)`.
+- Letters, digits, F1 to F24, the number pad, the arrows and keys such as Delete, Enter or Page Up work, and so does the
+  comma, `Shortcut.Comma`. The period, + and - work too, but give them a name in `Shortcut.ToString`, or the menus show a
+  number.
+- `[`, `]`, `\` and `'` don't work: a `KeyboardAccelerator` ignores them without a word, on Windows too. `AppCommandsTests`
+  fails for them. ⌘+[ works because the shell listens for shortcuts with ⌘ itself.
 - Back is Alt+Left, and ⌘+[ on macOS, because ⌥+Left goes back one word in a text box there.
 - On macOS, a shortcut goes by the key's place on a US keyboard, not by what the key types. ⌘+[ is the key right of P,
   which types ú on a Czech keyboard and ü on a German one. So Back works with that key, but the menu doesn't show it.
 - Letters go by their place too, but the menus do show them. On Czech and German keyboards, Y and Z are swapped. On French
   ones, A, Q, W, Z, M and the comma are elsewhere, so ⌘+comma for Settings is on another key there.
-- They work in the whole window and at every width, also while someone types in a text box. While a dialog is open, they do
-  nothing.
+- They work in the whole window and at every width, also while someone types in a text box. Only Alt+Left moves the cursor
+  there, and on Windows, Ctrl+comma starts a letter such as ç. While a dialog is open, shortcuts do nothing.
 - Two pages can have the same shortcut for different things. Two commands that are there at the same time can't, and
   `AppCommandsTests` checks that.
 <!--#if (hasWasm)-->

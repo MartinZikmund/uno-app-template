@@ -15,6 +15,9 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
 
     private static readonly bool _isApple = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS();
 
+    /// <summary>Whether it's one with ⌘. A KeyboardAccelerator ignores ⌘+[, and on Uno also any with ⌘ in a text box.</summary>
+    public bool HasCommandKey => Modifiers.HasFlag(VirtualKeyModifiers.Windows);
+
     /// <summary>A key with Ctrl, or with ⌘ on Apple's systems.</summary>
     public static Shortcut Ctrl(VirtualKey key, VirtualKeyModifiers others = VirtualKeyModifiers.None) =>
         new(key, others | (_isApple ? VirtualKeyModifiers.Windows : VirtualKeyModifiers.Control));
