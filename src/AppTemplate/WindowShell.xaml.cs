@@ -7,6 +7,7 @@ using AppTemplate.Services.Theming;
 using AppTemplate.Shells;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml.Data;
 using Windows.Foundation.Metadata;
 
 namespace AppTemplate;
@@ -17,6 +18,8 @@ public sealed partial class WindowShell : Page, IWindowShell
     private readonly Window _associatedWindow;
     private readonly SectionsViewModel _sections;
     private readonly IShell _shell;
+    private readonly INavigationService _navigationService;
+    private Frame _openFrame;
     private bool _isWindowClosed;
 
     public WindowShell(IServiceProvider serviceProvider, Window associatedWindow)
@@ -32,8 +35,8 @@ public sealed partial class WindowShell : Page, IWindowShell
         _shell = ServiceProvider.GetRequiredService<IShell>();
         ShellHost.Child = (UIElement)_shell;
 
-        var navigationService = ServiceProvider.GetRequiredService<INavigationService>();
-        navigationService.Initialize();
+        _navigationService = ServiceProvider.GetRequiredService<INavigationService>();
+        _navigationService.Initialize();
 
         // Restore saved theme
         var settings = ServiceProvider.GetRequiredService<IAppPreferences>();
@@ -49,7 +52,9 @@ public sealed partial class WindowShell : Page, IWindowShell
 
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
-        RootFrame.Navigated += RootFrame_Navigated;
+        _openFrame = RootFrame;
+        _openFrame.Navigated += RootFrame_Navigated;
+        _shell.RootFrameChanged += Shell_RootFrameChanged;
         Loading += WindowShell_Loading;
         Loaded += (_, _) => _sections.OpenFirst();
         Loaded += (_, _) => UpdateStatusBarForeground();
@@ -103,7 +108,7 @@ public sealed partial class WindowShell : Page, IWindowShell
     // A narrow window has room for the app's name only.
     // Not a visual state: WinUI's TitleBar crashes when a setter empties its subtitle.
     private void UpdateSubtitle() =>
-        AppTitleBar.Subtitle = ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
+        AppTitleBar.Subtitle = !_shell.ShowsTitle || ActualWidth < (double)Application.Current.Resources["MediumWindowWidth"] ? "" : ViewModel.Title;
 
     // TitleBar works out where its buttons and search box are before it lays them out again. In their new places, the
     // mouse then drags the window instead of using them. Queued, because this runs a layout pass.
@@ -177,7 +182,19 @@ public sealed partial class WindowShell : Page, IWindowShell
         }
     }
 
-    private void RootFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    private void RootFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e) => UpdateNavigation();
+
+    private void Shell_RootFrameChanged(object? sender, EventArgs e)
+    {
+        _openFrame.Navigated -= RootFrame_Navigated;
+        _openFrame = RootFrame;
+        _openFrame.Navigated += RootFrame_Navigated;
+
+        _navigationService.Initialize();
+        UpdateNavigation();
+    }
+
+    private void UpdateNavigation()
     {
         ViewModel.NotifyCanGoBackChanged();
         _sections.UpdateSelection();
@@ -193,7 +210,8 @@ public sealed partial class WindowShell : Page, IWindowShell
 
         _isWindowClosed = true;
         _associatedWindow.Closed -= OnWindowClosed;
-        RootFrame.Navigated -= RootFrame_Navigated;
+        _shell.RootFrameChanged -= Shell_RootFrameChanged;
+        _openFrame.Navigated -= RootFrame_Navigated;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.ShowPage(null);
 
@@ -266,6 +284,11 @@ public sealed partial class WindowShell : Page, IWindowShell
             _associatedWindow.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
             _associatedWindow.SetTitleBar(AppTitleBar);
             AppTitleBar.Content = titleBarContent;
+            if (!_shell.ShowsTitle)
+            {
+                AppTitleBar.Title = "";
+            }
+
             if (titleBarContent is FrameworkElement content)
             {
                 content.SizeChanged += (_, _) => UpdateTitleBarInput();
@@ -279,7 +302,11 @@ public sealed partial class WindowShell : Page, IWindowShell
 
         // With a backdrop set, the macOS desktop head leaves stale frames on screen while scrolling and navigating
         // (https://github.com/unoplatform/uno/issues/24495), so the page keeps its own background there.
-        if (ApiInformation.IsPropertyPresent("Microsoft.UI.Xaml.Window", "SystemBackdrop") && !OperatingSystem.IsMacOS())
+        if (_shell is Control { Background: not null })
+        {
+            SetBinding(BackgroundProperty, new Binding { Source = _shell, Path = new("Background") });
+        }
+        else if (ApiInformation.IsPropertyPresent("Microsoft.UI.Xaml.Window", "SystemBackdrop") && !OperatingSystem.IsMacOS())
         {
             _associatedWindow.SystemBackdrop = new MicaBackdrop();
             Background = null;

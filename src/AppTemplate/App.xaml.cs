@@ -217,6 +217,10 @@ public partial class App : Application, IApplication
         //#if (storeShell)
         services.AddScoped<IShell, StoreShell>();
         //#endif
+        //#if (tabsShell)
+        services.AddScoped<IShell, TabsShell>();
+        services.AddScoped<TabsViewModel>();
+        //#endif
         //#if (menuShell)
         services.AddScoped<IShell, MenuShell>();
         services.AddScoped<AppCommands>();

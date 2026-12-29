@@ -16,6 +16,9 @@ public partial class WindowShellViewModel : ObservableObject
     //#if (rating)
     private bool _mainPageShown;
     private bool _mainPageLeft;
+    //#if (tabsShell)
+    private int _pagesShown;
+    //#endif
     //#endif
 
     public WindowShellViewModel(
@@ -68,6 +71,12 @@ public partial class WindowShellViewModel : ObservableObject
     /// </summary>
     public void ShowPage(ViewModelBase? page)
     {
+        // Showing the same page again doesn't mean that people came back to it.
+        if (page == CurrentPage)
+        {
+            return;
+        }
+
         if (CurrentPage is not null)
         {
             CurrentPage.PropertyChanged -= OnPagePropertyChanged;
@@ -101,12 +110,22 @@ public partial class WindowShellViewModel : ObservableObject
     /// <summary>How long the user has to stay on the main page before the store's rating prompt.</summary>
     public TimeSpan PauseBeforeRating { get; init; } = TimeSpan.FromSeconds(2);
 
+    //#if (tabsShell)
+    /// <summary>Set it before showing a page that nobody came back to, such as the next one after closing a tab.</summary>
+    public bool SkipNextRating { get; set; }
+
+    //#endif
     /// <summary>
     /// Coming back to the main page is a pause in any app. If yours has a better moment, call
     /// <see cref="IAppRatingService.TryPromptForRatingAsync"/> there and remove this. See docs/app-rating.md.
     /// </summary>
     private async Task AskForRatingOnReturnAsync(ViewModelBase page)
     {
+        //#if (tabsShell)
+        var skip = SkipNextRating;
+        SkipNextRating = false;
+        var shown = ++_pagesShown;
+        //#endif
         if (page is not MainViewModel)
         {
             _mainPageLeft = _mainPageShown;
@@ -122,6 +141,14 @@ public partial class WindowShellViewModel : ObservableObject
         await Task.Delay(PauseBeforeRating);
         if (CurrentPage == page)
         {
+            //#if (tabsShell)
+            // People may have been in another tab in the meantime, and be back on the same page.
+            if (skip || shown != _pagesShown)
+            {
+                return;
+            }
+
+            //#endif
             await _rating.TryPromptForRatingAsync();
         }
     }

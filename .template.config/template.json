@@ -47,19 +47,21 @@
       "datatype": "choice",
       "enableQuotelessLiterals": true,
       "displayName": "App shell",
-      "description": "How people move between the app's sections. Every shell has a bottom bar on phones.",
+      "description": "How people move between the app's sections. All of them fit phones too.",
       "defaultValue": "left",
       "replaces": "__opt_shell__",
       "choices": [
         { "choice": "left", "displayName": "Left navigation", "description": "A pane with the sections on the left. Fits most apps." },
         { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." },
         { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." },
+        { "choice": "tabs", "displayName": "Document tabs", "description": "A tab for each open page, like in a browser. For several documents at once." },
         { "choice": "menu", "displayName": "Menu bar", "description": "Menus and a row of commands above the page. For editors and tools with many commands." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
     "topShell": { "type": "computed", "value": "(shell == top)" },
     "storeShell": { "type": "computed", "value": "(shell == store)" },
+    "tabsShell": { "type": "computed", "value": "(shell == tabs)" },
     "menuShell": { "type": "computed", "value": "(shell == menu)" },
 
     "title": {
@@ -615,9 +617,19 @@
           ]
         },
         {
-          "condition": "(storeShell)",
+          "condition": "(storeShell || tabsShell || menuShell)",
           "exclude": [
             "src/AppTemplate/Shells/NavigationViewSections.cs"
+          ]
+        },
+        {
+          "condition": "(!tabsShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/TabsShell.*",
+            "src/AppTemplate.Core/ViewModels/DocumentTab.cs",
+            "src/AppTemplate.Core/ViewModels/TabsViewModel.cs",
+            "tests/AppTemplate.Core.Tests/ViewModels/TabsViewModelTests.cs",
+            "docs/document-tabs.md"
           ]
         },
         {
@@ -639,10 +651,9 @@
           ]
         },
         {
-          "condition": "(menuShell)",
+          "condition": "(tabsShell || menuShell)",
           "exclude": [
             "src/AppTemplate/Shells/BottomBar.*",
-            "src/AppTemplate/Shells/NavigationViewSections.cs",
             "src/AppTemplate/Shells/PageHost.*",
             "src/AppTemplate/Shells/SectionButton.*"
           ]

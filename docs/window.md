@@ -37,6 +37,8 @@ The size isn't remembered between starts.
 `CustomizeWindow` sets Mica, except on [macOS](https://github.com/unoplatform/uno/issues/24495). Where it can't be drawn, such as on
 Windows 10 or Linux, WinUI and Uno fill the window with a plain colour of the app's theme.
 
+A [shell](./shells.md) with a `Background` of its own has that instead of Mica.
+
 ## Title bar
 
 Windows, and desktop on Windows and macOS, have the `TitleBar` control in the window's own title bar.

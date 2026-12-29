@@ -11,6 +11,7 @@ public class ShellTests
         ["left"] = "LeftShell",
         ["top"] = "TopShell",
         ["store"] = "StoreShell",
+        ["tabs"] = "TabsShell",
         ["menu"] = "MenuShell",
     };
 

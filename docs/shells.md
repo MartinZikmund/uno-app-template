@@ -10,21 +10,26 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 | `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
 | `store` | A narrow bar on the left with an icon above each title | Three to seven sections with short titles that should always show, as in the Microsoft Store. |
+| `tabs` | A tab for each open page, in the title bar | Several documents or records open at once, like in a browser. |
 | `menu` | Menus such as File and Help, and a row of commands below them | Editors and tools with many commands and one place to work, like Notepad. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `store` | `menu` |
-|---|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The bar | The menus and the whole row |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Commands that don't fit move under "More" |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | All menus behind one button, and a bottom bar with commands |
+| Width | `left` | `top` | `store` | `tabs` | `menu` |
+|---|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
 
 The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
 the on-screen keyboard is open.
+<!--#if (tabsShell)-->
+
+How to open your own documents in tabs is in [document-tabs.md](./document-tabs.md).
+<!--#endif-->
 
 The bar of the `store` shell is as wide as the longest title, up to 120. A longer title is cut off, and on Windows,
 pointing at it shows all of it. The bar scrolls when the window is too low for all sections, for example on a phone held
@@ -89,6 +94,9 @@ the newest template. Then:
    dotnet new mzuno-app -n AppTemplate --shell top -o ../other-shell
    ```
 
+   Create it with the same options as your app, because they change the files you copy. They're under `options` in
+   `.template-state.json`: `"rating": "false"` there is `--rating false` here.
+
 2. Make your `src/AppTemplate/Shells/` like the one from there: copy the files you don't have, and delete those of the template
    that it doesn't have, such as `LeftShell.xaml`.
 3. In `App.xaml.cs`, register `TopShell` as the `IShell`:
@@ -99,7 +107,16 @@ the newest template. Then:
 
 4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one. `mzuno-app upgrade --patch` stops if
    the template has no shell of that name.
-5. Only for `menu`: also copy `src/AppTemplate.Core/Commands/`, `Keyboard.cs` from `src/AppTemplate.Core/Infrastructure/`,
+5. Only for `tabs`: also copy `DocumentTab.cs`, `TabsViewModel.cs` and `WindowShellViewModel.cs` from
+   `src/AppTemplate.Core/ViewModels/`, their tests, `docs/document-tabs.md`, `TabViewItemMinWidth` from
+   `Resources/Styles.xaml`, and the texts `NewTab`, `CloseTab` and `OpenTabsFormat` from every `Resources.resw`. Register the
+   view model next to the shell:
+
+   ```csharp
+   services.AddScoped<TabsViewModel>();
+   ```
+
+6. Only for `menu`: also copy `src/AppTemplate.Core/Commands/`, `Keyboard.cs` from `src/AppTemplate.Core/Infrastructure/`,
    `MenuViewModel.cs` and `WindowShellViewModel.cs` from `src/AppTemplate.Core/ViewModels/`, their tests,
    `docs/menu-commands.md`, and the texts `FileMenu`, `GoMenu`, `HelpMenu`, `Menu`, `Exit` and `VersionFormat` from every
    `Resources.resw`. Register these next to the shell:
@@ -109,7 +126,7 @@ the newest template. Then:
    services.AddScoped<MenuViewModel>();
    ```
 
-6. Delete the second app.
+7. Delete the second app.
 
 Your sections and pages stay as they are.
 
@@ -125,7 +142,9 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `ShowSections` | The sections in a `NavigationView`. Comes with the `left` and `top` shells |
 | `SectionButton` | One section as an icon above its title, for a bar of your own. `isInSideBar` puts the mark of the open one beside it |
 
-An app with `menu` doesn't have these, because that shell uses none of them. Copy them from an app with `top`.
+An app with `tabs` or `menu` doesn't have these, because those shells use none of them. If yours needs one, copy it from an app
+with `top`, and enter `top` in `.template-state.json`, as described below. With `tabs` or `menu` there, upgrades would leave out
+changes to it.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 
@@ -138,7 +157,8 @@ choose one here the same way. `mzuno-app adopt` leaves the entry out for a shell
 A few rules keep it working everywhere:
 
 - **One `PageHost`, at every width.** A second one would lose the page and the way back when the window is resized. Move
-  and hide things around it with visual states instead.
+  and hide things around it with visual states instead. A shell that keeps several pages open, such as one in each tab, needs a
+  frame for each. It returns the open one as `RootFrame`, and raises `RootFrameChanged` when that's another one.
 - **Use the two shared widths** in `AdaptiveTrigger`, not your own.
 - **Report every choice to `SectionsViewModel.Choose`, and take the selection from `Selected`.** Choosing the open section
   does nothing, so a control's `SelectionChanged` can call it directly, also after Back. `ShowSections` and `BottomBar`
@@ -153,11 +173,12 @@ A few rules keep it working everywhere:
   section into view again when the bar appears or its height changes.
 - **Call `UpdateTitleBarInput()`** as described above, if you put something in the title bar.
 - **Leave the window's title to `WindowShell`.** It has the open page's name. With something in the title bar, WinUI writes
-  the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back.
+  the plain app name over it when a narrow window gets wide again, and `WindowShell` sets it back. If your shell shows the
+  page's name in the title bar itself, return `false` from `ShowsTitle`.
+- **Set the shell's `Background`** if the title bar should have a color of its own instead of Mica.
 <!--#if (rating)-->
 - **Keep a moment for the rating prompt.** [The app asks](./app-rating.md#when-the-app-asks) when someone comes back to the
-  main page. In a shell with tabs, for example, that moment may never come. Ask at another one there, such as after
-  something was finished.
+  main page. If that moment never comes in your shell, ask at another one, such as after something was finished.
 <!--#endif-->
 
 Try it at 390, 800 and 1180 wide, in light, dark and high contrast, and with the keyboard only.
