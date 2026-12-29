@@ -143,7 +143,7 @@ internal static class TemplatePatcher
     private static async Task<string> GitAsync(string directory, params string[] arguments) =>
         await ProcessRunner.RunOrThrowAsync("git", arguments, directory);
 
-    private static void TryDelete(string directory)
+    internal static void TryDelete(string directory)
     {
         try
         {

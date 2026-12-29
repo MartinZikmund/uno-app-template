@@ -34,7 +34,7 @@ public class UpgradeTests
     private static string NextVersion(string scenario, Dictionary<string, Func<string, string?>> edits, Dictionary<string, string>? additions = null)
     {
         var path = Path.Combine(TemplateFixture.WorkRoot, $"{scenario}-next.nupkg");
-        File.Copy(TemplateFixture.PackagePath, path, overwrite: true);
+        File.Copy(TemplateFixture.PackagePath, path);
         using var archive = ZipFile.Open(path, ZipArchiveMode.Update);
         foreach (var (entryPath, edit) in edits)
         {
@@ -396,13 +396,14 @@ public class UpgradeTests
     [DataRow("\"platforms\": \"desktop\"", "\"platforms\": \"dekstop\"", "*dekstop*platforms*android, *desktop*")]
     public void Patch_ChoiceTheTemplateDoesNotHave_StopsAndChangesNothing(string before, string after, string message)
     {
-        var app = CreateApp("tool-" + Regex.Match(after, "\\w+").Value + "-typo", "--platforms", "desktop");
+        var scenario = Regex.Match(after, "\\w+").Value + "-typo";
+        var app = CreateApp($"tool-{scenario}", "--platforms", "desktop");
         var state = app.Path(".template-state.json");
         File.WriteAllText(state, File.ReadAllText(state).Replace(before, after));
         app.Read(".template-state.json").Should().Contain(after);
         Commit(app, "typo");
 
-        var act = () => Patch(app, NextVersion("typo", _appCodeEdit));
+        var act = () => Patch(app, NextVersion(scenario, _appCodeEdit));
 
         act.Should().Throw<InvalidOperationException>().WithMessage(message).WithMessage("*.template-state.json*");
         TemplateFixture.Run("git", ["status", "--porcelain"], app.Root).Trim().Should().BeEmpty();
