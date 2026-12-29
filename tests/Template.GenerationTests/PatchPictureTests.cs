@@ -11,6 +11,7 @@ public class PatchPictureTests
     private const string _icon = "Assets/Icons/icon_foreground.svg";
     private const string _splash = "Assets/Splash/splash_screen.svg";
     private const string _macIcon = "Platforms/Desktop/macOS/AppIcon/icon512x512@2x.png";
+    private const string _smallMacIcon = "Platforms/Desktop/macOS/AppIcon/icon16x16@1x.png";
 
     private static readonly string _tool = Path.Combine(AppContext.BaseDirectory, "mzuno-app.dll");
 
@@ -22,19 +23,7 @@ public class PatchPictureTests
     private static string _next = "";
 
     [ClassInitialize]
-    public static void CreateNextVersion(TestContext _)
-    {
-        _next = Path.Combine(TemplateFixture.WorkRoot, "pictures-next.nupkg");
-        File.Copy(TemplateFixture.PackagePath, _next);
-        using var archive = ZipFile.Open(_next, ZipArchiveMode.Update);
-        foreach (var (path, content) in new[] { (_icon, _templatesNewSvg), (_splash, _templatesNewSvg), (_macIcon, _templatesNewPng) })
-        {
-            var name = $"content/UnoApp/src/AppTemplate/{path}";
-            (archive.GetEntry(name) ?? throw new FileNotFoundException(name)).Delete();
-            using var stream = archive.CreateEntry(name).Open();
-            stream.Write(content);
-        }
-    }
+    public static void CreateNextVersion(TestContext _) => _next = CreatePackage("pictures-next.nupkg");
 
     [TestMethod]
     public void Patch_AppHasItsOwnIcon_KeepsItAndSaysSo()
@@ -84,6 +73,72 @@ public class PatchPictureTests
         ReadSvg(app, _icon).Should().Be(Encoding.UTF8.GetString(_templatesNewSvg), "the other pictures still arrive");
     }
 
+    /// <summary>Git LFS keeps a pointer in git and the picture on disk. Any filter that changes the content does the same.</summary>
+    [TestMethod]
+    public void Patch_PicturesAreInGitLfs_ReplacesOnlyTheUntouchedOnes()
+    {
+        var app = CreateApp("pictures-lfs");
+        TemplateFixture.Run("git", ["config", "filter.fakelfs.clean", "base64"], app.Root);
+        TemplateFixture.Run("git", ["config", "filter.fakelfs.smudge", "base64 -d"], app.Root);
+        File.WriteAllText(app.Path(".gitattributes"), "*.svg filter=fakelfs -text\n*.png filter=fakelfs -text\n");
+        TemplateFixture.Run("git", ["add", "--renormalize", "."], app.Root);
+        const string ownSvg = "<svg viewBox=\"0 0 4 4\">\n  <circle r=\"2\"/>\n</svg>\n";
+        File.WriteAllText(PathOf(app, _splash), ownSvg);
+        Commit(app);
+
+        var output = Patch(app, CreatePackage("pictures-lfs-next.nupkg", removed: _smallMacIcon));
+
+        ReadSvg(app, _icon).Should().Be(Encoding.UTF8.GetString(_templatesNewSvg));
+        File.ReadAllBytes(PathOf(app, _macIcon)).Should().Equal(_templatesNewPng);
+        File.Exists(PathOf(app, _smallMacIcon)).Should().BeFalse("the template removed it, and the app never touched it");
+        ReadSvg(app, _splash).Should().Be(ownSvg);
+        output.Should().Contain("Merged 3 files").And.NotContain("conflict");
+        output[output.IndexOf("Skipped", StringComparison.Ordinal)..].Should().Contain("splash_screen.svg").And.NotContain("icon");
+        TemplateFixture.Run("git", ["show", $":src/ContosoNotes/{_macIcon}"], app.Root).Trim()
+            .Should().Be(Convert.ToBase64String(_templatesNewPng), "the new picture goes through the filter too");
+    }
+
+    [TestMethod]
+    public void Patch_OnlyTheLineEndingsDiffer_GetsTheNewOneWithTheAppsEndings()
+    {
+        var app = CreateApp("pictures-endings");
+        File.WriteAllText(app.Path(".gitattributes"), "* -text\n");
+        TemplateFixture.Run("git", ["add", "--renormalize", "."], app.Root);
+        var icon = File.ReadAllText(PathOf(app, _icon));
+        var otherEnding = icon.Contains("\r\n") ? "\n" : "\r\n";
+        File.WriteAllText(PathOf(app, _icon), icon.ReplaceLineEndings(otherEnding));
+        Commit(app);
+
+        var output = Patch(app);
+
+        output.Should().NotContain("icon_foreground.svg");
+        File.ReadAllText(PathOf(app, _icon)).Should().Be(Encoding.UTF8.GetString(_templatesNewSvg).ReplaceLineEndings(otherEnding));
+    }
+
+    private static string CreatePackage(string name, string? removed = null)
+    {
+        var package = Path.Combine(TemplateFixture.WorkRoot, name);
+        File.Copy(TemplateFixture.PackagePath, package);
+        using var archive = ZipFile.Open(package, ZipArchiveMode.Update);
+        foreach (var (path, content) in new[] { (_icon, _templatesNewSvg), (_splash, _templatesNewSvg), (_macIcon, _templatesNewPng) })
+        {
+            Delete(path);
+            using var stream = archive.CreateEntry(NameOf(path)).Open();
+            stream.Write(content);
+        }
+
+        if (removed is not null)
+        {
+            Delete(removed);
+        }
+
+        return package;
+
+        string NameOf(string path) => $"content/UnoApp/src/AppTemplate/{path}";
+
+        void Delete(string path) => (archive.GetEntry(NameOf(path)) ?? throw new FileNotFoundException(path)).Delete();
+    }
+
     private static GeneratedApp CreateApp(string scenario)
     {
         var path = Path.Combine(TemplateFixture.WorkRoot, scenario);
@@ -102,11 +157,11 @@ public class PatchPictureTests
     private static void Commit(GeneratedApp app)
     {
         TemplateFixture.Run("git", ["add", "-A"], app.Root);
-        TemplateFixture.Run("git", ["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "-m", "app change"], app.Root);
+        TemplateFixture.Run("git", ["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "app change"], app.Root);
     }
 
-    private static string Patch(GeneratedApp app) =>
-        TemplateFixture.Run("dotnet", [_tool, "upgrade", "--patch", "--from-source", TemplateFixture.PackagePath, "--template-source", _next], app.Root);
+    private static string Patch(GeneratedApp app, string? next = null) =>
+        TemplateFixture.Run("dotnet", [_tool, "upgrade", "--patch", "--from-source", TemplateFixture.PackagePath, "--template-source", next ?? _next], app.Root);
 
     private static IEnumerable<string> ChangedFiles(GeneratedApp app) =>
         TemplateFixture.Run("git", ["status", "--porcelain"], app.Root)
