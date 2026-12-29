@@ -48,9 +48,16 @@ public class ShellLayoutTests
     [TestMethod]
     [DynamicData(nameof(Shells))]
     public void Shell_UsesTheSharedWindowWidths(string shell) =>
-        Parse($"Shells/{shell}.xaml").Descendants().Where(e => e.Name.LocalName == "AdaptiveTrigger")
+        GetParts(shell).SelectMany(part => Parse($"{part}.xaml").Descendants()).Where(e => e.Name.LocalName == "AdaptiveTrigger")
             .Select(e => (string)e.Attribute("MinWindowWidth")!)
             .Should().NotBeEmpty().And.OnlyContain(width => width == "0" || width.EndsWith("WindowWidth}"));
+
+    // Windows ignores them anywhere else, and Uno doesn't: https://github.com/unoplatform/uno/issues/11265
+    [TestMethod]
+    [DynamicData(nameof(Shells))]
+    public void Shell_ChangesItsLayoutFromTheRootElement(string shell) =>
+        GetParts(shell).SelectMany(part => Parse($"{part}.xaml").Descendants()).Where(e => e.Name.LocalName == "VisualStateManager.VisualStateGroups")
+            .Should().OnlyContain(groups => groups.Parent!.Parent == groups.Document!.Root);
 
     [TestMethod]
     [DynamicData(nameof(Shells))]
@@ -58,8 +65,8 @@ public class ShellLayoutTests
     {
         // The Windows smoke test invokes "SettingsItem", at whatever width the runner's screen allows. The bottom bar has
         // one too, but only in narrow windows.
-        var files = File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml"))
-            + File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml.cs"));
+        var files = string.Concat(GetParts(shell).SelectMany(part => new[] { $"{part}.xaml", $"{part}.xaml.cs" })
+            .Select(file => File.ReadAllText(Path.Combine(_folder, file))));
 
         files.Should().MatchRegex(@"\.ShowSections\(|""SettingsItem""|\{x:Bind AutomationId\}|section\.AutomationId|\$""\{command\.Id\}Item""");
     }
@@ -84,6 +91,10 @@ public class ShellLayoutTests
 
     public static IEnumerable<object[]> Shells =>
         Directory.EnumerateFiles(Path.Combine(_folder, "Shells"), "*Shell.xaml").Select(file => new object[] { Path.GetFileNameWithoutExtension(file) });
+
+    // The tiles are a page, not a part around it.
+    private static string[] GetParts(string shell) =>
+        shell == "TilesShell" ? ["Shells/TilesShell", "Views/StartView"] : [$"Shells/{shell}"];
 
     private static double GetWindowWidth(string key) =>
         (double)Parse("Resources/Styles.xaml").Descendants().Single(e => (string?)e.Attribute(_x + "Key") == key);

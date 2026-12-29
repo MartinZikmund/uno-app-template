@@ -45,6 +45,23 @@ public class WindowShellRatingTests
         _rating.Prompts.Should().Be(1);
     }
 
+    //#if (tilesShell)
+    [TestMethod]
+    public void ShowPage_BackOnTheTiles_Asks()
+    {
+        var shell = CreateShell();
+        StartViewModel tiles = new(new([], new FakeNavigationService(), _localizer));
+
+        shell.ShowPage(tiles);
+        shell.ShowPage(Main());
+        _rating.Prompts.Should().Be(0);
+        shell.ShowPage(tiles);
+        shell.ShowPage(Main());
+
+        _rating.Prompts.Should().Be(1, "the page behind a tile isn't what people come back to");
+    }
+
+    //#endif
     [TestMethod]
     public async Task ShowPage_LeftTheMainPageRightAway_DoesNotAsk()
     {
