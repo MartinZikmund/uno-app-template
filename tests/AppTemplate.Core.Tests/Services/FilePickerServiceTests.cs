@@ -115,6 +115,30 @@ public class FilePickerServiceTests
     }
 
     [TestMethod]
+    public async Task SaveFileAsync_LongName_LeavesRoomForTheExtension()
+    {
+        await CreateService().SaveFileAsync(new string('a', 300), ".json", "App backup", Stream.Null);
+
+        _platform.Saved!.Name.Should().Be(new string('a', 250));
+    }
+
+    [TestMethod]
+    public async Task SaveFileAsync_LongName_DoesNotCutAnEmojiInHalf()
+    {
+        await CreateService().SaveFileAsync(new string('a', 249) + "🎉🎉", ".json", "App backup", Stream.Null);
+
+        _platform.Saved!.Name.Should().Be(new string('a', 249));
+    }
+
+    [TestMethod]
+    public async Task SaveFileAsync_LongNameCutAfterAWord_HasNoSpaceAtTheEnd()
+    {
+        await CreateService().SaveFileAsync(new string('a', 249) + " and more", ".json", "App backup", Stream.Null);
+
+        _platform.Saved!.Name.Should().Be(new string('a', 249));
+    }
+
+    [TestMethod]
     public async Task AnyDialog_WhileAnotherOneIsOpen_CountsAsCancelled()
     {
         TaskCompletionSource userDecides = new();
