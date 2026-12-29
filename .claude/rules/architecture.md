@@ -44,6 +44,7 @@ description: Project layout, MVVM, DI, navigation, and localization conventions
 ## Localization
 - **Never hardcode user-facing strings.** Add the key to **both** `src/AppTemplate/Strings/en/Resources.resw` and `src/AppTemplate/Strings/cs/Resources.resw`.
 - In XAML: `{markup:Localize Key=MyKey}`. In code: inject `IStringLocalizer` (constructor) or use `Localizer.Instance["MyKey"]`.
+- Text with a number: `_localizer.Plural("Weeks", count)`, with one key for each plural form. See [`docs/localization.md`](../../docs/localization.md).
 
 ## Cross-head gotchas
 - Before writing touch handling, list templates, date logic, or network features, skim [`docs/gotchas.md`](../../docs/gotchas.md) — behaviours that differ between WinUI, Skia, Android and WASM.

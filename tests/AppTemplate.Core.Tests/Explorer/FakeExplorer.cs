@@ -66,6 +66,8 @@ internal sealed class FakeExplorer : IExplorerSource, INavigationService
 
     public NavigationSection? CurrentSection { get; private set; }
 
+    public bool HasPage => _pages.Count > 0;
+
     /// <summary>Set it for a page that cancels every navigation, for example because of unsaved changes.</summary>
     public bool PageStays { get; set; }
 

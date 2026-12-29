@@ -86,7 +86,8 @@ public class XamlFormattingTests
                 File.WriteAllBytes(file, content);
                 var run = () => TemplateFixture.Run("pwsh", ["-NoProfile", "build/format-xaml.ps1", .. options], app.Root);
 
-                run.Should().Throw<InvalidOperationException>().WithMessage("*EmptyView.xaml*Root element is missing*");
+                // The name is on stdout and the error on stderr, so either can come first.
+                run.Should().Throw<InvalidOperationException>().WithMessage("*EmptyView.xaml*").WithMessage("*Root element is missing*");
                 File.ReadAllBytes(file).Should().Equal(content);
             }
         }

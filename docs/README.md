@@ -29,6 +29,9 @@ One page per topic. Keep it that way.
 <!--#if (rating)-->
 - [app-rating.md](./app-rating.md) — the store's rating prompt, when it appears, and "Rate this app" in Settings.
 <!--#endif-->
+<!--#if (tabsShell)-->
+- [document-tabs.md](./document-tabs.md) — opening something in a tab, what happens when tabs close, and the keys.
+<!--#endif-->
 <!--#if (explorerShell)-->
 - [explorer.md](./explorer.md) — the folders, the list and the details: showing your own content, choosing the page of an item, and how Back works.
 <!--#endif-->
@@ -38,10 +41,15 @@ One page per topic. Keep it that way.
 <!--#if (displayRequest)-->
 - [keep-screen-on.md](./keep-screen-on.md) — keeping the screen on with `IDisplayRequestManager`, and where that isn't possible.
 <!--#endif-->
-- [localization.md](./localization.md) — adding strings and languages, and reading them from XAML, view models and converters.
+- [localization.md](./localization.md) — adding strings and languages, reading them from XAML, view models and converters, and texts with a number.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
 <!--#endif-->
+<!--#if (menuShell)-->
+- [menu-commands.md](./menu-commands.md) — the menus, the row of commands and the shortcuts: adding a command, also one that belongs to a page.
+<!--#endif-->
+- [privacy-policy.md](./privacy-policy.md) — the Privacy policy link in Settings, the `AppConfig:PrivacyPolicyUrl` setting behind it, and what each store asks for.
+- [reduced-motion.md](./reduced-motion.md) — asking on each platform whether the user turned animations off, before the app animates something itself.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->

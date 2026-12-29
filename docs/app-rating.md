@@ -53,6 +53,9 @@ the next time it runs. Apple doesn't report anything.
 
 The template can't know what counts as success in your app, so it uses a moment every app has: the user comes back to
 the main page from another page and stays there for two seconds. That's never during startup.
+<!--#if (tabsShell)-->
+Going back to a [tab](./document-tabs.md) with the main page counts too, but a new tab and the next one after closing a tab don't.
+<!--#endif-->
 
 **Replace it with a better moment**, such as a finished workout, an exported file or a completed list. Call the service
 there, and remove `AskForRatingOnReturnAsync` from `WindowShellViewModel`:
