@@ -105,7 +105,9 @@ public sealed partial class FolderNode : ObservableObject
 
             if (entries is not null)
             {
-                Folders = [.. entries.OfType<ExplorerFolder>().Select(GetNode)];
+                // Only the last result decides that a folder is gone. The next one may have it again.
+                List<FolderNode> folders = [.. entries.OfType<ExplorerFolder>().Select(GetNode)];
+                Folders = _isOutdated ? [.. Folders.Union(folders)] : folders;
                 Entries = entries;
             }
 

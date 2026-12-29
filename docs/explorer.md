@@ -86,7 +86,9 @@ changes, is asked only once. It then stays open until somebody goes somewhere el
 gone, and the pages that opened from them.
 
 Call it as often as you like, for example for each note of an import. While a folder is loading, all further calls lead to
-one more load, half a second after the first one. The list shows each result.
+one more load, half a second after the first one. The list shows each result. Only the last one decides which folders are
+gone, so a folder that's missing just for a moment stays open. While changes keep coming, a deleted folder stays in the tree
+and in the way back, and open if it was.
 
 ## Back and up
 
@@ -111,8 +113,11 @@ If people look at one item after the other in the same folder, Back closes the o
 ## What it can't do
 
 - **Notice a change on its own.** It only looks at your data again after `ReloadAsync`, also for folders that are gone.
+- **Always leave out a deleted folder after an error.** If `ReloadAsync` couldn't load a folder, and it loads later because
+  somebody opens it again, Back can still lead to a deleted folder in it once. A click on something in there opens the
+  folder above.
 - **Take a `ReloadAsync` from the source itself.** If `GetEntriesAsync` reports a change each time, the folder loads again and
-  again, with half a second in between.
+  again, with half a second in between, and deleted folders stay in the tree.
 - **Stay scrolled down after `ReloadAsync` on Windows.** WinUI's list goes back to the top, or to the row that has focus.
 - **Select several items, drag them, or rename them in the list.** The list only opens things.
 - **Start in a folder**, such as from a link or a notification. It knows only the folders it has loaded, so it starts at the
