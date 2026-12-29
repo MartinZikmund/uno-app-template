@@ -150,12 +150,18 @@
 
     <DataTemplate x:Key="ShellDrawing.single">
         <Canvas>
-            <Path Data="M1,14 H139 V95 H1 Z M153,10 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
-            <Path Data="M34,20 h72 v10 h-72 Z M34,38 h72 v48 h-72 Z M158,24 h36 v9 h-36 Z M158,39 h36 v42 h-36 Z" Fill="{ThemeResource DrawingQuietBrush}" />
-            <Path Data="M35,21 h23 v8 h-23 Z M159,25 h11 v7 h-11 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path Data="M1,30 H139 V95 H1 Z M153,10 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M34,38 h72 v49 h-72 Z M159,18 h34 v54 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M101,4.5 h6 v6 h-6 Z" Fill="{ThemeResource DrawingLineBrush}" />
             <Path
-                Data="M67,25 h8 M90,25 h8 M161,17 h14 M176,28.5 h3 M187,28.5 h3"
+                Data="M34,22 h12 M56,22 h12 M170,88 h3 M180,88 h3 M190,88 h3"
                 Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M12,22 h12 M160,88 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
