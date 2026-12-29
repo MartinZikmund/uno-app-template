@@ -81,7 +81,14 @@ dotnet new mzuno-app -n Contoso --platforms windows --platforms desktop --rating
 Every feature is on by default, so you turn off what you don't want, and the shell is `left`.
 `dotnet new mzuno-app --help` lists the options.
 This route doesn't create a git repository, though the app builds without one. It also doesn't check your values the
-way the wizards do: a `&` or a quote in `--title` or `--publisher` produces files that won't parse.
+way the wizards do:
+
+- **Name:** use letters, digits and dots, with a letter first in each part. A hyphen, a space or a part that starts with
+  a digit also works, but code and files get an underscore: `-n Contoso-Photos` gives you `Contoso_Photos`. A C# keyword
+  or a name the app's code uses, such as `Contoso.Windows` or `Task`, doesn't compile. The wizards refuse those and say why.
+- **Application id:** the default comes from the name. Pass `--app-id` if that's a Java keyword, such as `Switch`, or the
+  Android app doesn't build.
+- **Display name and publisher:** a `&` or a quote in `--title` or `--publisher` produces files that won't parse.
 
 ## In Visual Studio or Rider
 

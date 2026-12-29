@@ -15,6 +15,45 @@ public sealed partial class WizardSelection
 
     private const string _displayTextRule = "must start with a letter or digit, then use only letters, digits, spaces and . _ , ( ) ! + -";
 
+    private static readonly HashSet<string> _csharpKeywords =
+    [
+        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue",
+        "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally",
+        "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long",
+        "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public",
+        "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string", "struct", "switch",
+        "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void",
+        "volatile", "while",
+        // Reserved only in some places, and the app's code has such places.
+        "await", "nameof", "nint", "nuint",
+    ];
+
+    private static readonly HashSet<string> _javaKeywords =
+    [
+        "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default", "do",
+        "double", "else", "enum", "extends", "false", "final", "finally", "float", "for", "goto", "if", "implements", "import",
+        "instanceof", "int", "interface", "long", "native", "new", "null", "package", "private", "protected", "public", "return",
+        "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient", "true", "try",
+        "void", "volatile", "while",
+    ];
+
+    // Namespaces and classes the app and its tests use, which a namespace with the same name hides. Only words somebody
+    // might call an app: NavigationView doesn't compile either.
+    private static readonly HashSet<string> _namesInCode =
+    [
+        "Action", "Application", "Assert", "Attribute", "Brush", "Button", "Capture", "Color", "Colors", "Console", "Convert",
+        "DateTime", "Debugger", "Directory", "Disposable", "Duration", "Encoding", "Enum", "Environment", "Environments",
+        "Exception", "File", "Frame", "Grid", "Guid", "It", "Localizer", "Math", "Microsoft", "Mock", "Page", "Path",
+        "Preferences", "Process", "Regex", "Stream", "Style", "System", "Task", "TaskScheduler", "Times", "TimeSpan", "Type",
+        "Uri", "Version", "Visibility", "Window", "Windows",
+    ];
+
+    // Also used, but fine at the start: Uno.Photos and Android.Photos compile.
+    private static readonly HashSet<string> _namesInCodeAfterTheStart = ["Android", "Foundation", "Uno"];
+
+    // Namespaces of the app's own Core project. They only hide the start of its name.
+    private static readonly HashSet<string> _coreNamespaces = ["Core", "Data", "Infrastructure", "Models", "Navigation", "Services", "ViewModels"];
+
     private readonly TemplateManifest _manifest;
     private readonly HashSet<string> _platforms;
     private readonly HashSet<string> _features;
@@ -149,7 +188,11 @@ public sealed partial class WizardSelection
         }
         else if (!ProjectNamePattern().IsMatch(Name))
         {
-            problems.Add(new(NameField, "The project name must start with a letter and use only letters, digits and dots."));
+            problems.Add(new(NameField, "The project name can use only letters, digits and dots, and each part between the dots must start with a letter."));
+        }
+        else if (FindBadPart(Name) is { } badPart)
+        {
+            problems.Add(new(NameField, badPart));
         }
         else if (Name.Equals("AppTemplate", StringComparison.OrdinalIgnoreCase))
         {
@@ -165,6 +208,14 @@ public sealed partial class WizardSelection
         if (appId.Length > 0 && !AppIdPattern().IsMatch(appId))
         {
             problems.Add(new("appId", "The application id must look like com.contoso.myapp: lowercase segments separated by dots."));
+        }
+        else if (IsPlatformEnabled("android"))
+        {
+            var usedAppId = appId.Length > 0 ? appId : DefaultFor("appId");
+            if (usedAppId.Split('.').FirstOrDefault(_javaKeywords.Contains) is { } keyword)
+            {
+                problems.Add(new("appId", $"The application id {usedAppId} doesn't work for Android, because '{keyword}' is a reserved word in Java. Enter another one."));
+            }
         }
 
         // Both end up in XML, JSON, MSBuild and Android resources, each with its own special characters, unescaped.
@@ -258,6 +309,32 @@ public sealed partial class WizardSelection
         }
 
         return command.ToString();
+    }
+
+    /// <summary>Why an app with this name wouldn't compile. Upper and lower case matter, as they do in C#.</summary>
+    private static string? FindBadPart(string name)
+    {
+        var parts = name.Split('.');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var part = parts[i];
+            if (i > 0 && part == parts[0])
+            {
+                return $"The project name can't have '{part}' twice, because the second one hides the first from the app's code.";
+            }
+
+            // On its own, Android has an App class where Android's code needs its Android.App namespace.
+            var isUsed = _namesInCode.Contains(part)
+                || (i == 0 ? _coreNamespaces.Contains(part) || name == "Android" : _namesInCodeAfterTheStart.Contains(part));
+            if (isUsed || _csharpKeywords.Contains(part))
+            {
+                var place = parts.Length == 1 ? $"be '{part}'" : i == 0 ? $"start with '{part}'" : $"have '{part}' as a part";
+                var reason = isUsed ? "the app's code already uses that name for something else" : "that's a reserved word in C#";
+                return $"The project name can't {place}, because {reason}.";
+            }
+        }
+
+        return null;
     }
 
     private static string Quote(string argument) =>
