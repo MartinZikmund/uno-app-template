@@ -195,6 +195,71 @@
   <data name="Home" xml:space="preserve">
     <value>Dom&#367;</value>
   </data>
+  <!--#if (explorerShell)-->
+  <data name="SampleFolders" xml:space="preserve">
+    <value>Ukázkové složky</value>
+  </data>
+  <data name="SampleTrips" xml:space="preserve">
+    <value>Výlety</value>
+  </data>
+  <data name="SampleMountains" xml:space="preserve">
+    <value>Hory</value>
+  </data>
+  <data name="SampleItinerary" xml:space="preserve">
+    <value>Plán cesty</value>
+  </data>
+  <data name="SampleHuts" xml:space="preserve">
+    <value>Chaty</value>
+  </data>
+  <data name="SamplePackingList" xml:space="preserve">
+    <value>Co s sebou</value>
+  </data>
+  <data name="SampleTickets" xml:space="preserve">
+    <value>Jízdenky</value>
+  </data>
+  <data name="SampleRecipes" xml:space="preserve">
+    <value>Recepty</value>
+  </data>
+  <data name="SamplePancakes" xml:space="preserve">
+    <value>Palačinky</value>
+  </data>
+  <data name="SampleTomatoSoup" xml:space="preserve">
+    <value>Rajská polévka</value>
+  </data>
+  <data name="SampleArchive" xml:space="preserve">
+    <value>Archiv</value>
+  </data>
+  <data name="SampleItemText" xml:space="preserve">
+    <value>Tohle je jen ukázka. Ve vaší aplikaci se tu otevře vlastní stránka položky. Jak na to, popisuje docs/explorer.md.</value>
+  </data>
+  <data name="ShowFolders" xml:space="preserve">
+    <value>Zobrazit složky</value>
+  </data>
+  <data name="OtherSections" xml:space="preserve">
+    <value>Další části aplikace</value>
+  </data>
+  <data name="Path" xml:space="preserve">
+    <value>Cesta</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Složka</value>
+  </data>
+  <data name="FolderLoading" xml:space="preserve">
+    <value>Načítání</value>
+  </data>
+  <data name="FolderEmpty" xml:space="preserve">
+    <value>Tato složka je prázdná</value>
+  </data>
+  <data name="FolderFailed" xml:space="preserve">
+    <value>Složku se nepodařilo načíst</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Zkusit znovu</value>
+  </data>
+  <data name="NothingOpen" xml:space="preserve">
+    <value>Vyberte položku a zobrazí se tady</value>
+  </data>
+  <!--#endif-->
   <data name="Back" xml:space="preserve">
     <value>Zp&#283;t</value>
   </data>

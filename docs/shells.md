@@ -13,14 +13,15 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 | `tabs` | A tab for each open page, in the title bar | Several documents or records open at once, like in a browser. |
 | `menu` | Menus such as File and Help, and a row of commands below them | Editors and tools with many commands and one place to work, like Notepad. |
 | `single` | Only a button for Settings. With several sections, also a small row above the page | Small tools with one to three sections, such as a calculator, a timer or a converter. |
+| `explorer` | A tree of folders, a list and details | Content in levels, such as folders, projects or categories, like File Explorer. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `store` | `tabs` | `menu` | `single` |
-|---|---|---|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row | The whole row, if there is one |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" | The row scrolls, and "More" lists all sections |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands | Bottom bar. With one section, only the button for Settings |
+| Width | `left` | `top` | `store` | `tabs` | `menu` | `single` | `explorer` |
+|---|---|---|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row | The whole row, if there is one | Tree, list and details side by side |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" | The row scrolls, and "More" lists all sections | The tree opens over the list and the details |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands | Bottom bar. With one section, only the button for Settings | Either the list or the details, and a bottom bar |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
@@ -50,6 +51,12 @@ skips the open section and goes to "More", and Shift+Tab stops there.
 For a small tool you may also want [a smaller window](./window.md#size).
 
 <!--#endif-->
+With `explorer`, the folders are the first section. The other ones are below the tree, and their pages take the place of the
+list and the details.
+<!--#if (explorerShell)-->
+How to show your own folders is in [explorer.md](./explorer.md).
+<!--#endif-->
+
 ## Add a section
 
 1. Add the page: view model, view and registration, as in [views.md](./views.md#adding-a-view).
@@ -143,7 +150,10 @@ the newest template. Then:
    services.AddScoped<MenuViewModel>();
    ```
 
-7. Delete the second app.
+7. Only for `explorer`: also do the steps of its
+   [upgrade note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-explorer-shell.md),
+   because it comes with a section, view models and pages of its own.
+8. Delete the second app.
 
 Your sections and pages stay as they are.
 
@@ -162,6 +172,8 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 An app with `tabs` or `menu` doesn't have these, because those shells use none of them. If yours needs one, copy it from an app
 with `top`, and enter `top` in `.template-state.json`, as described below. With `tabs` or `menu` there, upgrades would leave out
 changes to it.
+
+An app with `explorer` doesn't have `PageHost`, because that shell doesn't use it. Copy it from an app with `top`.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 

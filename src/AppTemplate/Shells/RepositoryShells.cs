@@ -1,3 +1,5 @@
+using AppTemplate.Core.Navigation;
+using AppTemplate.Core.ViewModels;
 using AppTemplate.Infrastructure;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Xaml.Automation;
@@ -41,6 +43,18 @@ internal static class RepositoryShells
         foreach (var other in shells.Where(shell => shell != kept))
         {
             services.Remove(other);
+        }
+    }
+
+    /// <summary>Only the explorer shell can show the folders.</summary>
+    public static void LeaveOutSectionsOfOtherShells(IServiceCollection services)
+    {
+        if (services.Single(service => service.ServiceType == typeof(IShell)).ImplementationType != typeof(ExplorerShell))
+        {
+            services.AddScoped(sp => new SectionsViewModel(
+                AppSections.All.Where(section => section.Section != NavigationSection.Folders),
+                sp.GetRequiredService<INavigationService>(),
+                sp.GetRequiredService<IStringLocalizer>()));
         }
     }
 }

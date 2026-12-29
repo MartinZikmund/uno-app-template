@@ -32,6 +32,9 @@ One page per topic. Keep it that way.
 <!--#if (tabsShell)-->
 - [document-tabs.md](./document-tabs.md) — opening something in a tab, what happens when tabs close, and the keys.
 <!--#endif-->
+<!--#if (explorerShell)-->
+- [explorer.md](./explorer.md) — the folders, the list and the details: showing your own content, choosing the page of an item, and how Back works.
+<!--#endif-->
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
