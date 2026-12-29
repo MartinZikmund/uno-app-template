@@ -44,7 +44,7 @@ Only apps that want the tabs. Skip this if your app has another shell and should
      `tests/AppTemplate.Core.Tests/Fakes/FakeNavigationService.cs`
    - `docs/document-tabs.md` and `docs/shells.md`
 
-2. In `src/AppTemplate.Core/Services/INavigationService.cs`, add:
+2. In `src/AppTemplate.Core/Services/INavigationService.cs`, add this, unless it's there already:
 
    ```csharp
    /// <summary>Whether the open frame shows a page. That page may have no section.</summary>
