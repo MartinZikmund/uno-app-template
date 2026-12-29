@@ -106,7 +106,7 @@ public sealed partial class ExplorerShell : UserControl, IShell
     {
         if (_isPageOpening)
         {
-            // Several steps back at once
+            // Several steps back at once, or the page went on to another one while it loaded
             return;
         }
 
@@ -140,6 +140,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
 
     private void FinishOpening()
     {
+        // Loads the page. If it goes on to another one right then, that's still the same opening: focus goes along, and the
+        // tree waits.
+        UpdateLayout();
         _isPageOpening = false;
         foreach (var folder in _changedFolders)
         {
