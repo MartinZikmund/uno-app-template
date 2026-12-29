@@ -32,7 +32,8 @@ sideways.
 
 The `single` shell has the button for Settings in the title bar. Linux, the web and phones don't have one, so there it's in a
 row above the page. The row with the sections hides while Settings is open, and the back button leads back. The shell still
-works with four or more sections, but `top` shows them better.
+works with four or more sections, but `top` shows them better. With about nine or more, you can scroll the row so far that Tab
+skips the open section and goes to "More", and Shift+Tab stops there.
 
 <!--#if (hasWindows || hasDesktop)-->
 For a small tool you may also want [a smaller window](./window.md#size).

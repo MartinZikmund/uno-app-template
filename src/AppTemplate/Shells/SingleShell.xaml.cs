@@ -133,7 +133,8 @@ public sealed partial class SingleShell : UserControl, IShell
             && args.Direction is not FocusNavigationDirection.None
             && OpenItem is { } item)
         {
-            args.TrySetNewFocusedElement(item);
+            // An item far out of sight isn't loaded, so it can't take the focus. "More" lists all of them.
+            args.TrySetNewFocusedElement(item.IsLoaded ? item : _more);
         }
     }
 
