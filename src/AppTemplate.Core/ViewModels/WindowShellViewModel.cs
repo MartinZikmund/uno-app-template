@@ -132,24 +132,17 @@ public partial class WindowShellViewModel : ObservableObject
             return;
         }
 
-        //#if (tabsShell)
-        if (skip)
-        {
-            return;
-        }
-
-        //#endif
         await Task.Delay(PauseBeforeRating);
-        //#if (tabsShell)
-        // People may have been in another tab in the meantime, and be back on the same page.
-        if (shown != _pagesShown)
-        {
-            return;
-        }
-
-        //#endif
         if (CurrentPage == page)
         {
+            //#if (tabsShell)
+            // People may have been in another tab in the meantime, and be back on the same page.
+            if (skip || shown != _pagesShown)
+            {
+                return;
+            }
+
+            //#endif
             await _rating.TryPromptForRatingAsync();
         }
     }
