@@ -108,7 +108,12 @@ dotnet build src/AppTemplate/AppTemplate.csproj -f net11.0-windows10.0.26100
 
 # Run the unit tests (MSTest on Microsoft.Testing.Platform, net11.0)
 dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
+
+# Before every merge: formatting, tests and builds in one go. -Full adds the slower platforms and a trimmed release
+pwsh build/check.ps1
 ```
+
+Its exit code is 0 only when everything passed; 2 means something was skipped. See [docs/local-check.md](docs/local-check.md).
 
 Logic worth testing lives in **`AppTemplate.Core`** (view models, services, navigation) and belongs
 under **`AppTemplate.Core.Tests`** — keep testable code there so it stays head-independent.
@@ -127,8 +132,8 @@ label) go in **`tests/Template.SelfTests`** instead, because apps don't receive 
 - **Keep comments lean.** No walls of text. Comment the *why* in a line or two; let clear names and
   small methods carry the *what*.
 <!--#if (xamlStyler)-->
-- **XAML formatting is CI-enforced.** Run `dotnet xstyler -c Settings.XamlStyler -r -d ./src` before
-  committing XAML, or the **XAML Style Check** workflow fails the PR.
+- **XAML formatting is CI-enforced.** Run `pwsh build/format-xaml.ps1` before committing XAML, or the
+  **XAML Style Check** workflow fails the PR.
 <!--#endif-->
 - **Report Uno divergences upstream.** WinUI is the reference behavior. If during development you find
   something that's buggy or behaves differently on an Uno target (e.g. `net11.0-desktop`) than on

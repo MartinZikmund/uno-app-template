@@ -1,7 +1,8 @@
+using AppTemplate.Core.Infrastructure;
+
 namespace AppTemplate.Services;
 
-public sealed class LauncherService : ILauncherService
+public sealed class LauncherService(IApplication application) : ILauncherService
 {
-    public async Task<bool> LaunchUriAsync(Uri uri)
-        => await Windows.System.Launcher.LaunchUriAsync(uri);
+    public Task<bool> LaunchUriAsync(Uri uri) => application.OpenLinkAsync(uri);
 }

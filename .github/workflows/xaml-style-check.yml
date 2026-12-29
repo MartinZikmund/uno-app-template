@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/**/*.xaml'
       - 'Settings.XamlStyler'
+      - 'build/format-xaml.ps1'
       - '.config/dotnet-tools.json'
       - '.github/workflows/xaml-style-check.yml'
   workflow_dispatch:
@@ -30,7 +31,7 @@ jobs:
         run: dotnet tool restore
 
       - name: Run XAML Styler
-        run: dotnet xstyler -c Settings.XamlStyler -r -d ./src
+        run: pwsh build/format-xaml.ps1
 
       - name: Detect drift
         id: drift
@@ -84,7 +85,7 @@ jobs:
               '   git push',
               '   ```',
               '',
-              'Or re-run the formatter locally: `dotnet tool restore && dotnet xstyler -c Settings.XamlStyler -r -d ./src`.',
+              'Or re-run the formatter locally: `pwsh build/format-xaml.ps1`.',
             ].join('\n');
             await github.rest.issues.createComment({
               owner: context.repo.owner,

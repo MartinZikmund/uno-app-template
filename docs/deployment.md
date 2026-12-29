@@ -61,15 +61,20 @@ else in the deployment path is app-specific.
   same path so there is one source of truth for it.
 - **`src/AppTemplate/Platforms/WebAssembly/wwwroot/_headers`** carries the cache policy.
   Cloudflare *joins* duplicate headers from overlapping rules with a comma rather than letting
-  the specific one win, so the two rules are deliberately disjoint: `/_framework/*` and
+  the specific one win, so no two rules may set the same header. `/_framework/*` and
   `/package_*` are both fully content-addressed and frozen for a year, while the root
   (`index.html`, `service-worker.js`, `manifest.webmanifest`, `build-info.json`) keeps the
   Workers default of `public, max-age=0, must-revalidate` so a new deploy is picked up on the
   next visit.
 
-MIME types (`application/wasm`) and Brotli/gzip compression are handled at the edge, so no MIME
-mapping is needed. `Platforms/WebAssembly/wwwroot/web.config` is a leftover from IIS hosting and
-is inert here; it is kept for anyone hosting the same output on IIS.
+MIME types (`application/wasm`) and compression are handled at the edge, with one exception. Cloudflare
+[compresses by content type](https://developers.cloudflare.com/speed/optimization/content/compression/)
+and has none for .NET's culture data (`.dat`), so the third rule borrows one that it compresses. That
+leaves about a third of the size. See [web-first-load.md](./web-first-load.md) for the rest of the
+first download.
+
+`Platforms/WebAssembly/wwwroot/web.config` is a leftover from IIS hosting and is inert here; it is
+kept for anyone hosting the same output on IIS.
 
 ## The prepare-wasm-assets action
 
@@ -94,7 +99,7 @@ npx wrangler dev                      # serve the built output locally
 npx wrangler versions upload --dry-run
 ```
 
-`wrangler dev` prints `✨ Parsed 2 valid header rules` on startup. If it says 0 rules, `_headers`
+`wrangler dev` prints `✨ Parsed 3 valid header rules` on startup. If it says 0 rules, `_headers`
 did not reach the publish output — which is the case the CI action warns about and repairs.
 
 Two behaviours worth knowing: `/index.html` 307-redirects to `/` (Workers canonicalises it), and
@@ -124,7 +129,8 @@ so its `start_url` and `scope` are relative to the file itself. That suits both 
 - **Folders don't separate the storage of several apps.** Apps on one domain can overwrite each other's settings and files,
   and opening one deletes the offline copy of the others. Give each app its own domain or subdomain instead.
 - **`_headers` only matches at the root.** Cloudflare compares its rules with the full path, so in a subfolder write
-  `/some-folder/_framework/*` and `/some-folder/package_*`. GitHub Pages ignores the file.
+  `/some-folder/_framework/*`, `/some-folder/package_*` and `/some-folder/_framework/*.dat`. GitHub Pages ignores the
+  file, and compresses `.dat` files without it.
 - **GitHub Pages from a branch** needs an empty `.nojekyll` file next to `index.html`, or `_framework/` isn't published.
 
 ## Related

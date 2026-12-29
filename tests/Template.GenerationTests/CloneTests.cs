@@ -61,13 +61,13 @@ public class CloneTests
     }
 
     /// <summary>
-    /// What a clone would hold, plus uncommitted work. Not the repository folder itself: the engine also finds the
+    /// What a clone would hold, plus uncommitted changes. Not the repository folder itself: the engine also finds the
     /// template in the worktrees inside it, and may pick one of those.
     /// </summary>
     private static string CopyRepository()
     {
         var clone = Path.Combine(TemplateFixture.WorkRoot, "clone");
-        var files = TemplateFixture.Run("git", ["-c", "core.quotepath=off", "ls-files", "--cached", "--others", "--exclude-standard"], TemplateFixture.RepoRoot)
+        var files = TemplateFixture.Run("git", ["-c", "core.quotepath=off", "ls-files"], TemplateFixture.RepoRoot)
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(f => File.Exists(Path.Combine(TemplateFixture.RepoRoot, f)));
         foreach (var file in files)

@@ -1,9 +1,9 @@
 # Cache policy for Cloudflare Workers static assets.
 #
-# Rules here must not overlap: when several match a request, Cloudflare *joins* the
-# duplicate headers with a comma instead of letting the more specific one win. The
-# two prefixes below are disjoint, and both are content-addressed, so freezing them
-# is safe:
+# No two rules may set the same header: when several match a request, Cloudflare *joins*
+# the values with a comma instead of letting the more specific one win. The first two
+# prefixes below are disjoint, and both are content-addressed, so freezing them is
+# safe:
 #   _framework/  - every file carries a fingerprint (dotnet.native.<hash>.wasm, and
 #                  one hashed .wasm per assembly).
 #   package_*    - the Uno shell bundle, hashed as a whole. The bundled fonts live
@@ -19,3 +19,8 @@
 
 /package_*
   Cache-Control: public, immutable, max-age=31536000
+
+# .NET's culture data: names, date and number formats. Cloudflare compresses by content
+# type and gives .dat files none, so this borrows one it compresses.
+/_framework/*.dat
+  Content-Type: application/x-protobuf

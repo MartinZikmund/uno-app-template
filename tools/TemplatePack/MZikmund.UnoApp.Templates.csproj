@@ -19,35 +19,43 @@
     <NoDefaultExcludes>true</NoDefaultExcludes>
     <NoWarn>$(NoWarn);NU5128;NU5110;NU5111;NU5119</NoWarn>
     <_TemplateContentRoot>content/UnoApp/</_TemplateContentRoot>
+    <!-- What git tracks but apps never get, as git pathspecs. The last two go in as stamped copies instead. -->
+    <_LeftOut>":(exclude)LICENSE" ":(exclude)tools" ":(exclude)tests/Template.*" ":(exclude)docs/superpowers" ":(exclude)docs/upgrades"</_LeftOut>
+    <_LeftOut>$(_LeftOut) ":(exclude).template.config/template.json" ":(exclude)template/overlay/.template-state.json"</_LeftOut>
   </PropertyGroup>
 
   <ItemGroup>
-    <_TemplateFile Include="$(RepoRoot)**/*"
-                   Exclude="$(RepoRoot).git;
-                            $(RepoRoot).git/**;
-                            $(RepoRoot)LICENSE;
-                            $(RepoRoot).vs/**;
-                            $(RepoRoot).claude/worktrees/**;
-                            $(RepoRoot).claude/settings.local.json;
-                            $(RepoRoot)**/bin/**;
-                            $(RepoRoot)**/obj/**;
-                            $(RepoRoot)**/__pycache__/**;
-                            $(RepoRoot)artifacts/**;
-                            $(RepoRoot)TestResults/**;
-                            $(RepoRoot).screenshots/**;
-                            $(RepoRoot).playwright-mcp/**;
-                            $(RepoRoot)tools/**;
-                            $(RepoRoot)tests/Template.*/**;
-                            $(RepoRoot)docs/superpowers/**;
-                            $(RepoRoot)docs/upgrades/**;
-                            $(RepoRoot).template.config/template.json;
-                            $(RepoRoot)template/overlay/.template-state.json;
-                            $(RepoRoot)**/*.user" />
-    <!-- The root only: NuGet appends RecursiveDir itself, and reads a PackagePath with no extension as a folder. -->
-    <None Include="@(_TemplateFile)" Pack="true" PackagePath="$(_TemplateContentRoot)" />
     <None Include="PACKAGE.md" Pack="true" PackagePath="PACKAGE.md" />
+    <!-- Never exists, so NuGet always packs again. It goes by timestamps, and adding a file to git or untracking it changes none. -->
+    <NuGetPackOutput Include="$(IntermediateOutputPath)always-pack" />
     <_UpgradeNote Include="$(RepoRoot)docs/upgrades/*.md" Exclude="$(RepoRoot)docs/upgrades/README.md;$(RepoRoot)docs/upgrades/_TEMPLATE.md" />
   </ItemGroup>
+
+  <!-- Asks git instead of reading the folder, which can hold signing keys and other files that must never be published. -->
+  <Target Name="CollectTemplateFiles" BeforeTargets="_GetPackageFiles">
+    <Exec Command="git -c core.quotepath=off ls-files -- . $(_LeftOut)" WorkingDirectory="$(RepoRoot)"
+          ConsoleToMSBuild="true" StdOutEncoding="utf-8" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" ItemName="_TrackedFile" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitExitCode" />
+    </Exec>
+    <Error Condition="'$(_GitExitCode)' != '0' or '@(_TrackedFile)' == ''"
+           Text="The template is packed from the files git tracks, and git lists none in $(RepoRoot). Install git and pack from a clone. If the folder isn't a repository of its own, such as an unpacked zip, run 'git init' and 'git add .' in it first." />
+    <Exec Command="git -c core.quotepath=off ls-files --others --exclude-standard -- . $(_LeftOut)" WorkingDirectory="$(RepoRoot)"
+          ConsoleToMSBuild="true" StdOutEncoding="utf-8" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" ItemName="_NewFile" />
+    </Exec>
+    <ItemGroup>
+      <!-- A folder with its own repository, such as a worktree. Git lists it with a slash at the end, so it has no name. -->
+      <_NewFile Remove="@(_NewFile)" Condition="'%(Filename)%(Extension)' == ''" />
+      <!-- A folder, never the whole path: NuGet reads a PackagePath with no extension, such as _headers, as a folder. -->
+      <_TemplateFile Include="@(_TrackedFile->'$(RepoRoot)%(Identity)')" PackagePath="$(_TemplateContentRoot)%(_TrackedFile.RelativeDir)" />
+      <!-- Deleted, but not committed yet. -->
+      <_TemplateFile Remove="@(_TemplateFile)" Condition="!Exists('%(FullPath)')" />
+      <None Include="@(_TemplateFile)" Pack="true" />
+    </ItemGroup>
+    <Warning Condition="'@(_NewFile)' != ''"
+             Text="Not in the package, because git doesn't track them: @(_NewFile, ', '). If they belong in the template, run 'git add' and pack again." />
+  </Target>
 
   <!-- An app starts with every upgrade note published so far already applied: it was generated from that state. -->
   <Target Name="StampTemplateState" BeforeTargets="_GetPackageFiles" DependsOnTargets="GetBuildVersion">
