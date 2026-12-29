@@ -555,6 +555,25 @@ public class TabsViewModelTests
         _rating.Prompts.Should().Be(before);
     }
 
+    // Such as a first page that opens the document from last time, which is gone
+    [TestMethod]
+    public void Open_FailsWhileTheMainPageIsOpening_DoesNotAskForARating()
+    {
+        OpenMainAndAnotherPage();
+        MainViewModel page = new(_localizer);
+
+        _tabs.Open(_ =>
+        {
+            Show(Home);
+            _view.Pages[_tabs.Active] = page;
+            ShouldFail(() => _tabs.Open(_ => throw new InvalidOperationException("No such page")));
+            // The window gets the page once its OnNavigatedTo is done.
+            _window.ShowPage(page);
+        });
+
+        _rating.Prompts.Should().Be(0);
+    }
+
     [TestMethod]
     public async Task Close_WhileTheRatingPromptWaits_DoesNotAskForARating()
     {
