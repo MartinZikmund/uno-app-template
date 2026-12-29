@@ -20,6 +20,11 @@
     <UnoSplashScreenScale>0.85</UnoSplashScreenScale>
   </PropertyGroup>
 
+  <!-- The same drawing for the header, as small PNGs: the browser only loads the one for its scale. -->
+  <ItemGroup>
+    <UnoImage Include="$(_AppAssets)Icons/icon_foreground.svg" Link="Assets/logo.svg" BaseSize="32,32" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
