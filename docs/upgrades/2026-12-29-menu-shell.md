@@ -86,5 +86,5 @@ If your app doesn't have `src/AppTemplate/Shells/` yet, start with
 dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
 ```
 
-Then run the app. Open Settings with Ctrl+comma, and go back with Alt+Left, or ⌘+[ on a Mac. Make the window narrower than
-640: the menus move behind a button, the commands to the bottom, and the same page stays open.
+Then run the app. Open Settings with Ctrl+comma, and go back with Alt+Left, or ⌘+[ on a Mac (the key right of P). Make
+the window narrower than 640: the menus move behind a button, the commands to the bottom, and the same page stays open.

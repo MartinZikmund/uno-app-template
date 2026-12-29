@@ -74,8 +74,12 @@ If several pages can save, give their view models an interface with a `SaveComma
 
 ## Shortcuts
 
-- `Shortcut.Ctrl(VirtualKey.S)` is Ctrl+S, and ⌘S on macOS and iOS. For other keys, write `new(VirtualKey.F5)`.
-- Back is Alt+Left, and ⌘+[ on macOS and iOS, because ⌥+Left goes back one word in a text box there.
+- `Shortcut.Ctrl(VirtualKey.S)` is Ctrl+S, and ⌘S on macOS. For other keys, write `new(VirtualKey.F5)`.
+- Back is Alt+Left, and ⌘+[ on macOS, because ⌥+Left goes back one word in a text box there.
+- On macOS, a shortcut goes by the key's place on a US keyboard, not by what the key types. ⌘+[ is the key right of P,
+  which types ú on a Czech keyboard and ü on a German one. So Back works with that key, but the menu doesn't show it.
+- Letters go by their place too, but the menus do show them. On Czech and German keyboards, Y and Z are swapped. On French
+  ones, A, Q, W, Z, M and the comma are elsewhere, so ⌘+comma for Settings is on another key there.
 - They work in the whole window and at every width, also while someone types in a text box. While a dialog is open, they do
   nothing.
 - Two pages can have the same shortcut for different things. Two commands that are there at the same time can't, and
@@ -83,6 +87,11 @@ If several pages can save, give their view models an interface with a `SaveComma
 <!--#if (hasWasm)-->
 - A browser keeps some for itself, such as Ctrl+N, Ctrl+T and Ctrl+W.
 - In a browser on a Mac, they are the same as on Windows, so ⌥+Left is Back there.
+- In every browser, letters go by their place on a US keyboard, as on macOS.
+<!--#endif-->
+<!--#if (hasIos)-->
+- On iOS, shortcuts do nothing, and the menus don't show them: Uno doesn't pass on the keys of a hardware keyboard there yet
+  ([unoplatform/uno#24751](https://github.com/unoplatform/uno/issues/24751)).
 <!--#endif-->
 <!--#if (hasWindows)-->
 - On Windows, Alt shows a letter on each menu and each command in it. The shell picks the first letter of the title that's

@@ -10,7 +10,7 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     /// <summary><see cref="VirtualKey"/> has no name for it.</summary>
     public const VirtualKey Comma = (VirtualKey)0xBC;
 
-    /// <summary>The key [, which has no name there either.</summary>
+    /// <summary>The key that types [ on a US keyboard. On most others, it types something else.</summary>
     public const VirtualKey OpenBracket = (VirtualKey)0xDB;
 
     private static readonly bool _isApple = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS();
@@ -26,7 +26,13 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     public static Shortcut Back(bool isApple) =>
         isApple ? new(OpenBracket, VirtualKeyModifiers.Windows) : new(VirtualKey.Left, VirtualKeyModifiers.Menu);
 
-    /// <summary>The keys as menus show them.</summary>
+    /// <summary>What a menu shows, or null if people couldn't run the command with these keys.</summary>
+    public string? GetMenuText() => GetMenuText(OperatingSystem.IsIOS());
+
+    // On iOS, Uno doesn't pass on the keys of a hardware keyboard: https://github.com/unoplatform/uno/issues/24751
+    public string? GetMenuText(bool isIOS) => isIOS || VirtualKey == OpenBracket ? null : ToString();
+
+    /// <summary>The keys as people write them.</summary>
     public override string ToString() => ToString(_isApple);
 
     public string ToString(bool isApple)

@@ -170,11 +170,11 @@ public sealed partial class MenuShell : UserControl, IShell, IClosableWindow
         SetAccessKey(item, accessKey);
         item.MinHeight = minHeight;
         AutomationProperties.SetAutomationId(item, $"{command.Id}MenuItem");
-        if (command.Shortcut is { } shortcut)
+        if (command.Shortcut?.GetMenuText() is { } keys)
         {
             // Only the text. AddShortcuts has the real ones.
-            item.KeyboardAcceleratorTextOverride = $"{shortcut}";
-            AutomationProperties.SetAcceleratorKey(item, $"{shortcut}");
+            item.KeyboardAcceleratorTextOverride = keys;
+            AutomationProperties.SetAcceleratorKey(item, keys);
         }
 
         return item;
