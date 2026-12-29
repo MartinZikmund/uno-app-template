@@ -62,12 +62,15 @@ then takes 1 to 2 minutes. GitHub counts that as 10 to 20 minutes for macOS and 
 2. The job runs all the tests in `AppTemplate.Core.Tests`, so your own ones now run on Windows and macOS for the first time too.
    One that fails there expects something of Linux, such as `/` in a path, or has found a real bug.
 
-3. If the branch rules of your repository name the checks that have to pass, add `test-platforms (windows-2025)` and
-   `test-platforms (macos-26)`. A patch can't do that. Leave them out in a private repository, where they don't run on pull
-   requests.
+3. If the branch rules of your repository name the checks that have to pass, add `test-platforms (windows-2025)`, and with a
+   desktop head also `test-platforms (macos-26)`. A patch can't do that. Don't add the macOS one without a desktop head: that
+   check never runs then, and GitHub blocks every pull request that waits for it. For the same reason, add neither in a private
+   repository, where they don't run on pull requests.
 
 ## Verify
 
-Run the **CI** workflow by hand, or open a pull request in a public repository. In the output of **Run unit tests**, the skipped
-tests say `Test is only supported on OSX` on Windows, and `Test is only supported on Windows` on macOS. No test is skipped on
-both.
+Run the **CI** workflow by hand, or open a pull request in a public repository, and look at the output of **Run unit tests**:
+
+- **With a desktop head,** the skipped tests say `Test is only supported on OSX` on Windows, and
+  `Test is only supported on Windows` on macOS. No test of the token storage is skipped on both.
+- **Without one,** there's only the Windows job, and it skips no test of the token storage.
