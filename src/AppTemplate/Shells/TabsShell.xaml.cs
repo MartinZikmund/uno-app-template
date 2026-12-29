@@ -6,7 +6,6 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Navigation;
 using Windows.System;
 using Windows.UI.Core;
 using DispatcherQueuePriority = Microsoft.UI.Dispatching.DispatcherQueuePriority;
@@ -88,7 +87,7 @@ public sealed partial class TabsShell : UserControl, IShell, ITabsView
         {
             var tab = Tabs.Active;
             active = new();
-            active.Navigated += (_, e) => tab.OnNavigated(active.BackStackDepth, e.NavigationMode == NavigationMode.New);
+            active.Navigated += (_, e) => tab.OnNavigated(active.BackStackDepth, e.NavigationMode);
             _frames.Add(tab, active);
             Pages.Children.Add(active);
         }

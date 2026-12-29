@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.UI.Xaml.Navigation;
 
 namespace AppTemplate.Core.ViewModels;
 
@@ -45,10 +46,11 @@ public sealed partial class DocumentTab : ObservableObject
 
     /// <summary>The shell calls this after each navigation in the tab.</summary>
     /// <param name="backStackDepth">How many pages are on the way back now.</param>
-    /// <param name="isNew">Whether it's a new page, and not one that people went back or forward to.</param>
-    public void OnNavigated(int backStackDepth, bool isNew)
+    /// <param name="mode">Whether it's a new page, or one that people went back or forward to.</param>
+    public void OnNavigated(int backStackDepth, NavigationMode mode)
     {
-        if (Math.Abs(backStackDepth - _depth) != 1)
+        var isNew = mode == NavigationMode.New;
+        if (backStackDepth != _depth + (mode == NavigationMode.Back ? -1 : 1))
         {
             // The app changed the way back, so there's no telling where those pages are.
             _keyDepths.Clear();
