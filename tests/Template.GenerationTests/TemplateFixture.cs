@@ -83,7 +83,7 @@ public static class TemplateFixture
         return new GeneratedApp(output, name);
     }
 
-    public static string Run(string fileName, IEnumerable<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string>? environment = null)
+    public static string Run(string fileName, IEnumerable<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string>? environment = null, bool ownConsole = false)
     {
         ProcessStartInfo info = new(fileName)
         {
@@ -91,6 +91,7 @@ public static class TemplateFixture
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            CreateNoWindow = ownConsole,
         };
         foreach (var argument in arguments)
         {

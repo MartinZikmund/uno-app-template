@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
@@ -72,6 +73,43 @@ public class UpgradeTests
         app.Exists("src/ContosoNotes/Services/Rating").Should().BeFalse();
         TemplateFixture.Run("git", ["log", "--oneline"], app.Root).Should().Contain("create app");
         TemplateFixture.Run("git", ["status", "--porcelain"], app.Root).Trim().Should().BeEmpty();
+    }
+
+    /// <summary>The package's files need converting with one of the two settings, depending on where it was packed.</summary>
+    [TestMethod]
+    [DataRow("true")]
+    [DataRow("input")]
+    public void New_GitRefusesToConvertLineEndings_StillCommits(string autocrlf)
+    {
+        var output = NewWithGitConfig($"safecrlf-{autocrlf}", $"[core]\n\tautocrlf = {autocrlf}\n\tsafecrlf = true\n", out var app);
+
+        output.Should().NotContain("first commit");
+        TemplateFixture.Run("git", ["log", "--oneline"], app.Root).Should().Contain("create app");
+    }
+
+    [TestMethod]
+    public void New_GitCannotAddTheFiles_ShowsWhatGitSaid()
+    {
+        var attributes = Path.Combine(TemplateFixture.WorkRoot, "broken.gitattributes");
+        File.WriteAllText(attributes, "* filter=broken\n");
+
+        var output = NewWithGitConfig(
+            "broken-filter",
+            $"[core]\n\tattributesFile = {attributes.Replace('\\', '/')}\n[filter \"broken\"]\n\tclean = false\n\trequired = true\n",
+            out _);
+
+        output.Should().Contain("clean filter 'broken' failed").And.NotContain("user.name");
+    }
+
+    private static string NewWithGitConfig(string scenario, string config, out GeneratedApp app)
+    {
+        app = new(Path.Combine(TemplateFixture.WorkRoot, $"tool-{scenario}"), "ContosoNotes");
+        var configFile = Path.Combine(TemplateFixture.WorkRoot, $"{scenario}.gitconfig");
+        File.WriteAllText(configFile, config);
+        return ToolWithEnvironment(
+            TemplateFixture.WorkRoot,
+            new() { ["GIT_CONFIG_GLOBAL"] = configFile },
+            "new", "ContosoNotes", "-o", app.Root, "--yes", "--platforms", "desktop", "--template-source", TemplateFixture.PackagePath);
     }
 
     [TestMethod]
@@ -309,6 +347,72 @@ public class UpgradeTests
 
         output.Should().Contain("cleanly");
         app.Read("src/ContosoNotes/App.xaml.cs").Should().NotContain("<<<<<<<");
+    }
+
+    /// <summary>Neither the attributes nor the settings say what git has, because files committed earlier stay as they were.</summary>
+    [TestMethod]
+    [DataRow("crlf-own", "\r\n", "i/crlf", "*.md diff=markdown\n")]
+    [DataRow("crlf-auto", "\r\n", "i/crlf", "* text=auto\n")]
+    [DataRow("lf-own", "\n", "i/lf", "*.md diff=markdown\n")]
+    [DataRow("mostly-crlf", "\r\n", "i/mixed", "*.md diff=markdown\n")]
+    [DataRow("mostly-lf", "\n", "i/mixed", "*.md diff=markdown\n")]
+    public void Patch_AnyLineEndingInGit_KeepsItWithoutConflicts(string scenario, string lineEnding, string inGit, string attributes)
+    {
+        var app = CreateApp($"tool-{scenario}", "--platforms", "desktop");
+        TemplateFixture.Run("git", ["config", "core.autocrlf", "false"], app.Root);
+        TemplateFixture.Run("git", ["rm", "--quiet", ".gitattributes"], app.Root);
+        foreach (var file in app.TextFiles())
+        {
+            // Latin-1 keeps every byte as it is, byte order marks included.
+            var text = File.ReadAllText(app.Path(file), Encoding.Latin1).Replace("\r\n", "\n").Replace("\n", lineEnding);
+            if (inGit == "i/mixed" && file is ("src/ContosoNotes/App.xaml.cs" or "docs/building.md"))
+            {
+                // The first line gets the other ending.
+                var first = text.IndexOf(lineEnding, StringComparison.Ordinal);
+                text = text[..first] + (lineEnding == "\n" ? "\r\n" : "\n") + text[(first + lineEnding.Length)..];
+            }
+
+            File.WriteAllText(app.Path(file), text, Encoding.Latin1);
+        }
+
+        Commit(app, "line endings");
+        File.WriteAllText(app.Path(".gitattributes"), attributes);
+        Commit(app, "attributes");
+
+        // The new package was packed on another system, which changes nothing but the line endings of this file.
+        Dictionary<string, Func<string, string?>> edits = new(_appCodeEdit)
+        {
+            ["docs/building.md"] = text => text.Contains('\r') ? text.Replace("\r\n", "\n") : text.Replace("\n", "\r\n"),
+        };
+        var output = Patch(app, NextVersion(scenario, edits));
+
+        output.Should().Contain("cleanly (1 files)");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template" + lineEnding);
+        TemplateFixture.Run("git", ["ls-files", "--eol", "src/ContosoNotes/App.xaml.cs"], app.Root).Trim().Should().StartWith(inGit + " ");
+    }
+
+    /// <summary>
+    /// Git writes names as UTF-8, and a console on Windows has a code page. Read with the Japanese one, the last two files
+    /// have the same name, and the app's folder doesn't exist.
+    /// </summary>
+    [TestMethod]
+    public void Patch_NamesOutsideAscii_DoNotStopIt()
+    {
+        var app = CreateApp("tool-příliš", "--platforms", "desktop");
+        foreach (var name in new[] { "příliš žluťoučký", "あ", "い" })
+        {
+            File.WriteAllText(app.Path($"docs/{name}.md"), "The app's own file");
+        }
+
+        Commit(app, "own files");
+        string[] upgrade = ["dotnet", _tool, "upgrade", "--patch", "--from-source", TemplateFixture.PackagePath, "--template-source", NextVersion("names-ascii", _appCodeEdit)];
+
+        var output = OperatingSystem.IsWindows()
+            ? TemplateFixture.Run("cmd", ["/d", "/c", "chcp", "932", ">nul", "&", .. upgrade], app.Root, ownConsole: true)
+            : TemplateFixture.Run(upgrade[0], upgrade[1..], app.Root);
+
+        output.Should().Contain("cleanly (1 files)");
+        app.Read("src/ContosoNotes/App.xaml.cs").Should().Contain("From the new template");
     }
 
     [TestMethod]

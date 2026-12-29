@@ -254,7 +254,7 @@ These all came up while building this, and the generation tests guard against ea
 - **NuGet also drops a `.nupkg` nested in a package by default,** which only installing the real tool reveals. The
   **Template Package** workflow does that.
 - **Git's global config can break `--patch`.** `diff.noprefix`, `commit.gpgsign` and global hooks all did, so the
-  temporary repository ignores it, keeping only the line-ending settings the app itself uses.
+  temporary repository ignores it. Line endings come from what git has for each file in the app.
 - **`git apply` exits 0 and does nothing** for paths outside the current folder, so it runs from the repository top with
   `--directory`.
 

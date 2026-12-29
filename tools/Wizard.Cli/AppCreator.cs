@@ -29,7 +29,13 @@ internal static class AppCreator
             return "Couldn't create a git repository, so the app has none. It still builds.";
         }
 
-        await ProcessRunner.RunAsync("git", ["add", "-A"], directory);
+        // With core.safecrlf=true, git refuses files whose line endings it converts, and those depend on where the template was packed.
+        var add = await ProcessRunner.RunAsync("git", ["-c", "core.safecrlf=false", "add", "-A"], directory);
+        if (!add.Succeeded)
+        {
+            return $"The repository was created, but it has no first commit, because git couldn't add the files:\n{add.Output}";
+        }
+
         var commit = await ProcessRunner.RunAsync("git", ["commit", "-q", "-m", "chore: create app from the Uno App template"], directory);
         return commit.Succeeded
             ? null

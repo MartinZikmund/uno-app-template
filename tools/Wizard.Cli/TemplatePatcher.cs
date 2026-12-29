@@ -63,7 +63,7 @@ internal static class TemplatePatcher
             File.Delete(Path.Combine(baseTree, TemplateState.FileName));
             File.Delete(Path.Combine(targetTree, TemplateState.FileName));
 
-            TemporaryRepository repository = await TemporaryRepository.CreateAsync(work, appRoot, topLevel);
+            TemporaryRepository repository = await TemporaryRepository.CreateAsync(work, appRoot);
             await repository.CommitAsync(baseTree, "base");
             await repository.CommitAsync(targetTree, "target");
 
@@ -269,22 +269,26 @@ internal static class TemplatePatcher
 
     /// <summary>
     /// Holds the two template trees. The developer's global git config stays out, because settings like
-    /// diff.noprefix, commit.gpgsign or a global hook would change or block what happens here. Only what affects how
-    /// blobs are normalized is copied from the app, or every line would differ by its ending and conflict.
+    /// diff.noprefix, commit.gpgsign or a global hook would change or block what happens here. Every file gets the line
+    /// endings that git has for it in the app, or every line would differ by its ending and conflict.
     /// </summary>
     private sealed class TemporaryRepository
     {
+        private readonly string _appRoot;
         private readonly Dictionary<string, string> _environment;
+        private readonly Dictionary<string, string> _lineEndings;
 
-        private TemporaryRepository(string root, Dictionary<string, string> environment)
+        private TemporaryRepository(string root, string appRoot, Dictionary<string, string> environment, Dictionary<string, string> lineEndings)
         {
             Root = root;
+            _appRoot = appRoot;
             _environment = environment;
+            _lineEndings = lineEndings;
         }
 
         public string Root { get; }
 
-        public static async Task<TemporaryRepository> CreateAsync(string work, string appRoot, string topLevel)
+        public static async Task<TemporaryRepository> CreateAsync(string work, string appRoot)
         {
             var emptyConfig = Path.Combine(work, "empty.gitconfig");
             await File.WriteAllTextAsync(emptyConfig, "");
@@ -297,32 +301,54 @@ internal static class TemplatePatcher
 
             var root = Path.Combine(work, "repo");
             Directory.CreateDirectory(root);
-            TemporaryRepository repository = new(root, environment);
+            TemporaryRepository repository = new(root, appRoot, environment, await ReadLineEndingsAsync(appRoot));
             await repository.GitAsync("init", "-q");
 
-            foreach (var key in new[] { "core.autocrlf", "core.eol" })
-            {
-                // Asked of the app's repository with the developer's own config in place, since that's what it uses.
-                var value = await ProcessRunner.RunAsync("git", ["config", "--get", key], appRoot);
-                if (value.Succeeded && value.StandardOutput.Length > 0)
-                {
-                    await repository.GitAsync("config", key, value.StandardOutput.Trim());
-                }
-            }
-
-            await repository.GitAsync("config", "core.safecrlf", "false");
-
-            // Attributes outrank core.autocrlf, and the trees being committed don't carry the app's own file.
-            var attributes = new[] { Path.Combine(topLevel, ".gitattributes"), Path.Combine(appRoot, ".gitattributes") }
-                .Select(Path.GetFullPath)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(File.Exists)
-                .Select(File.ReadAllText);
+            // CommitAsync sets the line endings, so git mustn't. This file outranks the .gitattributes in the trees.
             var info = Path.Combine(root, ".git", "info");
             Directory.CreateDirectory(info);
-            await File.WriteAllTextAsync(Path.Combine(info, "attributes"), string.Join('\n', attributes));
+            await File.WriteAllTextAsync(Path.Combine(info, "attributes"), "* -text\n");
 
             return repository;
+        }
+
+        /// <summary>
+        /// Asks what git really has. The settings and attributes don't tell, because files committed before those changed
+        /// stay as they were.
+        /// </summary>
+        private static async Task<Dictionary<string, string>> ReadLineEndingsAsync(string appRoot)
+        {
+            var output = await TemplatePatcher.GitAsync(appRoot, "-c", "core.quotepath=off", "ls-files", "--eol");
+            Dictionary<string, string> lineEndings = [];
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                // Two odd names can still read as the same one, which doesn't matter: the template has neither.
+                var parts = line.Split('\t', 2);
+                lineEndings[parts[^1]] = parts[0].Split(' ')[0];
+            }
+
+            return lineEndings;
+        }
+
+        private async Task<byte[]> WithLineEndingsOfAppAsync(string path, byte[] content)
+        {
+            // Binary, by the same sign that git goes by.
+            if (content.Contains((byte)0))
+            {
+                return content;
+            }
+
+            var lineEnding = _lineEndings.GetValueOrDefault(path);
+            if (lineEnding is "i/mixed" or "i/-text")
+            {
+                // The ending of most lines, so that only the others can conflict. Kept for the second version.
+                var inApp = await ProcessRunner.ReadBytesOrThrowAsync("git", ["cat-file", "blob", $":./{path}"], _appRoot);
+                lineEnding = _lineEndings[path] = 2 * inApp.AsSpan().Count("\r\n"u8) > inApp.AsSpan().Count((byte)'\n') ? "i/crlf" : "i/lf";
+            }
+
+            // A file the app doesn't have gets LF. Latin-1 keeps every other byte as it is, whatever the file's encoding.
+            var text = Encoding.Latin1.GetString(content).Replace("\r\n", "\n");
+            return Encoding.Latin1.GetBytes(lineEnding is "i/crlf" ? text.Replace("\n", "\r\n") : text);
         }
 
         public async Task CommitAsync(string tree, string message)
@@ -341,9 +367,10 @@ internal static class TemplatePatcher
 
             foreach (var file in Directory.EnumerateFiles(tree, "*", SearchOption.AllDirectories))
             {
-                var target = Path.Combine(Root, Path.GetRelativePath(tree, file));
+                var path = Path.GetRelativePath(tree, file);
+                var target = Path.Combine(Root, path);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(file, target);
+                await File.WriteAllBytesAsync(target, await WithLineEndingsOfAppAsync(path.Replace('\\', '/'), await File.ReadAllBytesAsync(file)));
             }
 
             await GitAsync("add", "-A", "--force");

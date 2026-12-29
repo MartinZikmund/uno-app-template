@@ -1,0 +1,7 @@
+# Git stores text with LF, whatever line endings the computer that commits it uses.
+* text=auto
+
+# Scripts have LF on disk too, because a Mac or Linux can't start one that has CRLF.
+*.sh text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
