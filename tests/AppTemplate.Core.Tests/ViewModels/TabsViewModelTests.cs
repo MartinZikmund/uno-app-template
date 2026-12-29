@@ -114,6 +114,103 @@ public class TabsViewModelTests
     }
 
     [TestMethod]
+    public void Open_ItsTabWentBackToTheFirstOfTwo_OnlySwitchesThere()
+    {
+        OpenDocument("a.txt");
+        Show("b.txt");
+        OpenDocument("a.txt");
+        GoBack();
+        GoBack();
+
+        ReopenFromAnotherTab();
+
+        OpenPages.Should().Equal("a.txt");
+    }
+
+    [TestMethod]
+    public void Open_ItsTabWentBackAndForwardToIt_OnlySwitchesThere()
+    {
+        ShowInItsTab("list", "a.txt");
+        GoBack();
+        GoForward("a.txt");
+
+        ReopenFromAnotherTab();
+
+        OpenPages.Should().Equal("list", "a.txt");
+    }
+
+    [TestMethod]
+    public void Open_ItsTabShowsAnotherPageInItsPlace_OpensThereAgain()
+    {
+        ShowInItsTab("list", "a.txt");
+        GoBack();
+        Show("b.txt");
+
+        ReopenFromAnotherTab();
+
+        OpenPages.Should().Equal("list", "b.txt", "a.txt");
+    }
+
+    [TestMethod]
+    public void Open_ItsTabClearedTheWayBack_OpensThereAgain()
+    {
+        OpenDocument("a.txt");
+        Show("b.txt");
+        OpenPages.RemoveAt(0);
+        Show("c.txt");
+        GoBack();
+
+        ReopenFromAnotherTab();
+
+        OpenPages.Should().Equal("b.txt", "a.txt");
+    }
+
+    // Such as two new notes, which have no name to pass to their page yet
+    [TestMethod]
+    public void Open_ItsTabShowsAnEqualPage_OpensThereAgain()
+    {
+        _tabs.Open(_ => Show("new note"), key: "draft");
+        Show("new note");
+
+        _tabs.Open(_ => Show("new note"), key: "draft");
+
+        OpenPages.Should().HaveCount(3);
+    }
+
+    [TestMethod]
+    public void Open_PageInItsTabStays_ShowsThatPageAndTriesAgainNextTime()
+    {
+        OpenDocument("a.txt");
+        var tab = _tabs.Active;
+        Show("unsaved.txt");
+        _tabs.NewTab();
+
+        _tabs.Open(_ => { }, key: "a.txt");
+
+        _tabs.Active.Should().Be(tab);
+        OpenPages.Should().Equal("a.txt", "unsaved.txt");
+
+        ReopenFromAnotherTab();
+
+        OpenPages.Should().Equal("a.txt", "unsaved.txt", "a.txt");
+    }
+
+    [TestMethod]
+    [DataRow("a.txt")]
+    [DataRow(null)]
+    public void Open_NothingOpens_LeavesNoTabBehind(string? key)
+    {
+        var tabs = OpenThree();
+        _tabs.ActivateAt(0);
+
+        _tabs.Open(_ => { }, key);
+
+        _tabs.Tabs.Should().Equal(tabs);
+        _tabs.Active.Should().Be(tabs[0]);
+        _view.Removed.Should().ContainSingle();
+    }
+
+    [TestMethod]
     public void Open_Fails_RemovesItsTabAndGoesBack()
     {
         var tabs = OpenThree();
@@ -291,6 +388,19 @@ public class TabsViewModelTests
     }
 
     [TestMethod]
+    public void Close_LastTabAndNoNewOneOpens_KeepsIt()
+    {
+        SectionsViewModel sections = new([new(Home, "Home", "home", _ => { })], _navigation, _localizer);
+        _tabs = new(sections, _navigation, _window) { View = _view };
+        var tab = _tabs.Active;
+
+        _tabs.Close(tab);
+
+        _tabs.Tabs.Should().Equal(tab);
+        _tabs.Active.Should().Be(tab);
+    }
+
+    [TestMethod]
     [DataRow(1, 0)]
     [DataRow(-1, 1)]
     public void ActivateNext_AtTheEnd_StartsOver(int step, int expected)
@@ -433,6 +543,21 @@ public class TabsViewModelTests
 
     private void OpenDocument(string name) => _tabs.Open(_ => Show(name), key: name);
 
+    private void ShowInItsTab(string first, string document)
+    {
+        _tabs.Open(_ =>
+        {
+            Show(first);
+            Show(document);
+        }, key: document);
+    }
+
+    private void ReopenFromAnotherTab()
+    {
+        _tabs.NewTab();
+        OpenDocument("a.txt");
+    }
+
     // The way back in the active tab, and the open page at its end
     private List<object> OpenPages
     {
@@ -458,6 +583,13 @@ public class TabsViewModelTests
     private void GoBack()
     {
         OpenPages.RemoveAt(OpenPages.Count - 1);
+        _tabs.Active.OnNavigated(OpenPages.Count - 1, isNew: false);
+        UpdateSection();
+    }
+
+    private void GoForward(object page)
+    {
+        OpenPages.Add(page);
         _tabs.Active.OnNavigated(OpenPages.Count - 1, isNew: false);
         UpdateSection();
     }
