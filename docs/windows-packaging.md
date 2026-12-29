@@ -96,6 +96,9 @@ the first setting it saves. So on `main`, after packaging, `.github/scripts/smok
 went into the bundle. It opens Settings, picks another theme, restarts the app and checks that the theme was kept. After
 each step it checks that the app is still running.
 
+Then it leaves one file out of a copy of the app and checks that this copy [says it can't start](./startup-failure.md) and
+ends when the message is closed.
+
 When it fails, the error names the step. The run's `dev-windows-smoke` artifact has a screenshot, the elements on the
 screen with their ids and, if the app writes one, its log file. On a public repository anyone with a GitHub account can
 download them, so don't log secrets.
@@ -108,6 +111,7 @@ The test finds things by `AutomationId`, never by their text. **When your app's 
 | `-Open 'ItemsItem', 'HistoryItem'` | nothing | your app has pages with lists. They are opened before Settings, in this order. The names here are examples |
 | `-ThemeBox` | `ThemeComboBox` | the theme setting has another id. `''` skips the theme and the restart |
 | `-SettingsItem` | `SettingsItem` | the app opens Settings another way. `''` skips Settings and the theme |
+| `-BreakStart` | `Uno.Extensions.Hosting.WinUI.dll` | your app starts without that file. Pass another one it needs. `''` skips the failed start |
 
 Every section in the navigation has an id like that: its name in `NavigationSection`, followed by `Item`.
 

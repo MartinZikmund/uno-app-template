@@ -29,6 +29,7 @@ public class SmokeWindowsScriptTests
                 'run *' {
                     $global:process = Start-Process ping.exe -ArgumentList '-n', '60', '127.0.0.1' -WindowStyle Hidden -PassThru
                     $global:shown = $global:saved
+                    $global:broken = "$args" -like '*smoke-broken*'
                     return @{ AUMID = 'Pretend_1!App'; ProcessId = $global:process.Id } | ConvertTo-Json
                 }
                 'ui invoke SettingsItem *' {
@@ -40,6 +41,12 @@ public class SmokeWindowsScriptTests
                     if ($global:scenario -eq 'CrashAtStart') {
                         Stop-Process -InputObject $global:process -Force
                         return '{ "windows": [] }'
+                    }
+                    if ($global:scenario -eq 'StartupFails' -or ($global:broken -and $global:scenario -ne 'NoMessage')) {
+                        # Somebody closes the message.
+                        $null = Start-ThreadJob { Start-Sleep 3; Stop-Process -Id $args[0] -Force } -ArgumentList $global:process.Id
+                        return '{ "windows": [ { "elements": [ { "className": "#32770", "children": [
+                            { "type": "Button", "name": "OK" }, { "type": "Text", "name": "Pretend couldn\u0027t start.\r\n\r\nDisk full" } ] } ] } ] }'
                     }
                     # A crashed app has no window, but stays around while Windows writes the crash report.
                     if ($global:scenario -like '*CrashInSettings' -and (Select-String 'ui invoke SettingsItem' $global:calls -Quiet)) {
@@ -87,6 +94,7 @@ public class SmokeWindowsScriptTests
         File.WriteAllText(
             Path.Combine(_folder, "AppxManifest.xml"),
             """<Package><Dependencies /><Applications><Application Executable="Pretend.exe" /></Applications></Package>""");
+        File.WriteAllText(Path.Combine(_folder, "Uno.Extensions.Hosting.WinUI.dll"), "");
         var logs = Directory.CreateDirectory(Path.Combine(_folder, "Packages", "Pretend_1", "LocalState", "Logs")).FullName;
         File.WriteAllText(Path.Combine(logs, "app.log"), "");
     }
@@ -100,17 +108,19 @@ public class SmokeWindowsScriptTests
         var (exitCode, output) = Run("Healthy");
 
         exitCode.Should().Be(0, output);
-        Calls().Count(call => call.StartsWith("run ", StringComparison.Ordinal)).Should().Be(2, "the theme has to survive a restart");
+        Calls().Count(call => call.StartsWith("run ", StringComparison.Ordinal)).Should().Be(3, "the theme has to survive a restart, and then a start has to fail");
     }
 
     [TestMethod]
     [DataRow("CrashAtStart", "Start the app: the app exited with code 0x")]
+    [DataRow("StartupFails", "Start the app: the app shows a message: Pretend couldn't start. Disk full")]
     [DataRow("CrashInSettings", "Open Settings: the app exited with code 0x")]
     [DataRow("SlowCrashInSettings", "Open Settings: the app exited with code 0x")]
     [DataRow("NoChoices", "Change the theme: 'ThemeComboBox' opened, but its choices can't be found")]
     [DataRow("ThemeThrows", "Change the theme: picking 'Dark' failed")]
     [DataRow("ThemeIgnored", "Change the theme: picked 'Dark', but the setting shows 'System default'")]
     [DataRow("ThemeNotSaved", "Check that the theme was kept: picked 'Dark' before the restart, but it wasn't kept: the setting shows 'System default'")]
+    [DataRow("NoMessage", "Break the start: the app shows no message, or starts without Uno.Extensions.Hosting.WinUI.dll")]
     public void BrokenApp_FailsAndNamesTheStep(string scenario, string message)
     {
         var (exitCode, output) = Run(scenario);

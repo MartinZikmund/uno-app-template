@@ -49,7 +49,9 @@ An app without signing secrets keeps building as before, and only gains the simu
              python3 .github/scripts/signing_check.py --platform iOS --channel ${{ inputs.channel }} --bundle-id "$bundle_id"
    ```
 
-   If your app passes the profile's UUID to the build instead of its name, put that into `PROFILE_NAME`.
+   The script no longer reads `PROFILE_NAME`. Follow
+   [2026-12-29-apple-signing-names](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-apple-signing-names.md)
+   in the same go. It drops that line, and the build no longer needs the profile's name.
 
    **Does `Platforms/iOS/Info.plist` have a `CFBundleIdentifier`?** The build prefers it to `ApplicationId`, which is what the
    check compares the profile with. Before you delete the key, compare its value with what this prints:

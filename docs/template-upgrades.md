@@ -26,7 +26,8 @@ mzuno-app upgrade --mark-applied <id>    # record it once done
 
 For the mechanical part, ask the tool to merge the template's own changes into your code. It generates
 the old and new template output with your app's name and options, then three-way merges the
-difference, leaving ordinary conflict markers where your code diverged:
+difference, leaving ordinary conflict markers where your code diverged. Pictures can't be merged, so the
+ones you've replaced, such as your icon, stay as they are:
 
 ```bash
 mzuno-app upgrade --patch

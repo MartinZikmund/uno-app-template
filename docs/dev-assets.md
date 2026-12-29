@@ -1,8 +1,7 @@
 # Generated Dev icon and splash
 
-Replace `src/AppTemplate/Assets/Icons/icon_foreground.svg` and `src/AppTemplate/Assets/Splash/splash_screen.svg` with your
-own artwork, and you're done. Every Dev-channel build stamps a **DEV** badge onto both, and Prod builds use them untouched.
-There is no Dev artwork to draw, commit, or keep in sync.
+Every Dev-channel build stamps a **DEV** badge onto your icon and splash screen, and Prod builds use them untouched. There is
+no Dev artwork to draw, commit, or keep in sync. To use your own artwork, see [app-icon.md](./app-icon.md).
 
 ## What you see
 

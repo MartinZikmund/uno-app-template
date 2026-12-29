@@ -4,6 +4,7 @@ One page per topic. Keep it that way.
 
 ## Building & tooling
 
+- [app-icon.md](./app-icon.md) — replacing the template's logo with your own icon and splash screen.
 - [building.md](./building.md) — target frameworks, per-platform prerequisites, build and run commands.
 <!--#if (devAssets)-->
 - [dev-assets.md](./dev-assets.md) — the Dev-channel icon and splash, badged at build time from your prod artwork.
@@ -48,6 +49,7 @@ One page per topic. Keep it that way.
 <!--#if (sqlite)-->
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.
 <!--#endif-->
+- [startup-failure.md](./startup-failure.md) — what the user sees when the app can't start, how it ends, and where the reason is.
 - [views.md](./views.md) — `ViewBase<TViewModel>`, `IViewBase`, and how views resolve their view models.
 <!--#if (hasWasm)-->
 - [web-first-load.md](./web-first-load.md) — keeping the first download of the web app small: which fonts it waits for, and compressed culture data.

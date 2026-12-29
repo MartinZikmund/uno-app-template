@@ -1,7 +1,8 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    Uses the published Windows app the way a person would: opens Settings, changes the theme and restarts.
+    Uses the published Windows app the way a person would: opens Settings, changes the theme and restarts. Then it breaks a
+    copy of the app and checks that a failed start tells the user and ends.
 
 .DESCRIPTION
     A trimmed app can start fine and still break on the first list it shows or the first setting it saves, and no build
@@ -27,7 +28,10 @@ param(
     [string[]] $Open = @(),
 
     [string] $SettingsItem = 'SettingsItem',
-    [string] $ThemeBox = 'ThemeComboBox'
+    [string] $ThemeBox = 'ThemeComboBox',
+
+    # Missing from the copy that has to fail. The app must need it for starting, but not before OnLaunched.
+    [string] $BreakStart = 'Uno.Extensions.Hosting.WinUI.dll'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,8 +70,8 @@ function Start-Step([string] $Name) {
     Write-Host "[$([int]$clock.Elapsed.TotalSeconds) s] $Name"
 }
 
-function Start-App {
-    $run = winapp run $Layout --manifest $Manifest --detach --json | ConvertFrom-Json
+function Start-App([string] $From = $Layout) {
+    $run = winapp run $From --manifest $Manifest --detach --json | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or -not $run.ProcessId) { throw "winapp run failed ($LASTEXITCODE)" }
     $script:family = ($run.AUMID -split '!')[0]
     $script:app = Get-Process -Id $run.ProcessId -ErrorAction SilentlyContinue
@@ -95,11 +99,22 @@ function Wait-AppWindow {
     }
 }
 
+# An app that can't start says so in a message box, see docs/startup-failure.md. #32770 is the class Windows gives those.
+function Get-Message($Window) {
+    $box = $Window.elements | Where-Object className -eq '#32770' | Select-Object -First 1
+    if ($box) { ($box.children | Where-Object type -eq 'Text').name -replace '\s+', ' ' }
+}
+
 # A crashed app lingers for seconds while Windows writes the crash report, but it has no window any more. So let the app
 # settle, then ask for its windows.
 function Assert-Running {
     if (-not $app.WaitForExit(1500)) {
-        if (Get-AppWindow) { return }
+        $window = Get-AppWindow
+        if ($window) {
+            $message = Get-Message $window
+            if ($message) { throw "the app shows a message: $message" }
+            return
+        }
         if (-not $app.WaitForExit(30000)) { throw 'the app has no window any more, but is still running' }
     }
     throw ('the app exited with code 0x{0:X8}' -f $app.ExitCode)
@@ -156,6 +171,21 @@ function Assert-Theme([string] $Box, [string] $Theme, [string] $Complaint) {
     $null = Invoke-Ui 'wait-for', $Box, '--value', $Theme, '--timeout', 5000 { "$Complaint '$(Get-Theme $Box)'" }
 }
 
+function Assert-FailedStart {
+    $file = Join-Path $Layout $BreakStart
+    if (-not (Test-Path $file)) { throw "the app has no $BreakStart. Pass another file it needs as -BreakStart, or '' to skip this, $where" }
+    Copy-Item $Layout $broken -Recurse
+    Remove-Item (Join-Path $broken $BreakStart)
+    Start-App $broken
+    Wait-AppWindow
+    $message = Get-Message (Get-AppWindow)
+    if (-not $message) { throw "the app shows no message, or starts without $BreakStart. If it does, pass a file it needs as -BreakStart $where" }
+    Write-Host "The app says: $message"
+    $null = $app.CloseMainWindow()
+    # Windows writes the crash report before the process is gone.
+    if (-not $app.WaitForExit(60000)) { throw 'the app could not start, and is still running after its message was closed' }
+}
+
 function Save-Screenshot([string] $Name) {
     winapp ui screenshot -a $app.Id --output (Join-Path $Output "$Name.png") | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Host '::warning::smoke screenshot failed' }
@@ -189,6 +219,7 @@ $where = 'where .github/workflows/_build-windows.yml runs smoke_windows.ps1.'
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $started = Get-Date
 $app = $family = $null
+$broken = Join-Path ([IO.Path]::GetTempPath()) "smoke-broken-$PID"
 $null = New-Item $Output -ItemType Directory -Force
 
 try {
@@ -234,6 +265,13 @@ try {
     }
 
     Save-Screenshot 'smoke'
+
+    if ($BreakStart) {
+        Start-Step 'Break the start'
+        Stop-App
+        Assert-FailedStart
+    }
+
     Start-Step 'Done'
 }
 catch {
@@ -245,6 +283,7 @@ finally {
     if ($app -and -not $app.HasExited) { Stop-App }
     # --force: winapp run registers a staged copy of the layout, not the manifest's own folder
     if ($family) { winapp unregister --manifest $Manifest --force | Out-Null }
+    Remove-Item $broken -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 exit 0
