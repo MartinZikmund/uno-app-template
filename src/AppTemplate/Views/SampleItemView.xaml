@@ -1,0 +1,17 @@
+﻿<local:SampleItemViewBase
+    x:Class="AppTemplate.Views.SampleItemView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AppTemplate.Views"
+    xmlns:markup="using:AppTemplate.Markup">
+
+    <ScrollViewer>
+        <StackPanel Padding="24" Spacing="16">
+            <TextBlock
+                Style="{StaticResource TitleTextBlockStyle}"
+                Text="{x:Bind ViewModel.PageTitle, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <TextBlock Text="{markup:Localize Key=SampleItemText}" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</local:SampleItemViewBase>

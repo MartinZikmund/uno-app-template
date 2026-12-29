@@ -1,0 +1,338 @@
+﻿<UserControl
+    x:Class="AppTemplate.Shells.ExplorerShell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:AppTemplate.Controls"
+    xmlns:explorer="using:AppTemplate.Core.Explorer"
+    xmlns:local="using:AppTemplate.Shells"
+    xmlns:markup="using:AppTemplate.Markup"
+    xmlns:viewModels="using:AppTemplate.Core.ViewModels"
+    KeyboardAcceleratorPlacementMode="Hidden">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <!--  WinUI's own colors of a selected row. Uno still has the accent color there.  -->
+                <ResourceDictionary x:Key="Light">
+                    <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="SubtleFillColorSecondaryBrush" />
+                    <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="SubtleFillColorSecondaryBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="TextFillColorPrimaryBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelectedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelectedPressed" ResourceKey="TextFillColorPrimaryBrush" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="SubtleFillColorSecondaryBrush" />
+                    <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="SubtleFillColorSecondaryBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="TextFillColorPrimaryBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelectedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelectedPressed" ResourceKey="TextFillColorPrimaryBrush" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="SystemColorHighlightTextColorBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelectedPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
+                    <StaticResource x:Key="ListViewItemForegroundSelectedPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  The path, with the buttons that some widths and heads need  -->
+        <Grid
+            x:Name="PathRow"
+            Height="48"
+            Padding="2,0"
+            ColumnSpacing="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!--  The title bar has Back and the badge where there is one.  -->
+            <Button
+                Width="44"
+                Height="44"
+                AutomationProperties.AutomationId="BackButton"
+                AutomationProperties.Name="{markup:Localize Key=Back}"
+                Command="{x:Bind Window.GoBackCommand}"
+                Style="{StaticResource SubtleButtonStyle}"
+                Visibility="{x:Bind GetBackVisibility(Window.CanGoBack), Mode=OneWay}">
+                <FontIcon
+                    FontSize="16"
+                    Glyph="&#xE72B;"
+                    MirroredWhenRightToLeft="True" />
+            </Button>
+            <Button
+                x:Name="TreeButton"
+                Grid.Column="1"
+                Width="44"
+                Height="44"
+                AutomationProperties.AutomationId="ShowFoldersButton"
+                AutomationProperties.Name="{markup:Localize Key=ShowFolders}"
+                Click="TreeButton_Click"
+                Style="{StaticResource SubtleButtonStyle}"
+                ToolTipService.ToolTip="{markup:Localize Key=ShowFolders}"
+                Visibility="Collapsed">
+                <FontIcon FontSize="16" Glyph="&#xE700;" />
+            </Button>
+            <BreadcrumbBar
+                x:Name="PathBar"
+                Grid.Column="2"
+                Margin="14,0,8,0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="PathBar"
+                AutomationProperties.Name="{markup:Localize Key=Path}"
+                ItemClicked="PathBar_ItemClicked">
+                <BreadcrumbBar.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock
+                            MaxWidth="240"
+                            Text="{x:Bind}"
+                            TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                </BreadcrumbBar.ItemTemplate>
+            </BreadcrumbBar>
+            <StackPanel
+                x:Name="FooterButtons"
+                Grid.Column="3"
+                Orientation="Horizontal"
+                Visibility="Collapsed" />
+            <controls:DevChannelBadge
+                Grid.Column="4"
+                Margin="8,0"
+                VerticalAlignment="Center"
+                Visibility="{x:Bind BadgeVisibility}" />
+        </Grid>
+
+        <SplitView
+            x:Name="TreePane"
+            Grid.Row="1"
+            DisplayMode="Inline"
+            IsTabStop="False"
+            OpenPaneLength="280"
+            PaneBackground="Transparent">
+            <SplitView.Pane>
+                <Grid x:Name="NavigationPane" AutomationProperties.LandmarkType="Navigation">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TreeView
+                        x:Name="Tree"
+                        AllowDrop="False"
+                        AutomationProperties.AutomationId="FolderTree"
+                        AutomationProperties.Name="{x:Bind ViewModel.Section.Title}"
+                        CanDragItems="False"
+                        CanReorderItems="False"
+                        Expanding="Tree_Expanding"
+                        ItemInvoked="Tree_ItemInvoked">
+                        <TreeView.Resources>
+                            <!--  Big enough for touch, with the margins  -->
+                            <x:Double x:Key="TreeViewItemMinHeight">44</x:Double>
+                            <!--  The arrow keys only look around. Enter opens.  -->
+                            <Style TargetType="TreeViewList">
+                                <Setter Property="SingleSelectionFollowsFocus" Value="False" />
+                            </Style>
+                        </TreeView.Resources>
+                        <TreeView.ItemTemplate>
+                            <DataTemplate x:DataType="TreeViewNode">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="16" Glyph="{x:Bind ((explorer:FolderNode)Content).Folder.Glyph, Mode=OneWay}" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{x:Bind ((explorer:FolderNode)Content).Folder.Title, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <ProgressRing
+                                        Grid.Column="2"
+                                        Width="16"
+                                        Height="16"
+                                        Margin="0,0,12,0"
+                                        AutomationProperties.Name="{markup:Localize Key=FolderLoading}"
+                                        IsActive="{x:Bind ((explorer:FolderNode)Content).IsLoading, Mode=OneWay}"
+                                        Visibility="{x:Bind ((explorer:FolderNode)Content).IsLoading, Mode=OneWay}" />
+                                    <FontIcon
+                                        Grid.Column="2"
+                                        Margin="0,0,12,0"
+                                        AutomationProperties.Name="{markup:Localize Key=FolderFailed}"
+                                        FontSize="16"
+                                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                        Glyph="&#xE7BA;"
+                                        ToolTipService.ToolTip="{markup:Localize Key=FolderFailed}"
+                                        Visibility="{x:Bind ((explorer:FolderNode)Content).HasFailed, Mode=OneWay}" />
+                                </Grid>
+                            </DataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                    <ListView
+                        x:Name="SectionList"
+                        Grid.Row="1"
+                        Padding="0,4"
+                        AutomationProperties.Name="{markup:Localize Key=OtherSections}"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0"
+                        ContainerContentChanging="List_ContainerContentChanging"
+                        IsItemClickEnabled="True"
+                        ItemClick="SectionList_ItemClick"
+                        SelectionChanged="SectionList_SelectionChanged"
+                        SingleSelectionFollowsFocus="False">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="viewModels:SectionItem">
+                                <StackPanel
+                                    MinHeight="44"
+                                    Orientation="Horizontal"
+                                    Spacing="12">
+                                    <FontIcon FontSize="16" Glyph="{x:Bind Glyph}" />
+                                    <TextBlock VerticalAlignment="Center" Text="{x:Bind Title}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </SplitView.Pane>
+
+            <Grid
+                x:Name="ContentPane"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1,1,0,0"
+                CornerRadius="8,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="ListColumn" Width="320" />
+                    <ColumnDefinition x:Name="PageColumn" Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid x:Name="ListPane">
+                    <ListView
+                        x:Name="List"
+                        Padding="0,4"
+                        AutomationProperties.AutomationId="FolderList"
+                        AutomationProperties.Name="{x:Bind ViewModel.Place.Folder.Folder.Title, Mode=OneWay}"
+                        ContainerContentChanging="List_ContainerContentChanging"
+                        IsItemClickEnabled="True"
+                        ItemClick="List_ItemClick"
+                        SelectionChanged="List_SelectionChanged"
+                        SingleSelectionFollowsFocus="False"
+                        SizeChanged="List_SizeChanged">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="explorer:ExplorerEntry">
+                                <Grid MinHeight="44" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon FontSize="16" Glyph="{x:Bind Glyph}" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <ProgressRing
+                        Width="32"
+                        Height="32"
+                        AutomationProperties.Name="{markup:Localize Key=FolderLoading}"
+                        IsActive="{x:Bind ViewModel.Place.Folder.IsLoading, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.Place.Folder.IsLoading, Mode=OneWay}" />
+                    <TextBlock
+                        Margin="24"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="FolderEmptyText"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{markup:Localize Key=FolderEmpty}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.Place.Folder.IsEmpty, Mode=OneWay}" />
+                    <StackPanel
+                        Margin="24"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="16"
+                        Visibility="{x:Bind ViewModel.Place.Folder.HasFailed, Mode=OneWay}">
+                        <TextBlock
+                            Text="{markup:Localize Key=FolderFailed}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <Button
+                            x:Name="TryAgainButton"
+                            MinHeight="44"
+                            HorizontalAlignment="Center"
+                            AutomationProperties.AutomationId="TryAgainButton"
+                            Click="TryAgainButton_Click"
+                            Content="{markup:Localize Key=TryAgain}" />
+                    </StackPanel>
+                </Grid>
+
+                <!--  Not a PageHost: Back has to stay when a phone shows the list instead of the page.  -->
+                <Border
+                    x:Name="PagePane"
+                    Grid.Column="1"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <Frame x:Name="PageFrame" />
+                </Border>
+            </Grid>
+        </SplitView>
+
+        <local:BottomBar
+            x:Name="BottomBar"
+            Grid.Row="2"
+            Visibility="Collapsed" />
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="Widths" CurrentStateChanged="Widths_CurrentStateChanged">
+                <!--  Tree, list and page  -->
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource WideWindowWidth}" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <!--  The tree opens over the list with a button.  -->
+                <VisualState x:Name="Medium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="{StaticResource MediumWindowWidth}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="TreePane.DisplayMode" Value="Overlay" />
+                        <Setter Target="TreePane.PaneBackground" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+                        <Setter Target="TreeButton.Visibility" Value="Visible" />
+                        <Setter Target="FooterButtons.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <!--  Either the list or the page. The bottom bar has the sections.  -->
+                <VisualState x:Name="Phone">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="TreePane.DisplayMode" Value="Overlay" />
+                        <Setter Target="ContentPane.BorderThickness" Value="0" />
+                        <Setter Target="ContentPane.CornerRadius" Value="0" />
+                        <Setter Target="BottomBar.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>

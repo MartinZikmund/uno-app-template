@@ -9,20 +9,27 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 |---|---|---|
 | `left` (default) | A pane on the left | Most apps. It has room for many sections and long titles. |
 | `top` | A row above the page | Up to about seven sections, and pages that need the full width. |
+| `explorer` | A tree of folders, a list and details | Content in levels, such as folders, projects or categories, like File Explorer. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` |
-|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" |
-| Phone, below 640 | Bottom bar | Bottom bar |
+| Width | `left` | `top` | `explorer` |
+|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | Tree, list and details side by side |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The tree opens over the list and the details |
+| Phone, below 640 | Bottom bar | Bottom bar | Either the list or the details, and a bottom bar |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
 
 The bottom bar has room for five sections. With more, it shows four and a "More" button with the rest. It makes way while
 the on-screen keyboard is open.
+
+With `explorer`, the folders are the first section. The other ones are below the tree, and their pages take the place of the
+list and the details.
+<!--#if (explorerShell)-->
+How to show your own folders is in [explorer.md](./explorer.md).
+<!--#endif-->
 
 ## Add a section
 
@@ -88,6 +95,9 @@ the newest template. Then:
 
 4. In `.template-state.json`, set `"shell": "top"`, so that upgrades change the right one. `mzuno-app upgrade --patch` stops if
    the template has no shell of that name.
+5. Only for `explorer`: also do the steps of its
+   [upgrade note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-explorer-shell.md),
+   because it comes with a section, view models and pages of its own.
 
 Your sections and pages stay as they are.
 
@@ -102,6 +112,9 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 | `BottomBar` | The sections on phones, with "More" |
 | `ShowSections` | The sections in a `NavigationView` |
 | `SectionButton` | One section as an icon above its title, for a bar of your own |
+
+An app with `explorer` doesn't have the first and the third, because that shell doesn't use them. Copy them from an app with
+`top`.
 
 Give it a name of its own, such as `ContosoShell`, and register it in `App.xaml.cs` as above.
 
