@@ -10,41 +10,22 @@ internal static class InteractiveWizard
     {
         console.Write(new Rule("[bold]New Uno app[/]").LeftJustified());
 
-        if (selection.Name.Length == 0)
+        if (ProblemWith(selection, WizardSelection.NameField) is { } nameProblem)
         {
+            if (selection.Name.Length > 0)
+            {
+                console.MarkupLineInterpolated($"[red]{nameProblem}[/]");
+            }
+
             selection.Name = console.Prompt(new TextPrompt<string>("Project [green]name[/]:")
                 .Validate(name =>
                 {
-                    WizardSelection probe = new(manifest) { Name = name };
-                    var problem = probe.Validate().FirstOrDefault();
-                    return problem is null ? ValidationResult.Success() : ValidationResult.Error($"[red]{Markup.Escape(problem)}[/]");
+                    selection.Name = name;
+                    return Check(selection, WizardSelection.NameField);
                 }));
         }
 
-        foreach (var parameter in manifest.Parameters.Where(p => selection.GetParameter(p.Id).Length == 0))
-        {
-            if (parameter.Choices is { } choices)
-            {
-                selection.SetParameter(parameter.Id, console.Prompt(new SelectionPrompt<ManifestChoice>()
-                    .Title($"Which [green]{Markup.Escape(parameter.DisplayName.ToLowerInvariant())}[/]?")
-                    .UseConverter(choice => $"{Markup.Escape(choice.DisplayName)} [grey]{Markup.Escape(choice.Description)}[/]")
-                    .AddChoices(choices)).Id);
-                continue;
-            }
-
-            var fallback = parameter.DefaultValue.Length > 0 ? parameter.DefaultValue : DefaultFor(parameter.Id, selection.Name);
-            var value = console.Prompt(new TextPrompt<string>($"{Markup.Escape(parameter.DisplayName)}:")
-                .DefaultValue(fallback)
-                .Validate(text =>
-                {
-                    WizardSelection probe = new(manifest) { Name = selection.Name };
-                    probe.SetParameter(parameter.Id, text);
-                    var problem = probe.Validate().FirstOrDefault();
-                    return problem is null ? ValidationResult.Success() : ValidationResult.Error($"[red]{Markup.Escape(problem)}[/]");
-                }));
-            selection.SetParameter(parameter.Id, value == fallback && parameter.DefaultValue.Length == 0 ? "" : value);
-        }
-
+        // Before the details, because the platforms decide which application ids work.
         if (askPlatforms)
         {
             MultiSelectionPrompt<ManifestChoice> prompt = new MultiSelectionPrompt<ManifestChoice>()
@@ -63,6 +44,50 @@ internal static class InteractiveWizard
             {
                 selection.SetPlatform(platform.Id, platforms.Contains(platform));
             }
+        }
+
+        foreach (var parameter in manifest.Parameters)
+        {
+            if (selection.GetParameter(parameter.Id).Length > 0)
+            {
+                if (ProblemWith(selection, parameter.Id) is not { } passedProblem)
+                {
+                    continue;
+                }
+
+                console.MarkupLineInterpolated($"[red]{passedProblem}[/]");
+                selection.SetParameter(parameter.Id, "");
+            }
+
+            if (parameter.Choices is { } choices)
+            {
+                selection.SetParameter(parameter.Id, console.Prompt(new SelectionPrompt<ManifestChoice>()
+                    .Title($"Which [green]{Markup.Escape(parameter.DisplayName.ToLowerInvariant())}[/]?")
+                    .UseConverter(choice => $"{Markup.Escape(choice.DisplayName)} [grey]{Markup.Escape(choice.Description)}[/]")
+                    .AddChoices(choices)).Id);
+                continue;
+            }
+
+            var fallback = parameter.DefaultValue.Length > 0 ? parameter.DefaultValue : DefaultFor(parameter.Id, selection.Name);
+            var prompt = new TextPrompt<string>($"{Markup.Escape(parameter.DisplayName)}:")
+                .Validate(text =>
+                {
+                    selection.SetParameter(parameter.Id, text);
+                    return Check(selection, parameter.Id);
+                });
+
+            // Enter takes the default without validating it.
+            if (ProblemWith(selection, parameter.Id) is { } defaultProblem)
+            {
+                console.MarkupLineInterpolated($"[red]{defaultProblem}[/]");
+            }
+            else
+            {
+                prompt.DefaultValue(fallback);
+            }
+
+            var value = console.Prompt(prompt);
+            selection.SetParameter(parameter.Id, value == fallback && parameter.DefaultValue.Length == 0 ? "" : value);
         }
 
         if (askFeatures)
@@ -95,6 +120,13 @@ internal static class InteractiveWizard
         console.WriteLine();
         return console.Confirm("Create the app?");
     }
+
+    /// <summary>Leaves out problems with other answers, because this prompt can't fix those.</summary>
+    private static string? ProblemWith(WizardSelection selection, string field) =>
+        selection.FindProblems().FirstOrDefault(problem => problem.Field == field)?.Message;
+
+    private static ValidationResult Check(WizardSelection selection, string field) =>
+        ProblemWith(selection, field) is { } problem ? ValidationResult.Error($"[red]{Markup.Escape(problem)}[/]") : ValidationResult.Success();
 
     private static string DefaultFor(string parameter, string name) => parameter switch
     {

@@ -53,6 +53,19 @@ explains what upgrades do then.
      `Fakes/FakeNavigationService.cs`
    - `docs/shells.md`
 
+   `SectionsViewModel` asks whether a page is open. In `src/AppTemplate.Core/Services/INavigationService.cs`, add:
+
+   ```csharp
+   /// <summary>Whether the open frame shows a page. That page may have no section.</summary>
+   bool HasPage { get; }
+   ```
+
+   And in `src/AppTemplate/Services/Navigation/NavigationService.cs`:
+
+   ```csharp
+   public bool HasPage => Frame.Content is not null;
+   ```
+
 2. In `AppSections.cs`, add a line for each `NavigationViewItem` you have. For example, this item and its `case` in
    `NavigateToSection`:
 

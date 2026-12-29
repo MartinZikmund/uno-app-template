@@ -69,6 +69,27 @@ public class WindowShellViewModelTests
     }
 
     [TestMethod]
+    public void CurrentPage_IsTheOpenPageUntilItsLeft()
+    {
+        TestPageViewModel page = new();
+        List<ViewModelBase?> pages = [];
+        _shell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WindowShellViewModel.CurrentPage))
+            {
+                pages.Add(_shell.CurrentPage);
+            }
+        };
+
+        _shell.ShowPage(page);
+        _shell.LeavePage(new TestPageViewModel());
+        _shell.LeavePage(page);
+
+        pages.Should().Equal(page, null);
+        _shell.CurrentPage.Should().BeNull();
+    }
+
+    [TestMethod]
     public void LeavePage_CurrentPage_ClearsTitle()
     {
         TestPageViewModel page = new() { PageTitle = "Settings" };

@@ -120,42 +120,48 @@
 
     <DataTemplate x:Key="ShellDrawing.tabs">
         <Canvas>
-            <Path Data="M1,16 H139 V95 H1 Z M10,16 V9 a3,3 0 0 1 3,-3 H42 a3,3 0 0 1 3,3 V16 Z M153,24 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M1,14 H139 V90 a5,5 0 0 1 -5,5 H6 a5,5 0 0 1 -5,-5 Z M8,14 V6 a3,3 0 0 1 3,-3 H41 a3,3 0 0 1 3,3 V14 Z M153,10 H199 V88 a7,7 0 0 1 -7,7 H160 a7,7 0 0 1 -7,-7 Z" Fill="{ThemeResource DrawingPageBrush}" />
             <Path
-                Data="M14,42 h92 M14,52 h104 M14,62 h80 M14,72 h98 M14,82 h54 M161,46 h30 M161,55 h26 M161,64 h30 M161,73 h18"
+                Data="M14,40 h92 M14,50 h104 M14,60 h80 M14,70 h98 M14,80 h54 M161,46 h30 M161,55 h26 M161,64 h30 M161,73 h18"
                 Stroke="{ThemeResource DrawingQuietBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
             <Path
-                Data="M54,11 h18 M82,11 h18 M14,29 h34 M161,17 h14 M161,35 h20"
+                Data="M52,8.5 h14 M76,8.5 h14 M14,27 h34 M161,35 h20"
                 Stroke="{ThemeResource DrawingLineBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
             <Path
-                Data="M18,11 h18"
+                Data="M99,8.5 h6 M102,5.5 v6 M179,16.5 h5 M181.5,14 v5 M188.5,13.5 h6 v6 h-6 Z"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+            <Path
+                Data="M15,8.5 h20 M161,17 h10"
                 Stroke="{ThemeResource DrawingAccentBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
-            <Path
-                Data="M187,13 h7 v7 h-7 Z"
-                Stroke="{ThemeResource DrawingAccentBrush}"
-                StrokeEndLineCap="Round"
-                StrokeStartLineCap="Round"
-                StrokeThickness="1.5" />
         </Canvas>
     </DataTemplate>
 
     <DataTemplate x:Key="ShellDrawing.single">
         <Canvas>
-            <Path Data="M1,14 H139 V95 H1 Z M153,10 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
-            <Path Data="M34,20 h72 v10 h-72 Z M34,38 h72 v48 h-72 Z M158,24 h36 v9 h-36 Z M158,39 h36 v42 h-36 Z" Fill="{ThemeResource DrawingQuietBrush}" />
-            <Path Data="M35,21 h23 v8 h-23 Z M159,25 h11 v7 h-11 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path Data="M1,30 H139 V95 H1 Z M153,10 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
+            <Path Data="M34,38 h72 v49 h-72 Z M159,18 h34 v54 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M101,4.5 h6 v6 h-6 Z" Fill="{ThemeResource DrawingLineBrush}" />
             <Path
-                Data="M67,25 h8 M90,25 h8 M161,17 h14 M176,28.5 h3 M187,28.5 h3"
+                Data="M34,22 h12 M56,22 h12 M170,88 h3 M180,88 h3 M190,88 h3"
                 Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="3" />
+            <Path
+                Data="M12,22 h12 M160,88 h3"
+                Stroke="{ThemeResource DrawingAccentBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
@@ -165,16 +171,15 @@
     <DataTemplate x:Key="ShellDrawing.menu">
         <Canvas>
             <Path Data="M1,40 H139 V95 H1 Z M153,24 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
-            <Path Data="M22,28 h6 v6 h-6 Z M34,28 h6 v6 h-6 Z M46,28 h6 v6 h-6 Z" Fill="{ThemeResource DrawingLineBrush}" />
-            <Path Data="M10,28 h6 v6 h-6 Z" Fill="{ThemeResource DrawingAccentBrush}" />
+            <Path Data="M9,28 h6 v6 h-6 Z M35,28 h6 v6 h-6 Z M61,28 h6 v6 h-6 Z M158.5,85.5 h5 v5 h-5 Z M167.5,85.5 h5 v5 h-5 Z M176.5,85.5 h5 v5 h-5 Z" Fill="{ThemeResource DrawingLineBrush}" />
             <Path
-                Data="M12,50 h104 M12,60 h88 M12,70 h112 M12,80 h60 M161,33 h30 M161,43 h24 M161,53 h30 M161,63 h20 M161,73 h28"
+                Data="M12,50 h104 M12,60 h88 M12,70 h112 M12,80 h60 M161,33 h30 M161,43 h24 M161,53 h30 M161,63 h26 M161,73 h16"
                 Stroke="{ThemeResource DrawingQuietBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
             <Path
-                Data="M10,20 h10 M28,20 h10 M46,20 h10 M64,20 h10 M173,17 h16 M170,88 h3 M180,88 h3 M190,88 h3"
+                Data="M10,20 h10 M28,20 h10 M46,20 h10 M64,20 h10 M20,31 h7 M46,31 h7 M72,31 h7 M173,17 h16"
                 Stroke="{ThemeResource DrawingLineBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
@@ -185,12 +190,20 @@
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="1" />
+            <!--  Settings, as a gear  -->
             <Path
-                Data="M160,88 h3"
+                Data="M125.6,31 a2.4,2.4 0 1 1 4.8,0 a2.4,2.4 0 1 1 -4.8,0 M128,27 v1 M128,34 v1 M124,31 h1 M131,31 h1 M125.2,28.2 l0.7,0.7 M130.1,33.1 l0.7,0.7 M125.2,33.8 l0.7,-0.7 M130.1,28.9 l0.7,-0.7 M186.6,88 a2.4,2.4 0 1 1 4.8,0 a2.4,2.4 0 1 1 -4.8,0 M189,84 v1 M189,91 v1 M185,88 h1 M192,88 h1 M186.2,85.2 l0.7,0.7 M191.1,90.1 l0.7,0.7 M186.2,90.8 l0.7,-0.7 M191.1,85.9 l0.7,-0.7"
+                Stroke="{ThemeResource DrawingLineBrush}"
+                StrokeEndLineCap="Round"
+                StrokeStartLineCap="Round"
+                StrokeThickness="1.5" />
+            <!--  The text cursor. Nothing in this shell stays selected.  -->
+            <Path
+                Data="M79,76 v8 M184,69 v8"
                 Stroke="{ThemeResource DrawingAccentBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
-                StrokeThickness="3" />
+                StrokeThickness="1.5" />
         </Canvas>
     </DataTemplate>
 

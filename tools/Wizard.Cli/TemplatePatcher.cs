@@ -78,6 +78,14 @@ internal static class TemplatePatcher
                 return new PatchResult([], [], [], targetState.TemplateVersion);
             }
 
+            // The merge rules are in the tool. Only a warning, because every commit raises the version and few of them change a rule.
+            if (TemplateState.IsOlder(Bundled.Version, targetState.TemplateVersion))
+            {
+                Console.WriteLine(
+                    $"This tool ({Bundled.Version}) is older than the template ({targetState.TemplateVersion}), so you may get conflicts that a newer one avoids. " +
+                    $"If you do, undo the merge, update the tool and try again: dotnet tool update -g MZikmund.UnoApp.Cli --version {targetState.TemplateVersion}");
+            }
+
             // Bringing the objects over is what lets --3way find each file's common ancestor.
             await ProcessRunner.RunOrThrowAsync("git", ["fetch", "-q", "--no-tags", repository.Root, "HEAD"], appRoot);
 

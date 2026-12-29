@@ -23,6 +23,7 @@ namespace AppTemplate.Core.Tests.ViewModels;
 public class SettingsViewModelLinksTests
 {
     private const string Repository = "https://github.com/contoso/notes";
+    private const string PrivacyPolicy = "https://contoso.com/privacy";
 
     private readonly Mock<IApplication> _application = new();
     private readonly RecordingLogger _logger = new();
@@ -84,6 +85,49 @@ public class SettingsViewModelLinksTests
 
         _application.VerifyNoOtherCalls();
         _logger.Entries.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public async Task OpenPrivacyPolicyCommand_AddressIsSet_ShowsTheCardAndOpensIt()
+    {
+        List<Uri> opened = [];
+        _application.Setup(a => a.OpenLinkAsync(Capture.In(opened))).ReturnsAsync(true);
+        _application.Setup(a => a.PrivacyPolicyUrl).Returns(PrivacyPolicy);
+        var viewModel = CreateViewModel(repositoryUrl: null);
+
+        await viewModel.OpenPrivacyPolicyCommand.ExecuteAsync(null);
+
+        viewModel.HasPrivacyPolicy.Should().BeTrue();
+        opened.Should().Equal(new Uri(PrivacyPolicy));
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("contoso.com/privacy")]
+    public async Task OpenPrivacyPolicyCommand_NoValidAddress_HidesTheCardAndDoesNothing(string? address)
+    {
+        _application.Setup(a => a.PrivacyPolicyUrl).Returns(address);
+        var viewModel = CreateViewModel(Repository);
+
+        await viewModel.OpenPrivacyPolicyCommand.ExecuteAsync(null);
+
+        viewModel.HasPrivacyPolicy.Should().BeFalse();
+        _application.Verify(a => a.OpenLinkAsync(It.IsAny<Uri>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task OpenPrivacyPolicyCommand_NothingOpens_LogsIt()
+    {
+        _application.Setup(a => a.OpenLinkAsync(It.IsAny<Uri>())).ReturnsAsync(false);
+        _application.Setup(a => a.PrivacyPolicyUrl).Returns(PrivacyPolicy);
+
+        await CreateViewModel(repositoryUrl: null).OpenPrivacyPolicyCommand.ExecuteAsync(null);
+
+        _logger.Entries.Should().Equal((LogLevel.Warning, null));
+        //#if (fileLogging)
+        VerifyTheAddressIsShown(PrivacyPolicy);
+        //#endif
     }
 
     //#if (fileLogging)

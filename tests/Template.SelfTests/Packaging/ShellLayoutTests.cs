@@ -42,7 +42,8 @@ public class ShellLayoutTests
     [DynamicData(nameof(Shells))]
     public void Shell_KeepsItsPagesInOnePageHost(string shell) =>
         Parse($"Shells/{shell}.xaml").Descendants().Where(e => e.Name.LocalName is "PageHost" or "Frame")
-            .Should().ContainSingle("a second frame would lose the page and the way back when the window is resized");
+            // TabsShell creates a frame for each tab in code.
+            .Should().HaveCount(shell == "TabsShell" ? 0 : 1, "a second frame would lose the page and the way back when the window is resized");
 
     [TestMethod]
     [DynamicData(nameof(Shells))]
@@ -60,7 +61,7 @@ public class ShellLayoutTests
         var files = File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml"))
             + File.ReadAllText(Path.Combine(_folder, "Shells", $"{shell}.xaml.cs"));
 
-        files.Should().MatchRegex(@"\.ShowSections\(|""SettingsItem""|\{x:Bind AutomationId\}|section\.AutomationId");
+        files.Should().MatchRegex(@"\.ShowSections\(|""SettingsItem""|\{x:Bind AutomationId\}|section\.AutomationId|\$""\{command\.Id\}Item""");
     }
 
     // Apps may choose other sizes, so this isn't in their tests.
