@@ -27,7 +27,7 @@ public class ShellTests
         ShellFiles(app).Should().Equal(_shells[choice]);
         app.Read("src/App1/App.xaml.cs").Should().Contain($"services.AddScoped<IShell, {_shells[choice]}>();");
         app.Read(".template-state.json").Should().Contain($"\"shell\": \"{choice}\"");
-        app.Exists("src/App1.Core/Infrastructure/Keyboard.cs").Should().Be(choice is "menu", "the others don't listen for keys themselves");
+        app.Exists("src/App1.Core/Infrastructure/Keyboard.cs").Should().Be(choice is "menu" or "tabs", "the others don't listen for keys themselves");
 
         // docs/shells.md compares them all, so an app can switch later.
         foreach (var file in app.TextFiles().Where(file => !file.EndsWith("shells.md", StringComparison.Ordinal)))
@@ -38,6 +38,13 @@ public class ShellTests
             }
         }
     }
+
+    [TestMethod]
+    [DataRow("desktop", true)]
+    [DataRow("windows", false)]
+    public void TabsShell_ChangesTheMenuOfMacOSOnlyOnDesktop(string platform, bool expected) =>
+        TemplateFixture.Generate($"shell-tabs-{platform}", "App1", "--shell", "tabs", "--platforms", platform)
+            .Exists("src/App1/Shells/TabsShell.Mac.cs").Should().Be(expected);
 
     [TestMethod]
     public void Shell_NotChosen_IsTheLeftOne() =>
