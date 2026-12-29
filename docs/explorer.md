@@ -95,7 +95,7 @@ and in the way back, and open if it was.
 Back returns to what was open before, as in File Explorer. After a jump through the path or the tree, that's the folder the
 jump started in, not the one above. Up is the path.
 
-Alt+Left is Back, and Alt+Up goes up. Except here:
+While a dialog is open, shortcuts do nothing. Otherwise, Alt+Left is Back and Alt+Up goes up, except here:
 
 - On macOS, Back is ⌘+[ and nothing goes up, because ⌥ with an arrow moves the caret in a text box there.
 - On macOS, a shortcut goes by the key's place on a US keyboard, not by what the key types. ⌘+[ is the key right of P,

@@ -1,11 +1,13 @@
 ---
-title: Make the tabs shell's shortcuts work on a Mac
+title: Fix the shortcuts of the tabs shell on a Mac, and Back in the explorer shell
 impact: recommended
 features: []
 platforms: [desktop, wasm]
 ---
 
 ## Why
+
+### Tabs shell
 
 On macOS, ⌘W closed the window with all its tabs instead of one tab, even while a dialog was open. Uno's own menu has that
 shortcut, and macOS asks the menu first.
@@ -20,10 +22,17 @@ browser, which `docs/document-tabs.md` lists.
 If somebody installed your app from a browser, ⌘W or Ctrl+W closed it with all its tabs while a dialog was open. Now it does
 nothing then. Nothing else changes on Windows, on Linux and in a browser on a PC.
 
+### Explorer shell
+
+In a browser, Alt+Left on a PC and ⌘+[ on a Mac left the app while a dialog was open that had nothing to focus, such as one that
+only shows progress. The shell did nothing, as it should, but the browser took the key for its own Back. Now nothing happens.
+
 ## Who is affected
 
-Only apps with the tabs shell, which have `src/AppTemplate/Shells/TabsShell.xaml.cs`. Skip this if you've just added the shell
-from a version of the template that has `src/AppTemplate.Core/Infrastructure/Keyboard.cs` with a `GetKey` method.
+- Apps with the tabs shell, which have `src/AppTemplate/Shells/TabsShell.xaml.cs`: steps 1 to 4. Skip them if `TabsShell.xaml.cs`
+  already has a method called `Top_PreviewKeyDown`.
+- Apps with the explorer shell, which have `src/AppTemplate/Shells/ExplorerShell.xaml.cs`: only step 5. Skip it if
+  `TryGoBack` in that file already starts with `if (IsDialogOpen())`.
 
 ## Steps
 
@@ -149,11 +158,37 @@ from a version of the template that has `src/AppTemplate.Core/Infrastructure/Key
    Shortcuts of your own that you add with `AddShortcut` work the same way. If you've written them as accelerators with
    `VirtualKeyModifiers.Windows`, add them with `AddShortcut` too.
 
+5. In the explorer shell, `src/AppTemplate/Shells/ExplorerShell.xaml.cs`, replace this at the start of `TryGoBack`:
+
+   ```csharp
+   if (!Window.CanGoBack || IsDialogOpen())
+   {
+       return false;
+   }
+   ```
+
+   with:
+
+   ```csharp
+   if (IsDialogOpen())
+   {
+       return true;
+   }
+
+   if (!Window.CanGoBack)
+   {
+       return false;
+   }
+   ```
+
 ## Verify
 
 ```bash
 dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
 ```
 
-Then run the app on a Mac, open three tabs, and click into a text box. ⌘1 opens the first tab, ⌘T a new one, and ⌘W closes only
-that one. In the File menu, Close Window has ⇧⌘W. While a dialog is open, ⌘W does nothing.
+With the tabs shell, run the app on a Mac, open three tabs, and click into a text box. ⌘1 opens the first tab, ⌘T a new one, and
+⌘W closes only that one. In the File menu, Close Window has ⇧⌘W. While a dialog is open, ⌘W does nothing.
+
+With the explorer shell, open the app in a browser from another page, open a folder, and show a dialog that has nothing to focus.
+Alt+Left, or ⌘+[ on a Mac, does nothing.
