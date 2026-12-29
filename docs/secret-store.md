@@ -62,13 +62,38 @@ Linux, derive from `SecretStoreBase` and return it there.
   can't be decrypted. They count as missing, so the user signs in again. The same goes for files from another Windows PC, and
   when an administrator resets the user's Windows password.
 - **On iPhone, iPad and Apple TV, the Keychain outlives the app.** Someone who deletes the app and installs it again is still
-  signed in. If you don't want that, remove your secrets on the first start, where `AppUpdater` sets up a fresh install:
+  signed in. If you don't want that, add this to `AppUpdater` and call it first in `EnsureAppUpToDateAsync`. `_secrets` is an
+  `ISecretStore` and `_settings` an `IPreferences`, both from the constructor:
 
   ```csharp
-  if (_preferences.LaunchCount == 0)
+  private async Task RemoveOldSecretsAsync()
   {
-      await _secrets.RemoveAsync("refresh-token");
+      const string pending = "RemoveOldSecrets";
+      if (_preferences.LaunchCount == 0)
+      {
+          _settings.Set(pending, true);
+      }
+
+      if (!_settings.Get(pending, false))
+      {
+          return;
+      }
+
+      try
+      {
+          await _secrets.RemoveAsync("refresh-token");
+          _settings.Remove(pending);
+      }
+      catch (SecretStoreException ex)
+      {
+          // The app has to start anyway. The next start tries again.
+          _logger.LogWarning(ex, "Could not remove the secrets of an earlier install");
+      }
+  }
   ```
+
+  While `RemoveOldSecrets` is set, the old token is still there, so don't sign the user in with it. Remove the setting when you
+  save a new token, or the next start removes that one.
 
   Secrets also come along when the user moves to a new iPhone with an encrypted backup. A Mac keeps the entries too when the
   app is deleted, along with the app's settings.
