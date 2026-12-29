@@ -8,8 +8,8 @@
     {
       "id": "minimal",
       "title": "Minimal",
-      "description": "A bare app for all platforms with one test project, nothing else. Add only what you need in the next steps.",
-      "features": [ "tests" ]
+      "description": "A bare app for all platforms, with a test project and GitHub workflows that build and test every change. Add only what you need in the next steps.",
+      "features": [ "tests", "ci" ]
     },
     {
       "id": "windows",
