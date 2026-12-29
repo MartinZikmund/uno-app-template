@@ -50,9 +50,7 @@ Only apps that want this shell. Skip this if yours has another one and should ke
 
    ```csharp
    private bool _isFullScreen;
-   #if WINDOWS
    private IconSource? _titleBarIcon;
-   #endif
 
    // Puts the shell behind the title bar.
    private void FillWindow()
@@ -77,12 +75,18 @@ Only apps that want this shell. Skip this if yours has another one and should ke
            _isFullScreen = isFullScreen;
            AppTitleBar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
 
-   #if WINDOWS
            // Hidden, it would still take the mouse where it was, and open the window's menu instead of its icon.
            (AppTitleBar.IconSource, _titleBarIcon) = (_titleBarIcon, AppTitleBar.IconSource);
+   #if WINDOWS
            if (isFullScreen)
            {
                InputNonClientPointerSource.GetForWindowId(sender.Id).ClearRegionRects(NonClientRegionKind.Caption);
+           }
+   #elif __DESKTOP__
+           // Uno would leave the window's own buttons over the page, and a click on Settings would close the app.
+           if (OperatingSystem.IsWindows())
+           {
+               sender.TitleBar.PreferredHeightOption = isFullScreen ? TitleBarHeightOption.Collapsed : TitleBarHeightOption.Tall;
            }
    #endif
            _shell.OnTitleBarHeightChanged(isFullScreen ? 0 : AppTitleBar.ActualHeight);

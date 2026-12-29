@@ -24,9 +24,7 @@ public sealed partial class WindowShell : Page, IWindowShell
     private Frame _openFrame;
     private bool _isWindowClosed;
     private bool _isFullScreen;
-#if WINDOWS
     private IconSource? _titleBarIcon;
-#endif
 
     public WindowShell(IServiceProvider serviceProvider, Window associatedWindow)
     {
@@ -349,12 +347,18 @@ public sealed partial class WindowShell : Page, IWindowShell
             _isFullScreen = isFullScreen;
             AppTitleBar.Visibility = isFullScreen ? Visibility.Collapsed : Visibility.Visible;
 
-#if WINDOWS
             // Hidden, it would still take the mouse where it was, and open the window's menu instead of its icon.
             (AppTitleBar.IconSource, _titleBarIcon) = (_titleBarIcon, AppTitleBar.IconSource);
+#if WINDOWS
             if (isFullScreen)
             {
                 InputNonClientPointerSource.GetForWindowId(sender.Id).ClearRegionRects(NonClientRegionKind.Caption);
+            }
+#elif __DESKTOP__
+            // Uno would leave the window's own buttons over the page, and a click on Settings would close the app.
+            if (OperatingSystem.IsWindows())
+            {
+                sender.TitleBar.PreferredHeightOption = isFullScreen ? TitleBarHeightOption.Collapsed : TitleBarHeightOption.Tall;
             }
 #endif
             _shell.OnTitleBarHeightChanged(isFullScreen ? 0 : AppTitleBar.ActualHeight);
