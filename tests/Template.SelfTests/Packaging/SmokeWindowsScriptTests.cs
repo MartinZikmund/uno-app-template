@@ -26,6 +26,12 @@ public class SmokeWindowsScriptTests
             Add-Content "$env:LOCALAPPDATA/Packages/Pretend_1/LocalState/Logs/app.log" "$($Time.ToString('yyyy-MM-dd HH:mm:ss.fff zzz')) $Line"
         }
 
+        # Closing the ping comes down to this, because it has no window.
+        function global:Stop-Process {
+            if ($global:scenario -eq 'LogsAnErrorWhileClosing') { Write-AppLog (Get-Date) '[ERR] Pretend.App: Saving failed' }
+            Microsoft.PowerShell.Management\Stop-Process @args
+        }
+
         function global:winapp {
             $global:LASTEXITCODE = 0
             Add-Content $global:calls "$args"
@@ -75,6 +81,8 @@ public class SmokeWindowsScriptTests
                 }
                 'ui wait-for ThemeComboBox *' {
                     if ($global:scenario -eq 'NoThemeBox') { $global:LASTEXITCODE = 1 }
+                    # By now the script has read the log once since it opened Settings.
+                    if ($global:scenario -eq 'LogsAnErrorLater') { Write-AppLog (Get-Date) '[ERR] Pretend.SettingsPage: Loading the prices failed' }
                     return '{ "element": { "selector": "box" } }'
                 }
                 'ui search *' {
@@ -84,6 +92,7 @@ public class SmokeWindowsScriptTests
                     return '{ "matches": [ { "name": "System default", "selector": "default" }, { "name": "Dark", "selector": "dark" } ] }'
                 }
                 'ui invoke dark *' {
+                    if ($global:scenario -eq 'ThemeLogsAnError') { Write-AppLog (Get-Date) '[ERR] Pretend.SettingsPage: Saving the theme failed' }
                     if ($global:scenario -eq 'ThemeThrows') { $global:LASTEXITCODE = 1; return }
                     if ($global:scenario -ne 'ThemeIgnored') { $global:shown = 'Dark' }
                     if ($global:scenario -ne 'ThemeNotSaved') { $global:saved = $global:shown }
@@ -137,6 +146,9 @@ public class SmokeWindowsScriptTests
     [DataRow("NoChoices", "Change the theme: 'ThemeComboBox' opened, but its choices can't be found")]
     [DataRow("ThemeThrows", "Change the theme: picking 'Dark' failed")]
     [DataRow("ThemeIgnored", "Change the theme: picked 'Dark', but the setting shows 'System default'")]
+    [DataRow("ThemeLogsAnError", "Change the theme: the app logged an error: ")]
+    [DataRow("LogsAnErrorLater", "Change the theme: the app logged an error: ")]
+    [DataRow("LogsAnErrorWhileClosing", "Restart the app: the app logged an error: ")]
     [DataRow("ThemeNotSaved", "Check that the theme was kept: picked 'Dark' before the restart, but it wasn't kept: the setting shows 'System default'")]
     [DataRow("NoMessage", "Break the start: the app shows no message, or starts without Uno.Extensions.Hosting.WinUI.dll")]
     public void BrokenApp_FailsAndNamesTheStep(string scenario, string message)
@@ -173,6 +185,18 @@ public class SmokeWindowsScriptTests
         Calls().Should().ContainSingle(call => call.StartsWith("run ", StringComparison.Ordinal), "nothing restarts the app");
         Calls().Should().Contain(call => call.StartsWith("ui wait-for ThemeComboBox ", StringComparison.Ordinal), "Settings have to be there");
         Calls().Should().NotContain(call => call.StartsWith("ui invoke dark ", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow("LogsAnErrorLater", "Open Settings: the app logged an error: ", "Loading the prices failed")]
+    [DataRow("LogsAnErrorWhileClosing", "Close the app: the app logged an error: ", "Saving failed")]
+    public void StartOnly_ErrorAfterSettingsOpened_Fails(string scenario, string message, string logged)
+    {
+        var (exitCode, output) = Run(scenario, "-StartOnly");
+
+        exitCode.Should().Be(1, output);
+        output.Should().MatchRegex($"::error title=Smoke test::{message}.*{logged}");
+        File.ReadAllText(Path.Combine(_folder, "out", "app.log")).Should().Contain(logged, "the artifact has the log");
     }
 
     [TestMethod]
