@@ -32,16 +32,27 @@ One page per topic. Keep it that way.
 <!--#if (canvasShell)-->
 - [canvas-shell.md](./canvas-shell.md) — pages that fill the window, the tools and details that float over them, and full screen.
 <!--#endif-->
+<!--#if (tabsShell)-->
+- [document-tabs.md](./document-tabs.md) — opening something in a tab, what happens when tabs close, and the keys.
+<!--#endif-->
+<!--#if (explorerShell)-->
+- [explorer.md](./explorer.md) — the folders, the list and the details: showing your own content, choosing the page of an item, and how Back works.
+<!--#endif-->
 - [github-links.md](./github-links.md) — the Feedback & contributing links in Settings and the `AppConfig:RepositoryUrl` setting behind them.
 - [gotchas.md](./gotchas.md) — things that work on one platform and misbehave on another: touch, `ItemsRepeater`, dates, cached strings, WASM CORS, Android Release.
 - [json-aot-serialization.md](./json-aot-serialization.md) — `JsonSerializerContext` conventions for AOT-safe, trim-safe JSON serialization.
 <!--#if (displayRequest)-->
 - [keep-screen-on.md](./keep-screen-on.md) — keeping the screen on with `IDisplayRequestManager`, and where that isn't possible.
 <!--#endif-->
-- [localization.md](./localization.md) — adding strings and languages, and reading them from XAML, view models and converters.
+- [localization.md](./localization.md) — adding strings and languages, reading them from XAML, view models and converters, and texts with a number.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
 <!--#endif-->
+<!--#if (menuShell)-->
+- [menu-commands.md](./menu-commands.md) — the menus, the row of commands and the shortcuts: adding a command, also one that belongs to a page.
+<!--#endif-->
+- [privacy-policy.md](./privacy-policy.md) — the Privacy policy link in Settings, the `AppConfig:PrivacyPolicyUrl` setting behind it, and what each store asks for.
+- [reduced-motion.md](./reduced-motion.md) — asking on each platform whether the user turned animations off, before the app animates something itself.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->

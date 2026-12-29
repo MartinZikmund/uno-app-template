@@ -12,9 +12,30 @@ public interface IShell
     Frame RootFrame { get; }
 
     /// <summary>
+    /// Raise it after <see cref="RootFrame"/> became another frame. Only for shells that have several, such as one for each tab.
+    /// </summary>
+    event EventHandler? RootFrameChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>
+    /// Whether the title bar has the names of the app and the page. Turn it off if the shell shows the page's name there itself.
+    /// </summary>
+    bool ShowsTitle => true;
+
+    /// <summary>
     /// What to show in the middle of the title bar, such as a search box. Heads without a title bar show it above the shell.
     /// </summary>
     UIElement? TitleBarContent => null;
+
+    /// <summary>
+    /// What to show at the end of the title bar, such as a Settings button. A long app name is shortened to make room for it,
+    /// but not next to <see cref="TitleBarContent"/>. Heads without a title bar don't use it, so there the shell has to show
+    /// the same itself.
+    /// </summary>
+    UIElement? TitleBarEnd => null;
 
     /// <summary>
     /// Whether the shell reaches every edge of the window, also behind the title bar and a phone's notch. It then keeps

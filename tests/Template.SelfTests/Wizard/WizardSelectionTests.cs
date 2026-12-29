@@ -149,7 +149,27 @@ public class WizardSelectionTests
     [DataRow("1Bad", "must start with a letter")]
     [DataRow("My App", "must start with a letter")]
     [DataRow("../evil", "must start with a letter")]
+    [DataRow("Contoso.2048", "each part between the dots must start with a letter")]
+    [DataRow("Contoso..Photos", "each part between the dots must start with a letter")]
+    [DataRow("Contoso.", "each part between the dots must start with a letter")]
+    [DataRow(".Contoso", "each part between the dots must start with a letter")]
     [DataRow("AppTemplate", "other than AppTemplate")]
+    [DataRow("contoso.new", "can't have 'new' as a part, because that's a reserved word in C#")]
+    [DataRow("new", "can't be 'new', because that's a reserved word in C#")]
+    [DataRow("Contoso.Windows", "can't have 'Windows' as a part, because the app's code already uses that name")]
+    [DataRow("Contoso.System", "can't have 'System' as a part")]
+    [DataRow("Contoso.Uno.Photos", "can't have 'Uno' as a part")]
+    [DataRow("Contoso.Microsoft", "can't have 'Microsoft' as a part")]
+    [DataRow("Contoso.Android", "can't have 'Android' as a part")]
+    [DataRow("Contoso.Foundation", "can't have 'Foundation' as a part")]
+    [DataRow("Android", "can't be 'Android'")]
+    [DataRow("Windows.Photos", "can't start with 'Windows'")]
+    [DataRow("Windows", "can't be 'Windows', because the app's code already uses that name")]
+    [DataRow("Contoso.Color", "can't have 'Color' as a part")]
+    [DataRow("Task", "can't be 'Task'")]
+    [DataRow("Contoso.Contoso", "can't have 'Contoso' twice")]
+    [DataRow("Services", "can't be 'Services'")]
+    [DataRow("Core.Photos", "can't start with 'Core'")]
     public void Validate_BadName_Reports(string name, string expected)
     {
         NewSelection(name).Validate().Should().Contain(problem => problem.Contains(expected));
@@ -158,6 +178,12 @@ public class WizardSelectionTests
     [TestMethod]
     [DataRow("Contoso")]
     [DataRow("Contoso.Notes2")]
+    [DataRow("Contoso.New", DisplayName = "C# only reserves the lowercase word")]
+    [DataRow("contoso.windows", DisplayName = "Only Windows is a namespace")]
+    [DataRow("Contoso.WindowsTools")]
+    [DataRow("Contoso.Core")]
+    [DataRow("Uno.Photos", DisplayName = "At the start, Uno hides nothing")]
+    [DataRow("Android.Photos", DisplayName = "At the start, Android hides nothing")]
     public void Validate_GoodName_Passes(string name)
     {
         NewSelection(name).Validate().Should().BeEmpty();
@@ -186,6 +212,23 @@ public class WizardSelectionTests
         selection.SetParameter("appId", appId);
 
         selection.Validate().Any(problem => problem.Contains("application id")).Should().Be(!valid);
+    }
+
+    [TestMethod]
+    [DataRow("Contoso", "com.contoso.new", "com.contoso.new doesn't work for Android, because 'new'")]
+    [DataRow("Contoso", "com.package.app", "com.package.app doesn't work for Android, because 'package'")]
+    [DataRow("Switch", "", "com.example.switch doesn't work for Android, because 'switch'", DisplayName = "The default comes from the name")]
+    public void Validate_JavaKeywordInAppId_ReportsOnlyWithAndroid(string name, string appId, string expected)
+    {
+        var selection = NewSelection(name);
+        selection.SetParameter("appId", appId);
+
+        var problem = selection.FindProblems().Should().ContainSingle().Which;
+        problem.Field.Should().Be("appId");
+        problem.Message.Should().Contain(expected);
+
+        selection.SetPlatform("android", false);
+        selection.Validate().Should().BeEmpty();
     }
 
     [TestMethod]

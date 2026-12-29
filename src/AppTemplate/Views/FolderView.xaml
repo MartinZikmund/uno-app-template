@@ -1,0 +1,25 @@
+﻿<local:FolderViewBase
+    x:Class="AppTemplate.Views.FolderView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AppTemplate.Views"
+    xmlns:markup="using:AppTemplate.Markup">
+
+    <!--  Next to the list while no item is open. Phones show the list instead.  -->
+    <StackPanel
+        Margin="24"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Spacing="16"
+        Visibility="{x:Bind ViewModel.Folder.HasEntries, Mode=OneWay}">
+        <FontIcon
+            FontSize="48"
+            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+            Glyph="{x:Bind ViewModel.Folder.Folder.Glyph, Mode=OneWay}" />
+        <TextBlock
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{markup:Localize Key=NothingOpen}"
+            TextAlignment="Center"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</local:FolderViewBase>

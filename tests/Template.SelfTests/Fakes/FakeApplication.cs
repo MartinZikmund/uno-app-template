@@ -20,6 +20,8 @@ internal sealed class FakeApplication : IApplication
 
     public string AppVersion { get; set; } = "1.0.0";
 
+    public string? PrivacyPolicyUrl { get; set; }
+
     public string? WorktreeName { get; set; }
 
     public Task<bool> OpenLinkAsync(Uri link) => Task.FromResult(true);

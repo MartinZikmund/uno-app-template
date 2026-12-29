@@ -54,12 +54,20 @@
         { "choice": "left", "displayName": "Left navigation", "description": "A pane with the sections on the left. Fits most apps." },
         { "choice": "top", "displayName": "Top navigation", "description": "The sections in a row above the page. For a few sections and wide content." },
         { "choice": "store", "displayName": "Store-style bar", "description": "An icon above each title in a narrow bar on the left, like the Microsoft Store. For three to seven sections." },
+        { "choice": "tabs", "displayName": "Document tabs", "description": "A tab for each open page, like in a browser. For several documents at once." },
+        { "choice": "menu", "displayName": "Menu bar", "description": "Menus and a row of commands above the page. For editors and tools with many commands." },
+        { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." },
+        { "choice": "explorer", "displayName": "Explorer", "description": "Folders, a list and details, like File Explorer. For content in levels." },
         { "choice": "canvas", "displayName": "Canvas", "description": "The page fills the window. Sections, tools and details float over it. For maps, drawings and photos." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
     "topShell": { "type": "computed", "value": "(shell == top)" },
     "storeShell": { "type": "computed", "value": "(shell == store)" },
+    "tabsShell": { "type": "computed", "value": "(shell == tabs)" },
+    "menuShell": { "type": "computed", "value": "(shell == menu)" },
+    "singleShell": { "type": "computed", "value": "(shell == single)" },
+    "explorerShell": { "type": "computed", "value": "(shell == explorer)" },
     "canvasShell": { "type": "computed", "value": "(shell == canvas)" },
 
     "title": {
@@ -82,10 +90,10 @@
       "description": "Reverse-DNS package id, such as com.contoso.myapp. Defaults to com.example.<name>. The Dev channel appends .dev.",
       "defaultValue": ""
     },
-    "nameLowerAlnum": {
+    "nameInAppId": {
       "type": "derived",
       "valueSource": "name",
-      "valueTransform": "lowerAlnum"
+      "valueTransform": "appIdPart"
     },
     "appIdDefault": {
       "type": "generated",
@@ -93,7 +101,7 @@
       "parameters": {
         "symbols": [
           { "type": "const", "value": "com.example" },
-          { "type": "ref", "value": "nameLowerAlnum" }
+          { "type": "ref", "value": "nameInAppId" }
         ],
         "separator": "."
       }
@@ -104,16 +112,17 @@
       "parameters": { "sourceVariableName": "appId", "fallbackVariableName": "appIdDefault" },
       "replaces": "dev.mzikmund.apptemplate"
     },
+    "nameInPaths": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safe_namespace",
+      "fileRename": "AppTemplate"
+    },
     "jsonContextName": {
       "type": "derived",
       "valueSource": "name",
       "valueTransform": "jsonContextName",
-      "replaces": "AppTemplateJsonContext"
-    },
-    "jsonContextFile": {
-      "type": "derived",
-      "valueSource": "name",
-      "valueTransform": "jsonContextFile",
+      "replaces": "AppTemplateJsonContext",
       "fileRename": "AppTemplateJsonContext"
     },
     "iosShortName": {
@@ -341,9 +350,9 @@
     "withoutDots": { "identifier": "replace", "pattern": "\\.", "replacement": "" },
     "addJsonContext": { "identifier": "replace", "pattern": "$", "replacement": "JsonContext" },
     "jsonContextName": { "identifier": "chain", "steps": [ "withoutDots", "safe_name", "addJsonContext" ] },
-    "jsonContextFile": { "identifier": "chain", "steps": [ "withoutDots", "addJsonContext" ] },
     "lower": { "identifier": "lowerCase" },
-    "lowerAlnum": { "identifier": "chain", "steps": [ "alnum", "lower" ] },
+    "letterFirst": { "identifier": "replace", "pattern": "^(?=[0-9])", "replacement": "x" },
+    "appIdPart": { "identifier": "chain", "steps": [ "alnum", "lower", "letterFirst" ] },
     "firstSeven": { "identifier": "replace", "pattern": "^(.{7}).*$", "replacement": "$1" },
     "hyphenateSeparators": { "identifier": "replace", "pattern": "[^A-Za-z0-9]+", "replacement": "-" },
     "hyphenateWords": { "identifier": "replace", "pattern": "(?<=[a-z0-9])(?=[A-Z])", "replacement": "-" },
@@ -614,9 +623,69 @@
           ]
         },
         {
-          "condition": "(storeShell)",
+          "condition": "(!singleShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/SingleShell.*"
+          ]
+        },
+        {
+          "condition": "(storeShell || tabsShell || menuShell || singleShell || explorerShell || canvasShell)",
           "exclude": [
             "src/AppTemplate/Shells/NavigationViewSections.cs"
+          ]
+        },
+        {
+          "condition": "(!tabsShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/TabsShell.*",
+            "src/AppTemplate.Core/ViewModels/DocumentTab.cs",
+            "src/AppTemplate.Core/ViewModels/TabsViewModel.cs",
+            "tests/AppTemplate.Core.Tests/ViewModels/TabsViewModelTests.cs",
+            "docs/document-tabs.md"
+          ]
+        },
+        {
+          "condition": "(!menuShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/MenuShell.*",
+            "src/AppTemplate.Core/Commands/**",
+            "src/AppTemplate.Core/ViewModels/MenuViewModel.cs",
+            "tests/AppTemplate.Core.Tests/Commands/**",
+            "tests/AppTemplate.Core.Tests/ViewModels/MenuViewModelTests.cs",
+            "docs/menu-commands.md"
+          ]
+        },
+        {
+          "condition": "(!menuShell && !explorerShell)",
+          "exclude": [
+            "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
+            "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"
+          ]
+        },
+        {
+          "condition": "(tabsShell || menuShell || canvasShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/BottomBar.*"
+          ]
+        },
+        {
+          "condition": "(tabsShell || menuShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/SectionButton.*"
+          ]
+        },
+        {
+          "condition": "(!explorerShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/ExplorerShell.*",
+            "src/AppTemplate/Views/FolderView.*",
+            "src/AppTemplate/Views/SampleItemView.*",
+            "src/AppTemplate.Core/Explorer/**",
+            "src/AppTemplate.Core/ViewModels/ExplorerViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/FolderViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/SampleItemViewModel.cs",
+            "tests/AppTemplate.Core.Tests/Explorer/**",
+            "docs/explorer.md"
           ]
         },
         {
@@ -627,10 +696,8 @@
           ]
         },
         {
-          "condition": "(canvasShell)",
+          "condition": "(tabsShell || menuShell || explorerShell || canvasShell)",
           "exclude": [
-            "src/AppTemplate/Shells/BottomBar.*",
-            "src/AppTemplate/Shells/NavigationViewSections.cs",
             "src/AppTemplate/Shells/PageHost.*"
           ]
         },

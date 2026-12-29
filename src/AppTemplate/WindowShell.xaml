@@ -32,7 +32,10 @@
                 badge can never overlap the close button the way a corner overlay does.
             -->
             <TitleBar.RightHeader>
-                <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                    <controls:DevChannelBadge Margin="8,0" VerticalAlignment="Center" />
+                    <Border x:Name="TitleBarEnd" />
+                </StackPanel>
             </TitleBar.RightHeader>
         </TitleBar>
 
