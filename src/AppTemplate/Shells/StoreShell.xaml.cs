@@ -52,11 +52,9 @@ public sealed partial class StoreShell : UserControl, IShell
         foreach (var (section, button) in _buttons)
         {
             button.IsSelected = section == _sections.Selected;
-            if (button.IsSelected)
-            {
-                button.StartBringIntoView();
-            }
         }
+
+        ShowSelected();
     }
 
     // An animation could end past the last section on Uno, when the size changes again meanwhile.
