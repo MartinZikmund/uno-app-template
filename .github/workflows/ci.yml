@@ -74,6 +74,38 @@ jobs:
           if-no-files-found: warn
   #endif
 
+  #if (tests && secretStore && (hasWindows || hasDesktop))
+  # The tests of the token storage need the system it uses, so the job above skips them. See docs/secret-store.md.
+  test-platforms:
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-2025
+          #if (hasDesktop)
+          - macos-26
+          #endif
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Not setup-dotnet-build: this job needs few packages, and would save them as the cache of the builds.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Only plain .NET, so there are no workloads to install. Windows runners bill at 2x and macOS runners at 10x.
+      - name: Leave the platforms out of the Core project
+        run: echo '<Project><PropertyGroup><TargetFrameworks>net11.0</TargetFrameworks></PropertyGroup></Project>' > src/AppTemplate.Core/AppTemplate.Core.csproj.user
+
+      - name: Run unit tests
+        run: dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj -c Release
+  #endif
+
   #if (hasDesktop || hasWasm || hasAndroid || hasWindows || hasIos || hasTvos)
   build:
     if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
