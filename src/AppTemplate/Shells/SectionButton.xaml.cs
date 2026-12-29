@@ -9,12 +9,19 @@ namespace AppTemplate.Shells;
 /// </summary>
 public sealed partial class SectionButton : Button
 {
-    public SectionButton(string title, string glyph)
+    private readonly bool _isInSideBar;
+
+    /// <param name="isInSideBar">Whether the mark of the open section is beside it, instead of below.</param>
+    public SectionButton(string title, string glyph, bool isInSideBar = false)
     {
         Title = title;
         Glyph = glyph;
+        _isInSideBar = isInSideBar;
         InitializeComponent();
         AutomationProperties.SetName(this, title);
+        // Uno doesn't raise it for an ellipsis yet: https://github.com/unoplatform/uno/issues/26137
+        TitleText.IsTextTrimmedChanged += (_, _) => ToolTipService.SetToolTip(this, TitleText.IsTextTrimmed ? title : null);
+        (isInSideBar ? MarkBelow : MarkBeside).Visibility = Visibility.Collapsed;
         IsSelected = false;
     }
 
@@ -28,8 +35,8 @@ public sealed partial class SectionButton : Button
         set
         {
             field = value;
-            Style = (Style)Resources[value ? "SelectedStyle" : "NormalStyle"];
-            SelectionIndicator.Opacity = value ? 1 : 0;
+            Style = (Style)Resources[!value ? "NormalStyle" : _isInSideBar ? "SelectedInSideBarStyle" : "SelectedStyle"];
+            MarkBelow.Opacity = MarkBeside.Opacity = value ? 1 : 0;
         }
     }
 

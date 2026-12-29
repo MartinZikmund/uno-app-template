@@ -10,8 +10,9 @@
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="MinHeight" Value="48" />
-            <Setter Property="Padding" Value="4" />
+            <Setter Property="Padding" Value="0,4" />
         </Style>
         <Style
             x:Key="SelectedStyle"
@@ -20,22 +21,43 @@
             <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+        <Style
+            x:Key="SelectedInSideBarStyle"
+            BasedOn="{StaticResource NormalStyle}"
+            TargetType="Button">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        </Style>
     </Button.Resources>
 
-    <StackPanel Spacing="4">
-        <FontIcon FontSize="20" Glyph="{x:Bind Glyph}" />
-        <TextBlock
-            HorizontalAlignment="Center"
-            FontSize="12"
-            Text="{x:Bind Title}"
-            TextTrimming="CharacterEllipsis" />
-        <!--  In high contrast, both styles have the same color.  -->
+    <Grid>
+        <StackPanel
+            Margin="4,0"
+            VerticalAlignment="Center"
+            Spacing="4">
+            <FontIcon FontSize="20" Glyph="{x:Bind Glyph}" />
+            <TextBlock
+                x:Name="TitleText"
+                HorizontalAlignment="Center"
+                FontSize="12"
+                Text="{x:Bind Title}"
+                TextTrimming="CharacterEllipsis" />
+            <!--  In high contrast, both styles have the same color.  -->
+            <Rectangle
+                x:Name="MarkBelow"
+                Width="16"
+                Height="3"
+                Fill="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                RadiusX="2"
+                RadiusY="2" />
+        </StackPanel>
         <Rectangle
-            x:Name="SelectionIndicator"
-            Width="16"
-            Height="3"
+            x:Name="MarkBeside"
+            Width="3"
+            Height="24"
+            HorizontalAlignment="Left"
             Fill="{ThemeResource AccentTextFillColorPrimaryBrush}"
             RadiusX="2"
             RadiusY="2" />
-    </StackPanel>
+    </Grid>
 </Button>
