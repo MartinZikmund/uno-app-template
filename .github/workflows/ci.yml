@@ -95,12 +95,17 @@ jobs:
           - { name: windows, tfm: net11.0-windows10.0.26100, os: windows-2025 }
           #endif
           #if (hasIos)
-          # Compile only, on Windows: macOS runners bill at 10x, and signing, bundling and
-          # AOT run on every push to main (build-main.yml).
+          # Compile only, on Windows: macOS runners bill at 10x.
+          #if (packaging)
+          # Signing, bundling and AOT run on every push to main (build-main.yml).
+          #endif
           - { name: ios,     tfm: net11.0-ios,               os: windows-2025 }
           #endif
           #if (hasTvos)
-          # Compile only: bundling, AOT and the simulator smoke test need a Mac (build-main.yml).
+          # Compile only: bundling, AOT and the simulator need a Mac.
+          #if (packaging)
+          # They run on every push to main (build-main.yml).
+          #endif
           - { name: tvos,    tfm: net11.0-tvos,              os: windows-2025 }
           #endif
     runs-on: ${{ matrix.os }}

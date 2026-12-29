@@ -167,8 +167,7 @@ internal sealed class WizardServer
         try
         {
             var created = await AppCreator.CreateAsync(selection, _runner, request.InitializeGit);
-            var message = created.Warning is null ? $"Created {request.Name}." : $"Created {request.Name}. {created.Warning}";
-            return Results.Json(new CreateResponse(true, message, created.Path), WizardJsonContext.Default.CreateResponse);
+            return Results.Json(Describe(request.Name, created), WizardJsonContext.Default.CreateResponse);
         }
         catch (CliException exception)
         {
@@ -179,6 +178,9 @@ internal sealed class WizardServer
             _createGate.Release();
         }
     }
+
+    internal static CreateResponse Describe(string name, CreatedApp created) =>
+        new(true, $"Created {name}.", created.Path, created.FirstBuild.Commands, created.FirstBuild.Note, created.Warning);
 
     private static void OpenBrowser(string url)
     {

@@ -1,0 +1,207 @@
+﻿<UserControl
+    x:Class="MZikmund.UnoApp.WizardUi.Steps.FinishStep"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MZikmund.UnoApp.WizardUi.Controls"
+    xmlns:local="using:MZikmund.UnoApp.WizardUi"
+    xmlns:models="using:MZikmund.UnoApp.WizardUi.Models"
+    xmlns:steps="using:MZikmund.UnoApp.WizardUi.Steps">
+
+    <StackPanel Spacing="24">
+        <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="{x:Bind steps:FinishStep.Intro(ViewModel.IsPreview), Mode=OneWay}" />
+
+        <InfoBar
+            x:Name="SuccessBar"
+            Title="Your app is ready"
+            AutomationProperties.AutomationId="SuccessBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsCreated, Mode=OneWay}"
+            Message="Run these next. The README in the app says how to go on."
+            Severity="Success"
+            Visibility="{x:Bind local:View.Show(ViewModel.IsCreated), Mode=OneWay}">
+            <StackPanel Margin="0,0,16,12" Spacing="8">
+                <controls:CommandBox CopyName="Copy the next steps" Text="{x:Bind ViewModel.NextSteps, Mode=OneWay}" />
+                <TextBlock
+                    Style="{StaticResource SecondaryTextBlockStyle}"
+                    Text="{x:Bind ViewModel.NextNote, Mode=OneWay}"
+                    Visibility="{x:Bind local:View.ShowText(ViewModel.NextNote), Mode=OneWay}" />
+                <Grid ColumnSpacing="8" Visibility="{x:Bind local:View.ShowText(ViewModel.CreateWarning), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        VerticalAlignment="Top"
+                        AutomationProperties.AccessibilityView="Raw"
+                        FontSize="16"
+                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                        Glyph="&#xE7BA;" />
+                    <TextBlock
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="CreateWarning"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.CreateWarning, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </Grid>
+            </StackPanel>
+        </InfoBar>
+        <InfoBar
+            x:Name="ErrorBar"
+            Title="Couldn't create the app"
+            AutomationProperties.AutomationId="ErrorBar"
+            IsClosable="False"
+            IsOpen="{x:Bind local:View.HasText(ViewModel.CreateError), Mode=OneWay}"
+            Message="{x:Bind ViewModel.CreateError, Mode=OneWay}"
+            Severity="Error"
+            Visibility="{x:Bind local:View.ShowText(ViewModel.CreateError), Mode=OneWay}" />
+
+        <!--  What still stops the app from being created  -->
+        <Border
+            AutomationProperties.AutomationId="ProblemList"
+            Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+            Style="{StaticResource CardBorderStyle}"
+            Visibility="{x:Bind local:View.Hide(ViewModel.IsValid), Mode=OneWay}">
+            <StackPanel Spacing="8">
+                <TextBlock
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Almost there" />
+                <ItemsRepeater ItemsSource="{x:Bind ViewModel.Problems, Mode=OneWay}" TabFocusNavigation="Local">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="models:OverviewItem">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Text}"
+                                    TextWrapping="Wrap" />
+                                <Button
+                                    Grid.Column="1"
+                                    MinHeight="{StaticResource TouchTargetSize}"
+                                    AutomationProperties.Name="{x:Bind FixName}"
+                                    Command="{x:Bind OpenCommand}"
+                                    Content="Fix it" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource CardBorderStyle}">
+            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Overview, Mode=OneWay}" TabFocusNavigation="Local">
+                <ItemsRepeater.Layout>
+                    <StackLayout Spacing="12" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="models:OverviewItem">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                VerticalAlignment="Top"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Glyph="{x:Bind Glyph}" />
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
+                                <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                                <Viewbox
+                                    Width="120"
+                                    Margin="0,4"
+                                    HorizontalAlignment="Left"
+                                    Visibility="{x:Bind local:View.ShowText(Shell)}">
+                                    <controls:ShellDrawing AutomationProperties.AccessibilityView="Raw" Id="{x:Bind local:View.OrEmpty(Shell)}" />
+                                </Viewbox>
+                                <controls:PictureStrip
+                                    Margin="0,4"
+                                    Pictures="{x:Bind Pictures}"
+                                    Visibility="{x:Bind local:View.ShowAny(Pictures)}" />
+                            </StackPanel>
+                            <HyperlinkButton
+                                Grid.Column="2"
+                                MinHeight="{StaticResource TouchTargetSize}"
+                                VerticalAlignment="Top"
+                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                AutomationProperties.Name="{x:Bind ChangeName}"
+                                Command="{x:Bind OpenCommand}"
+                                Content="Change" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </Border>
+
+        <!--  The wizard on somebody's computer creates the app  -->
+        <StackPanel Spacing="16" Visibility="{x:Bind local:View.Show(ViewModel.CanCreateHere), Mode=OneWay}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition MaxWidth="480" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBox
+                        AutomationProperties.AutomationId="OutputTextBox"
+                        AutomationProperties.HelpText="The app gets its own folder in here, named after the project."
+                        Header="Create it in"
+                        IsSpellCheckEnabled="False"
+                        Style="{StaticResource TallTextBoxStyle}"
+                        Text="{x:Bind ViewModel.OutputDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Style="{StaticResource SecondaryTextBlockStyle}"
+                        Text="The app gets its own folder in here, named after the project." />
+                </StackPanel>
+            </Grid>
+            <controls:OptionCheckBox
+                AutomationProperties.AutomationId="GitCheckBox"
+                AutomationProperties.HelpText="Runs git init and makes a first commit."
+                AutomationProperties.Name="Create a git repository"
+                IsChecked="{x:Bind ViewModel.InitializeGit, Mode=TwoWay}"
+                Style="{StaticResource OptionCheckBoxStyle}">
+                <StackPanel>
+                    <TextBlock Text="Create a git repository" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource SecondaryTextBlockStyle}" Text="Runs git init and makes a first commit." />
+                </StackPanel>
+            </controls:OptionCheckBox>
+        </StackPanel>
+
+        <!--  A hosted preview can only hand over commands  -->
+        <StackPanel Spacing="8" Visibility="{x:Bind local:View.Show(ViewModel.IsPreview), Mode=OneWay}">
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="1. Get the template" />
+            <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="Once per computer. It needs the .NET SDK." />
+            <controls:CommandBox CopyName="Copy the command that gets the template" Text="{x:Bind ViewModel.InstallCommand}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="{x:Bind steps:FinishStep.CommandTitle(ViewModel.IsPreview), Mode=OneWay}" />
+            <TextBlock
+                Style="{StaticResource IntroTextBlockStyle}"
+                Text="{x:Bind ViewModel.CommandHint, Mode=OneWay}"
+                Visibility="{x:Bind local:View.ShowText(ViewModel.CommandHint), Mode=OneWay}" />
+            <controls:CommandBox
+                CopyName="Copy the command that creates the app"
+                IsReady="{x:Bind ViewModel.IsValid, Mode=OneWay}"
+                Text="{x:Bind ViewModel.CommandLine, Mode=OneWay}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8" Visibility="{x:Bind local:View.Show(ViewModel.IsPreview), Mode=OneWay}">
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="Or run this wizard yourself" />
+            <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="On your own computer it creates the app for you." />
+            <controls:CommandBox CopyName="Copy the commands that start the wizard" Text="{x:Bind ViewModel.WizardCommand}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>
