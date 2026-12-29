@@ -118,15 +118,10 @@ internal sealed class FakeExplorer : IExplorerSource, INavigationService
 
     public bool GoBack()
     {
-        if (!CanGoBack)
+        // Like the real service, which also returns false if the page stays.
+        if (!CanGoBack || IsKeptByPage())
         {
             return false;
-        }
-
-        // The real one also returns true if the page stays.
-        if (IsKeptByPage())
-        {
-            return true;
         }
 
         _pages.RemoveAt(_pages.Count - 1);

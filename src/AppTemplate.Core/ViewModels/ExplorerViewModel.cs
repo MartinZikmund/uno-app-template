@@ -187,16 +187,11 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
     private void Open(ExplorerPlace target, Action<INavigationService> open)
     {
-        // An item of the folder is open, or a page that opened from the item. Then it's just a few steps back.
-        while (!IsOpen() && Contains(Place) && _pages is [.., { Place: var previous }, _] && Contains(previous))
+        // An item of the folder is open, or a page that opened from the item. Then it's just a few steps back, unless the app
+        // has cleared the way back.
+        while (_navigationService.CanGoBack && !IsOpen() && Contains(Place) && _pages is [.., { Place: var previous }, _] && Contains(previous))
         {
-            var count = _pages.Count;
             if (!_navigationService.GoBack())
-            {
-                break;
-            }
-
-            if (_pages.Count == count)
             {
                 // The page stays, for example because of unsaved changes.
                 return;

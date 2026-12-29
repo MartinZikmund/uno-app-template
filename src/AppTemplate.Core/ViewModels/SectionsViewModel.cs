@@ -41,7 +41,10 @@ public partial class SectionsViewModel : ObservableObject
     /// <summary>The sections the bottom bar shows under "More". Empty when all of them fit.</summary>
     public List<SectionItem> MoreItems { get; }
 
-    /// <summary>The open section, or <see langword="null"/> when the page isn't in <see cref="AppSections"/>.</summary>
+    /// <summary>
+    /// The open section, or <see langword="null"/> when the page isn't in <see cref="AppSections"/>. Also reported when a page
+    /// refused to be left, so the shell should always show it again, even if it's the same.
+    /// </summary>
     [ObservableProperty]
     public partial SectionItem? Selected { get; private set; }
 
@@ -63,6 +66,12 @@ public partial class SectionsViewModel : ObservableObject
         {
             item.Definition.Open(_navigationService);
             UpdateSelection();
+
+            if (Selected != item)
+            {
+                // The page refused to be left, but the control that was used may show the other section already.
+                OnPropertyChanged(nameof(Selected));
+            }
         }
     }
 

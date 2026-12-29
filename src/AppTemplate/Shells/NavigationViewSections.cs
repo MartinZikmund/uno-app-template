@@ -28,7 +28,10 @@ public static class NavigationViewSections
                 sections.Choose(section);
             }
         };
-        sections.PropertyChanged += (_, _) => UpdateSelection();
+
+        // Queued, because the page may have refused to be left while NavigationView is still selecting the other section. On
+        // Uno, setting it back right then loses the mark beside the item.
+        sections.PropertyChanged += (_, _) => view.DispatcherQueue.TryEnqueue(UpdateSelection);
         UpdateSelection();
 
         void UpdateSelection() => view.SelectedItem = sections.Selected is { } selected ? items[selected] : null;

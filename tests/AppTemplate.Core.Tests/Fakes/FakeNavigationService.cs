@@ -11,6 +11,9 @@ internal sealed class FakeNavigationService : INavigationService
 
     public bool HasPage { get; set; }
 
+    /// <summary>Whether the open page refuses to be left, for example because of unsaved changes.</summary>
+    public bool PageStays { get; set; }
+
     /// <summary>View models navigated to, oldest first.</summary>
     public List<Type> Navigated { get; } = [];
 
@@ -24,7 +27,7 @@ internal sealed class FakeNavigationService : INavigationService
         HasPage = true;
     }
 
-    public bool GoBack() => CanGoBack;
+    public bool GoBack() => CanGoBack && !PageStays;
 
     public void ClearBackStack() { }
 }

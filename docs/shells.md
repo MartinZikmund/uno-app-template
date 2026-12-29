@@ -78,8 +78,8 @@ How to show your own folders is in [explorer.md](./explorer.md).
 4. Add the title to every `Resources.resw`.
 
 The order in the list is the order on the screen, and the app starts in the first section. A page that opens from another
-page, such as details, doesn't go into the list. Give it the same `[NavigationInfo]` as its section, and the section stays
-selected.
+page, such as details, doesn't go into the list. The section it was opened from stays selected. If it should always be the
+same one, give the page the `[NavigationInfo]` of that section.
 
 `ReportsViewModel` is only an example, it isn't in the app.
 
@@ -203,8 +203,9 @@ A few rules keep it working everywhere:
   frame for each. It returns the open one as `RootFrame`, and raises `RootFrameChanged` when that's another one.
 - **Use the two shared widths** in `AdaptiveTrigger`, not your own.
 - **Report every choice to `SectionsViewModel.Choose`, and take the selection from `Selected`.** Choosing the open section
-  does nothing, so a control's `SelectionChanged` can call it directly, also after Back. `ShowSections` and `BottomBar`
-  do this for you.
+  does nothing, so a control's `SelectionChanged` can call it directly, also after Back. When the open page refuses to be left,
+  `PropertyChanged` reports the same section again, so that your control goes back to it. `ShowSections` and `BottomBar` do
+  this for you.
 - **Name the items for UI tests** with the section's `AutomationId`, as `ShowSections` and `BottomBar` do. From 640 up,
   `SettingsItem` has to open Settings without anything else being opened first, because UI tests start there.
 - **Everything you can touch is at least 44 high and wide.**
