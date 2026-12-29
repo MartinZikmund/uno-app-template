@@ -11,6 +11,7 @@ public sealed partial class FolderNode : ObservableObject
     private readonly ILogger _logger;
     private readonly CancellationToken _windowClosed;
     private Task _loading = Task.CompletedTask;
+    private bool _isOutdated;
 
     public FolderNode(ExplorerFolder folder, FolderNode? parent, IExplorerSource source, ILogger logger, CancellationToken windowClosed)
     {
@@ -62,7 +63,12 @@ public sealed partial class FolderNode : ObservableObject
     /// <summary>Does nothing when it's loaded already, unless <paramref name="again"/> is set. Doesn't throw.</summary>
     public Task LoadAsync(bool again = false)
     {
-        if (State is FolderState.NotLoaded or FolderState.Failed || (State == FolderState.Loaded && again))
+        if (State == FolderState.Loading)
+        {
+            // The source may have looked before the change.
+            _isOutdated |= again;
+        }
+        else if (State is FolderState.NotLoaded or FolderState.Failed || (State == FolderState.Loaded && again))
         {
             _loading = LoadEntriesAsync();
         }
@@ -73,21 +79,33 @@ public sealed partial class FolderNode : ObservableObject
     private async Task LoadEntriesAsync()
     {
         State = FolderState.Loading;
-        try
+        List<ExplorerEntry>? entries;
+        do
         {
-            Entries = [.. await _source.GetEntriesAsync(Parent is null ? null : Folder, _windowClosed)];
-            Folders = [.. Entries.OfType<ExplorerFolder>().Select(GetNode)];
-            State = FolderState.Loaded;
+            _isOutdated = false;
+            entries = null;
+            try
+            {
+                entries = [.. await _source.GetEntriesAsync(Parent is null ? null : Folder, _windowClosed)];
+            }
+            catch (OperationCanceledException) when (_windowClosed.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not load a folder");
+            }
         }
-        catch (OperationCanceledException) when (_windowClosed.IsCancellationRequested)
+        while (_isOutdated);
+
+        Entries = entries ?? [];
+        if (entries is not null)
         {
+            Folders = [.. entries.OfType<ExplorerFolder>().Select(GetNode)];
         }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not load a folder");
-            Entries = [];
-            State = FolderState.Failed;
-        }
+
+        State = entries is null ? FolderState.Failed : FolderState.Loaded;
     }
 
     // A folder that was there before keeps its node, and with it what's open in the tree.
