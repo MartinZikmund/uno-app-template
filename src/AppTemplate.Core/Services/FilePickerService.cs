@@ -30,7 +30,15 @@ public sealed class FilePickerService(IFilePickerPlatform platform, ILogger<File
     {
         ThrowIfInvalid(extension);
         var name = CleanName(suggestedName, extension) is { Length: > 0 } cleanName ? cleanName : CleanName(typeName, extension);
-        return await ShowDialogAsync(CanSave, () => platform.SaveAsync(name, extension, typeName, content), whenCancelled: false);
+        var write = await ShowDialogAsync(CanSave, () => platform.PickSaveFileAsync(name, extension, typeName), whenCancelled: null);
+        if (write is null)
+        {
+            return false;
+        }
+
+        // The dialog has closed, so others can open while this takes its time.
+        await write(content);
+        return true;
     }
 
     private async Task<IReadOnlyList<PickedFile>> OpenAsync(string[] extensions, PickerLocationId startLocation, bool allowMultiple)

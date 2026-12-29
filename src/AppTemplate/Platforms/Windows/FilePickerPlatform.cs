@@ -31,7 +31,7 @@ internal sealed class FilePickerPlatform(IWindowShellProvider windowShellProvide
         return await picker.PickSingleFileAsync() is { } file ? new[] { ToPickedFile(file) } : Array.Empty<PickedFile>();
     }
 
-    public async Task<bool> SaveAsync(string name, string extension, string typeName, Stream content)
+    public async Task<Func<Stream, Task>?> PickSaveFileAsync(string name, string extension, string typeName)
     {
         FileSavePicker picker = new(windowShellProvider.Window.AppWindow.Id)
         {
@@ -40,17 +40,13 @@ internal sealed class FilePickerPlatform(IWindowShellProvider windowShellProvide
         };
         picker.FileTypeChoices.Add(typeName, [extension]);
 
-        if (await picker.PickSaveFileAsync() is not { } file)
-        {
-            return false;
-        }
+        return await picker.PickSaveFileAsync() is { } file ? content => Task.Run(() => WriteAsync(file.Path, content)) : null;
+    }
 
-        await Task.Run(async () =>
-        {
-            await using var target = File.Create(file.Path);
-            await content.CopyToAsync(target);
-        });
-        return true;
+    private static async Task WriteAsync(string path, Stream content)
+    {
+        await using var target = File.Create(path);
+        await content.CopyToAsync(target);
     }
 
     // Opening a file that's only in the cloud waits for its download, so not on the UI thread. The same goes for saving.

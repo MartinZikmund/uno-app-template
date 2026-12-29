@@ -21,7 +21,7 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
     public Task<IReadOnlyList<PickedFile>> OpenAsync(string[] extensions, PickerLocationId startLocation, bool allowMultiple) =>
         throw new NotSupportedException();
 
-    public Task<bool> SaveAsync(string name, string extension, string typeName, Stream content) => throw new NotSupportedException();
+    public Task<Func<Stream, Task>?> PickSaveFileAsync(string name, string extension, string typeName) => throw new NotSupportedException();
 #else
     // What Uno 7.0 takes for photos and videos on iOS.
     private static readonly string[] _mediaExtensions =
@@ -60,17 +60,14 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
         return await picker.PickSingleFileAsync() is { } file ? [ToPickedFile(file)] : [];
     }
 
-    public async Task<bool> SaveAsync(string name, string extension, string typeName, Stream content)
+    public async Task<Func<Stream, Task>?> PickSaveFileAsync(string name, string extension, string typeName)
     {
 #if __WASM__
         // Uno 7.0 would prepare a download too, but Safari throws or adds zeros to the file:
         // https://github.com/unoplatform/uno/issues/25683, https://github.com/unoplatform/uno/issues/25684
         if (OperatingSystem.IsBrowser() && !HasSaveDialog())
         {
-            using MemoryStream copy = new();
-            await content.CopyToAsync(copy);
-            Download(name + extension, copy.ToArray());
-            return true;
+            return content => DownloadAsync(name + extension, content);
         }
 
 #endif
@@ -89,15 +86,14 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
 
         if (await picker.PickSaveFileAsync() is not { } file)
         {
-            return false;
+            return null;
         }
 
 #if __WASM__
-        await WriteAsync(file, content);
+        return content => WriteAsync(file, content);
 #else
-        await Task.Run(() => WriteAsync(file, content));
+        return content => Task.Run(() => WriteAsync(file, content));
 #endif
-        return true;
     }
 
     private static async Task WriteAsync(StorageFile file, Stream content)
@@ -129,6 +125,16 @@ internal sealed partial class FilePickerPlatform : IFilePickerPlatform
 #endif
     }
 #if __WASM__
+
+    private static async Task DownloadAsync(string name, Stream content)
+    {
+        using MemoryStream copy = new();
+        await content.CopyToAsync(copy);
+        if (OperatingSystem.IsBrowser())
+        {
+            Download(name, copy.ToArray());
+        }
+    }
 
     // In Platforms/WebAssembly/WasmScripts/FilePicker.js.
     [JSImport("globalThis.FilePicker.hasSaveDialog")]

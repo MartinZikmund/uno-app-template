@@ -14,6 +14,6 @@ public interface IFilePickerPlatform
     Task<IReadOnlyList<PickedFile>> OpenAsync(string[] extensions, PickerLocationId startLocation, bool allowMultiple);
 
     /// <param name="name">Without the extension.</param>
-    /// <returns>False when the user cancelled.</returns>
-    Task<bool> SaveAsync(string name, string extension, string typeName, Stream content);
+    /// <returns>Writes the content to the file the user chose. Null when they cancelled.</returns>
+    Task<Func<Stream, Task>?> PickSaveFileAsync(string name, string extension, string typeName);
 }
