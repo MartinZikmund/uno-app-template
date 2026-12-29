@@ -141,6 +141,12 @@
     <comment>{0} is the git worktree name; shown under the version in About for local worktree builds.</comment>
   </data>
   <!--#endif-->
+  <data name="PrivacyPolicy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="PrivacyPolicyDescription" xml:space="preserve">
+    <value>How the app handles your data</value>
+  </data>
   <data name="FeedbackAndContributing" xml:space="preserve">
     <value>Feedback &amp; contributing</value>
   </data>

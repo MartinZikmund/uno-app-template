@@ -39,6 +39,7 @@ One page per topic. Keep it that way.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
 <!--#endif-->
+- [privacy-policy.md](./privacy-policy.md) — the Privacy policy link in Settings, the `AppConfig:PrivacyPolicyUrl` setting behind it, and what each store asks for.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->
