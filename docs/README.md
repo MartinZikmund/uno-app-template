@@ -42,6 +42,9 @@ One page per topic. Keep it that way.
 <!--#if (displayRequest)-->
 - [serial-disposable.md](./serial-disposable.md) — releasing the previous item's resource when the selection changes, with `SerialDisposable`.
 <!--#endif-->
+<!--#if (secretStore)-->
+- [secret-store.md](./secret-store.md) — keeping sign-in tokens with `ISecretStore`: where each platform puts them, and who can still read them.
+<!--#endif-->
 - [shells.md](./shells.md) — the navigation around the pages: adding a section, the window widths, and switching to another shell or writing one.
 <!--#if (sqlite)-->
 - [sqlite-storage.md](./sqlite-storage.md) — the SQLite data service, atomic schema migrations, transactions, and backup/restore.

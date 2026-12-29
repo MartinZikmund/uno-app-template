@@ -21,6 +21,9 @@ using AppTemplate.Services.Navigation;
 //#if (rating)
 using AppTemplate.Services.Rating;
 //#endif
+//#if (secretStore)
+using AppTemplate.Services.Secrets;
+//#endif
 using AppTemplate.Services.Settings;
 using AppTemplate.Services.Theming;
 using AppTemplate.Shells;
@@ -164,6 +167,9 @@ public partial class App : Application, IApplication
             Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "AppTemplate.db")));
         services.AddSingleton<IBackupService, BackupService>();
 #endif
+        //#endif
+        //#if (secretStore)
+        services.AddSingleton(SecretStores.Create);
         //#endif
         //#if (fileLogging)
         services.AddSingleton<ILogFolderProvider>(new LogFolderProvider(_logFolder));

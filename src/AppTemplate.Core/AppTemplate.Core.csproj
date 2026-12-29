@@ -50,4 +50,11 @@
     <!--#endif-->
     <!--#endif-->
 
+    <!--#if (secretStore && (hasWindows || hasDesktop))-->
+    <!-- Windows' own encryption for the signed-in user. See docs/secret-store.md. -->
+    <ItemGroup>
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    </ItemGroup>
+    <!--#endif-->
+
 </Project>
