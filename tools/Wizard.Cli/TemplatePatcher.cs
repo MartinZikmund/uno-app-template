@@ -174,12 +174,14 @@ internal static class TemplatePatcher
     /// </summary>
     private sealed class TemporaryRepository
     {
+        private readonly string _appRoot;
         private readonly Dictionary<string, string> _environment;
         private readonly Dictionary<string, string> _lineEndings;
 
-        private TemporaryRepository(string root, Dictionary<string, string> environment, Dictionary<string, string> lineEndings)
+        private TemporaryRepository(string root, string appRoot, Dictionary<string, string> environment, Dictionary<string, string> lineEndings)
         {
             Root = root;
+            _appRoot = appRoot;
             _environment = environment;
             _lineEndings = lineEndings;
         }
@@ -199,7 +201,7 @@ internal static class TemplatePatcher
 
             var root = Path.Combine(work, "repo");
             Directory.CreateDirectory(root);
-            TemporaryRepository repository = new(root, environment, await ReadLineEndingsAsync(appRoot));
+            TemporaryRepository repository = new(root, appRoot, environment, await ReadLineEndingsAsync(appRoot));
             await repository.GitAsync("init", "-q");
 
             // CommitAsync sets the line endings, so git mustn't. This file outranks the .gitattributes in the trees.
@@ -228,7 +230,7 @@ internal static class TemplatePatcher
             return lineEndings;
         }
 
-        private byte[] WithLineEndingsOfApp(string path, byte[] content)
+        private async Task<byte[]> WithLineEndingsOfAppAsync(string path, byte[] content)
         {
             // Binary, by the same sign that git goes by.
             if (content.Contains((byte)0))
@@ -236,10 +238,17 @@ internal static class TemplatePatcher
                 return content;
             }
 
-            // All others get LF, mixed files and new ones included. What counts is that both versions get the same ending.
-            // Latin-1 keeps every other byte as it is, whatever the file's encoding.
+            var lineEnding = _lineEndings.GetValueOrDefault(path);
+            if (lineEnding is "i/mixed" or "i/-text")
+            {
+                // The ending of most lines, so that only the others can conflict. Kept for the second version.
+                var inApp = await ProcessRunner.ReadBytesOrThrowAsync("git", ["cat-file", "blob", $":./{path}"], _appRoot);
+                lineEnding = _lineEndings[path] = 2 * inApp.AsSpan().Count("\r\n"u8) > inApp.AsSpan().Count((byte)'\n') ? "i/crlf" : "i/lf";
+            }
+
+            // A file the app doesn't have gets LF. Latin-1 keeps every other byte as it is, whatever the file's encoding.
             var text = Encoding.Latin1.GetString(content).Replace("\r\n", "\n");
-            return Encoding.Latin1.GetBytes(_lineEndings.GetValueOrDefault(path) is "i/crlf" ? text.Replace("\n", "\r\n") : text);
+            return Encoding.Latin1.GetBytes(lineEnding is "i/crlf" ? text.Replace("\n", "\r\n") : text);
         }
 
         public async Task CommitAsync(string tree, string message)
@@ -261,7 +270,7 @@ internal static class TemplatePatcher
                 var path = Path.GetRelativePath(tree, file);
                 var target = Path.Combine(Root, path);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                await File.WriteAllBytesAsync(target, WithLineEndingsOfApp(path.Replace('\\', '/'), await File.ReadAllBytesAsync(file)));
+                await File.WriteAllBytesAsync(target, await WithLineEndingsOfAppAsync(path.Replace('\\', '/'), await File.ReadAllBytesAsync(file)));
             }
 
             await GitAsync("add", "-A", "--force");

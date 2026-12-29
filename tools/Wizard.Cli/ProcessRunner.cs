@@ -82,6 +82,26 @@ internal static class ProcessRunner
 
         return result.StandardOutput;
     }
+
+    /// <returns>Standard output as it is. The other methods read it line by line, which loses the line endings.</returns>
+    public static async Task<byte[]> ReadBytesOrThrowAsync(string fileName, string[] arguments, string workingDirectory)
+    {
+        ProcessStartInfo info = new(fileName, arguments)
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        using var process = Process.Start(info) ?? throw new InvalidOperationException($"Could not start {fileName}.");
+        var error = process.StandardError.ReadToEndAsync();
+        using MemoryStream output = new();
+        await process.StandardOutput.BaseStream.CopyToAsync(output);
+        await process.WaitForExitAsync();
+        return process.ExitCode == 0
+            ? output.ToArray()
+            : throw new CliException($"{fileName} {string.Join(' ', arguments)} failed:\n{await error}");
+    }
 }
 
 /// <summary>An error meant for the person at the keyboard: shown as a message, without a stack trace.</summary>
