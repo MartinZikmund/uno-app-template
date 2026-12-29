@@ -196,23 +196,22 @@
 
     <DataTemplate x:Key="ShellDrawing.explorer">
         <Canvas>
-            <Path Data="M40,28 H139 V95 H40 Z M153,24 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
-            <Path Data="M97,36 h34 v20 h-34 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M40,28 H139 V95 H40 Z M153,24 H199 V80 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
             <Path Data="M160,31.5 h5 v5 h-5 Z M160,43.5 h5 v5 h-5 Z M160,55.5 h5 v5 h-5 Z M160,67.5 h5 v5 h-5 Z" Fill="{ThemeResource DrawingLineBrush}" />
             <Path
-                Data="M98,66 h32 M98,75 h26 M98,84 h30 M172,34 h20 M172,46 h16 M172,58 h20 M172,70 h14"
+                Data="M98,50 h32 M98,59 h26 M98,68 h30 M172,34 h20 M172,46 h16 M172,58 h20 M172,70 h14"
                 Stroke="{ThemeResource DrawingQuietBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
             <Path
-                Data="M10,21 h14 M32,21 h18 M10,38 h18 M16,62 h14 M10,74 h20 M10,86 h16 M50,50 h28 M50,62 h34 M50,74 h24 M50,86 h30 M173,17 h16"
+                Data="M10,21 h14 M32,21 h18 M10,38 h18 M16,58 h14 M10,76 h20 M10,86 h16 M50,50 h28 M50,62 h34 M50,74 h24 M50,86 h30 M98,38 h20 M173,17 h16 M170,88 h3 M180,88 h3 M190,88 h3"
                 Stroke="{ThemeResource DrawingLineBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="3" />
             <Path
-                Data="M88,30 V93"
+                Data="M88,30 V93 M3,67.5 H37"
                 Stroke="{ThemeResource DrawingLineBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
@@ -224,7 +223,7 @@
                 StrokeStartLineCap="Round"
                 StrokeThickness="1.5" />
             <Path
-                Data="M16,50 h14 M50,38 h32"
+                Data="M16,48 h14 M50,38 h32 M160,88 h3"
                 Stroke="{ThemeResource DrawingAccentBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
