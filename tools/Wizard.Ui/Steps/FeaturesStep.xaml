@@ -8,7 +8,7 @@
 
     <StackPanel Spacing="24">
         <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="What comes with your app. Whatever you leave out isn't in the code at all." />
-        <ItemsRepeater ItemsSource="{x:Bind ViewModel.FeatureGroups, Mode=OneWay}">
+        <ItemsRepeater ItemsSource="{x:Bind ViewModel.FeatureGroups, Mode=OneWay}" TabFocusNavigation="Local">
             <ItemsRepeater.Layout>
                 <StackLayout Spacing="32" />
             </ItemsRepeater.Layout>
@@ -42,7 +42,7 @@
                                     Text="{x:Bind Counts, Mode=OneWay}" />
                             </Grid>
                         </controls:OptionCheckBox>
-                        <ItemsRepeater ItemsSource="{x:Bind Features}">
+                        <ItemsRepeater ItemsSource="{x:Bind Features}" TabFocusNavigation="Local">
                             <ItemsRepeater.Layout>
                                 <controls:EqualColumnsLayout
                                     ColumnSpacing="8"

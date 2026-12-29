@@ -7,7 +7,10 @@
 
     <StackPanel Spacing="24">
         <TextBlock Style="{StaticResource IntroTextBlockStyle}" Text="Where your app runs. Pick at least one." />
-        <ItemsRepeater AutomationProperties.Name="Platforms" ItemsSource="{x:Bind ViewModel.PlatformItems, Mode=OneWay}">
+        <ItemsRepeater
+            AutomationProperties.Name="Platforms"
+            ItemsSource="{x:Bind ViewModel.PlatformItems, Mode=OneWay}"
+            TabFocusNavigation="Local">
             <ItemsRepeater.Layout>
                 <controls:EqualColumnsLayout MaxColumns="3" MinColumnWidth="260" />
             </ItemsRepeater.Layout>

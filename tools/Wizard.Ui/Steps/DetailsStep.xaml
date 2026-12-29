@@ -54,7 +54,7 @@
                 </StackPanel>
             </Grid>
         </Border>
-        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details, Mode=OneWay}">
+        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details, Mode=OneWay}" TabFocusNavigation="Local">
             <ItemsRepeater.Layout>
                 <controls:EqualColumnsLayout
                     ColumnSpacing="24"
