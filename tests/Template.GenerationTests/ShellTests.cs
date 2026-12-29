@@ -10,6 +10,7 @@ public class ShellTests
     {
         ["left"] = "LeftShell",
         ["top"] = "TopShell",
+        ["explorer"] = "ExplorerShell",
     };
 
     public static IEnumerable<object[]> Choices => _shells.Keys.Select(choice => new object[] { choice });
