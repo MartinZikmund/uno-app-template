@@ -81,8 +81,13 @@ jobs:
           echo "${{ secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 }}" | base64 -d \
             > ~/Library/MobileDevice/Provisioning\ Profiles/build-tvos.mobileprovision
 
+      # MSBuild reads the environment as properties. It would cut a -p: option at the comma in "Example, Inc." and print
+      # the rest into the log.
       - name: Build signed .ipa (device)
         if: env.HAS_SIGNING == 'true'
+        env:
+          CodesignKey: ${{ secrets.APPLE_CODESIGN_KEY }}
+          CodesignTeamId: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           dotnet publish "$PROJECT_FILE" -c Release -f "$TFM" -r tvos-arm64 \
             -p:TargetFrameworks="$TFM" \
@@ -91,8 +96,6 @@ jobs:
             -p:ApplicationDisplayVersion=${{ inputs.version_simple }} \
             -p:ApplicationVersion=${{ inputs.version_simple }} \
             -p:ArchiveOnBuild=true \
-            -p:CodesignKey="${{ secrets.APPLE_CODESIGN_KEY }}" \
-            -p:CodesignTeamId="${{ secrets.APPLE_TEAM_ID }}" \
             -p:CodesignProvision="${{ vars.APPLE_TVOS_PROVISIONING_PROFILE_NAME }}"
 
       # Without the last option, an app with an entitlement, such as push, needs a development certificate and a profile

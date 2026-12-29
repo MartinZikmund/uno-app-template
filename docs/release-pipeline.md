@@ -138,7 +138,7 @@ every problem it found, when:
 - the profile of a release isn't an App Store profile
 - `APPLE_CODESIGN_KEY` or the variable with the profile's name says something else than the files. For the key,
   `Apple Distribution` is enough
-- one of those two has a comma or a semicolon, because MSBuild cuts the value there. Write `%2C` or `%3B` instead
+- that variable has a comma or a semicolon, because MSBuild cuts the value there. Write `%2C` or `%3B` instead
 <!--#if (useMacAppStore)-->
 - `APPLE_MAC_INSTALLER_P12_BASE64` has another kind of certificate than Mac Installer Distribution
 <!--#endif-->

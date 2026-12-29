@@ -101,11 +101,13 @@ for key in com.apple.application-identifier com.apple.developer.team-identifier;
 done
 rm "$PROFILE_PLIST"
 
-dotnet msbuild "$PROJECT" -t:UnoSignAppBundle "${UNO_TARGET[@]}" \
-  "-p:AppBundlePath=$APP" "-p:CodesignKey=$CODESIGN_KEY" "-p:UnoMacOSEntitlements=$ENTITLEMENTS"
+# MSBuild reads the environment as properties. It would cut a -p: option at the comma in "Example, Inc." and print the rest
+# into the log.
+CodesignKey="$CODESIGN_KEY" dotnet msbuild "$PROJECT" -t:UnoSignAppBundle "${UNO_TARGET[@]}" \
+  "-p:AppBundlePath=$APP" "-p:UnoMacOSEntitlements=$ENTITLEMENTS"
 
-dotnet msbuild "$PROJECT" -t:UnoPackageAppBundle "${UNO_TARGET[@]}" \
-  "-p:AppBundlePath=$APP" "-p:PackageSigningKey=$INSTALLER_KEY"
+PackageSigningKey="$INSTALLER_KEY" dotnet msbuild "$PROJECT" -t:UnoPackageAppBundle "${UNO_TARGET[@]}" \
+  "-p:AppBundlePath=$APP"
 
 PKG=$(find "$OUT" -maxdepth 1 -name '*.pkg' | head -1)
 [ -n "$PKG" ] || { echo "UnoPackageAppBundle wrote no .pkg to $OUT" >&2; exit 1; }

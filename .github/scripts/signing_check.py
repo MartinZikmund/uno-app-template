@@ -148,7 +148,7 @@ def read_certificate(pem: bytes) -> Certificate:
 
 def signs_with(certificate: Certificate, key: str, platform: str) -> bool:
     """Whether the build would sign with this certificate when CODESIGN_KEY is the key."""
-    key = unquote(key)  # a comma in it has to be %2C, or MSBuild splits it there
+    key = unquote(key)  # MSBuild reads %2C as a comma, and it used to be the only way to write one
     if key.lower() == hashlib.sha1(certificate.der).hexdigest():
         return True
     if platform == "macOS":
@@ -231,11 +231,9 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
         report.errors.append(str(problem))
 
     key, name = environment.get("CODESIGN_KEY", ""), environment.get("PROFILE_NAME", "")
-    cut = "has a comma or a semicolon, and MSBuild cuts the value there. Write %2C or %3B instead"
-    if set(",;") & set(key):
-        report.errors.append(f"APPLE_CODESIGN_KEY {cut}, or just set it to Apple Distribution.")
     if set(",;") & set(name):
-        report.errors.append(f"The variable {PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME {cut}.")
+        cut = "has a comma or a semicolon, and MSBuild cuts the value there. Write %2C or %3B instead."
+        report.errors.append(f"The variable {PROFILE_PREFIXES[platform]}PROVISIONING_PROFILE_NAME {cut}")
 
     if certificates and key:
         meant = [certificate for certificate in certificates if signs_with(certificate, key, platform)]
