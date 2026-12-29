@@ -85,6 +85,52 @@ public class InteractiveWizardTests
     }
 
     [TestMethod]
+    public void Run_BadNamePassed_ExplainsAndAsksForAnother()
+    {
+        var manifest = Manifest();
+        WizardSelection selection = new(manifest) { Name = "contoso.new" };
+        var console = NewConsole();
+        console.Input.PushTextWithEnter("Contoso");
+        foreach (var _ in manifest.Parameters)
+        {
+            console.Input.PushKey(ConsoleKey.Enter);
+        }
+
+        console.Input.PushTextWithEnter("y");
+
+        InteractiveWizard.Run(console, manifest, selection, askFeatures: false, askPlatforms: false).Should().BeTrue();
+
+        selection.Validate().Should().BeEmpty();
+        console.Output.Should().Contain("can't have 'new' as a part");
+    }
+
+    [TestMethod]
+    public void Run_DefaultAppIdThatDoesNotWork_IsExplainedAndNotOffered()
+    {
+        var manifest = Manifest();
+        WizardSelection selection = new(manifest) { Name = "Switch" };
+        var console = NewConsole();
+        foreach (var parameter in manifest.Parameters)
+        {
+            if (parameter.Id == "appId")
+            {
+                console.Input.PushTextWithEnter("com.contoso.switches");
+            }
+            else
+            {
+                console.Input.PushKey(ConsoleKey.Enter);
+            }
+        }
+
+        console.Input.PushTextWithEnter("y");
+
+        InteractiveWizard.Run(console, manifest, selection, askFeatures: false, askPlatforms: false).Should().BeTrue();
+
+        selection.GetParameter("appId").Should().Be("com.contoso.switches");
+        console.Output.Should().Contain("com.example.switch doesn't work for Android").And.NotContain("(com.example.switch)");
+    }
+
+    [TestMethod]
     public void Run_ValuesAlreadyPassed_AreNotAskedAgain()
     {
         var manifest = Manifest();
