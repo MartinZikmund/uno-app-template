@@ -14,8 +14,8 @@ shortcut, and macOS asks the menu first.
 [Uno ignores accelerators with ⌘ there](https://github.com/unoplatform/uno/issues/28124). In a browser on a Mac or an iPad, the
 app listened for Ctrl instead of ⌘.
 
-Now they all work, and ⇧⌘W closes the window, as in other Mac apps with tabs. Nothing changes on Windows, on Linux and in a
-browser on a PC.
+Now they work, and ⇧⌘W closes the window, as in other Mac apps with tabs. Only in a browser, some keys still belong to the
+browser, which `docs/document-tabs.md` lists. Nothing changes on Windows, on Linux and in a browser on a PC.
 
 ## Who is affected
 
