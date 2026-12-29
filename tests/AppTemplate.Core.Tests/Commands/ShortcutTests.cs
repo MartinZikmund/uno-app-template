@@ -20,8 +20,8 @@ public class ShortcutTests
     {
         Shortcut shortcut = new(key, modifiers);
 
-        shortcut.ToString(isApple: false).Should().Be(expected);
-        shortcut.ToString(isApple: true).Should().Be(expectedOnApple);
+        shortcut.ToString(isApple: false, isBrowser: false).Should().Be(expected);
+        shortcut.ToString(isApple: true, isBrowser: false).Should().Be(expectedOnApple);
     }
 
     [TestMethod]

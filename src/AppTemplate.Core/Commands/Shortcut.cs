@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.JavaScript;
 using Windows.System;
 
 namespace AppTemplate.Core.Commands;
@@ -13,10 +14,16 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     /// <summary>The key that types [ on a US keyboard. On most others, it types something else.</summary>
     public const VirtualKey OpenBracket = (VirtualKey)0xDB;
 
-    private static readonly bool _isApple = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS();
+    // In a browser, only the browser knows whether it runs on a Mac.
+    private static readonly bool _isApple = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ||
+        (OperatingSystem.IsBrowser() && IsApplePlatform(JSHost.GlobalThis.GetPropertyAsJSObject("navigator")?.GetPropertyAsString("platform")));
 
     /// <summary>Whether it's one with ⌘. A KeyboardAccelerator ignores ⌘+[, and on Uno also any with ⌘ in a text box.</summary>
     public bool HasCommandKey => Modifiers.HasFlag(VirtualKeyModifiers.Windows);
+
+    /// <summary>Whether this is what a browser calls a Mac, an iPhone or an iPad.</summary>
+    public static bool IsApplePlatform(string? platform) =>
+        platform is not null && (platform.StartsWith("Mac", StringComparison.Ordinal) || platform.StartsWith("iP", StringComparison.Ordinal));
 
     /// <summary>A key with Ctrl, or with ⌘ on Apple's systems.</summary>
     public static Shortcut Ctrl(VirtualKey key, VirtualKeyModifiers others = VirtualKeyModifiers.None) =>
@@ -36,33 +43,35 @@ public sealed record Shortcut(VirtualKey VirtualKey, VirtualKeyModifiers Modifie
     public string? GetMenuText(bool isIOS) => isIOS || VirtualKey == OpenBracket ? null : ToString();
 
     /// <summary>The keys as people write them.</summary>
-    public override string ToString() => ToString(_isApple);
+    public override string ToString() => ToString(_isApple, OperatingSystem.IsBrowser());
 
-    public string ToString(bool isApple)
+    // Words in a browser: Uno would download a font of 16 MB for ⌘ or ←, see https://github.com/unoplatform/uno/issues/27724
+    public string ToString(bool isApple, bool isBrowser)
     {
+        var hasSymbols = isApple && !isBrowser;
         List<string> keys = [];
-        Add(VirtualKeyModifiers.Control, "Ctrl", "⌃");
-        Add(VirtualKeyModifiers.Menu, "Alt", "⌥");
-        Add(VirtualKeyModifiers.Shift, "Shift", "⇧");
-        Add(VirtualKeyModifiers.Windows, "Win", "⌘");
+        Add(VirtualKeyModifiers.Control, hasSymbols ? "⌃" : "Ctrl");
+        Add(VirtualKeyModifiers.Menu, hasSymbols ? "⌥" : isApple ? "Option" : "Alt");
+        Add(VirtualKeyModifiers.Shift, hasSymbols ? "⇧" : "Shift");
+        Add(VirtualKeyModifiers.Windows, hasSymbols ? "⌘" : isApple ? "Cmd" : "Win");
         keys.Add(VirtualKey switch
         {
             Comma => ",",
             OpenBracket => "[",
-            VirtualKey.Left => "←",
-            VirtualKey.Right => "→",
-            VirtualKey.Up => "↑",
-            VirtualKey.Down => "↓",
+            VirtualKey.Left when !isBrowser => "←",
+            VirtualKey.Right when !isBrowser => "→",
+            VirtualKey.Up when !isBrowser => "↑",
+            VirtualKey.Down when !isBrowser => "↓",
             >= VirtualKey.Number0 and <= VirtualKey.Number9 => $"{VirtualKey - VirtualKey.Number0}",
             _ => $"{VirtualKey}",
         });
-        return string.Join(isApple ? "" : "+", keys);
+        return string.Join(hasSymbols ? "" : "+", keys);
 
-        void Add(VirtualKeyModifiers modifier, string name, string appleName)
+        void Add(VirtualKeyModifiers modifier, string name)
         {
             if (Modifiers.HasFlag(modifier))
             {
-                keys.Add(isApple ? appleName : name);
+                keys.Add(name);
             }
         }
     }

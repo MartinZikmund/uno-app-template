@@ -90,8 +90,9 @@ If several pages can save, give their view models an interface with a `SaveComma
 - Two pages can have the same shortcut for different things. Two commands that are there at the same time can't, and
   `AppCommandsTests` checks that.
 <!--#if (hasWasm)-->
-- A browser keeps some for itself, such as Ctrl+N, Ctrl+T and Ctrl+W.
-- In a browser on a Mac, they are the same as on Windows, so ⌥+Left is Back there.
+- A browser keeps some for itself, such as Ctrl+N, Ctrl+T and Ctrl+W, or the same with ⌘.
+- In a browser on a Mac or an iPad, they are the same as on macOS. The menus write "Cmd+S" in place of ⌘S, and "Alt+Left" on
+  Windows, because Uno would download a font of 16 MB for ⌘ or an arrow.
 - In every browser, letters go by their place on a US keyboard, as on macOS.
 <!--#endif-->
 <!--#if (hasIos)-->
