@@ -1,4 +1,6 @@
 #:package Svg.Skia@3.0.6
+// A Directory.Packages.props above the app would reject the version in the line above.
+#:property ManagePackageVersionsCentrally=false
 
 using SkiaSharp;
 using Svg.Skia;
