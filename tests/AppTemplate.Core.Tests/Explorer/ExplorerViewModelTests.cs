@@ -402,6 +402,33 @@ public class ExplorerViewModelTests
     }
 
     [TestMethod]
+    public void Open_ItemAfterAnotherFolderOpened_DoesNothing()
+    {
+        // The shell opens a row a moment after the click.
+        _explorer.Open("a");
+        var item = _explorer.ViewModel.Place!.Folder.Entries.First(entry => entry.Id == "x");
+        _explorer.ViewModel.Open(_explorer.ViewModel.Root.Folders[1]);
+
+        _explorer.ViewModel.Open(item);
+
+        _explorer.Pages.Should().Equal("", "a", "b");
+        _explorer.Shown.Should().Be("Library/b");
+    }
+
+    [TestMethod]
+    public async Task Open_ItemAfterItsFolderLoadedAgain_OpensIt()
+    {
+        _explorer.Open("a");
+        var item = _explorer.ViewModel.Place!.Folder.Entries.First(entry => entry.Id == "x");
+        _explorer.Contents["a"] = [Item("new"), Item("x")];
+        await _explorer.ViewModel.ReloadAsync();
+
+        _explorer.ViewModel.Open(item);
+
+        _explorer.Shown.Should().Be("Library/a [x]");
+    }
+
+    [TestMethod]
     public async Task Place_PageOpensFromAFolderThatIsGone_StaysOpen()
     {
         _explorer.Open("a");
