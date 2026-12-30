@@ -163,8 +163,11 @@ Developer ID certificate as well:
         env:
           P12_BASE64: ${{ secrets.YOUR_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.YOUR_P12_PASSWORD }}
-        run: python3 .github/scripts/signing_check.py --only-hide-names
+        run: python3 .github/scripts/signing_check.py --only-hide-names --bundle-id dev.example.app
 ```
+
+With your bundle id, a profile that's called like the app stays readable. That matters because GitHub empties a job output
+with a hidden name in it, such as `Example.dmg`. If the certificate's owner is called like the app, use an artifact instead.
 
 Add `PROFILE_BASE64` if the app has a provisioning profile, and `INSTALLER_P12_BASE64` if a second `.p12` with the same password
 signs an installer. A file that's empty or can't be read stops the job, because its names would show up in the log. So if the

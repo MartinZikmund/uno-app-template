@@ -19,7 +19,7 @@ It needs only Python and openssl, so its tests run without a Mac.
 
 Usage:
   signing_check.py --platform iOS|tvOS|macOS --channel Prod|Dev --bundle-id dev.example.app
-  signing_check.py --only-hide-names
+  signing_check.py --only-hide-names [--bundle-id dev.example.app]
 
 The second one is for a job that signs something else, such as a Mac app for a website. It checks nothing, and takes any
 of the files above.
@@ -215,7 +215,8 @@ def private_names(certificates: list[Certificate], profile: dict, bundle_id: str
     for certificate in certificates:
         # "Apple Distribution: Example, Inc. (TEAMID1234)"
         names.update(re.fullmatch(r"(?:[^:]+: )?(.*?)(?: \(([A-Z0-9]{10})\))?", certificate.name).groups(""))
-    # A profile that's called like the app would hide a part of every path, and the bundle id says that name anyway.
+    # A profile that's called like the app would hide a part of every path, and GitHub empties job outputs with a hidden
+    # name in them. The bundle id says that name anyway.
     if profile.get("Name", "").lower() not in bundle_id.lower():
         names.add(profile["Name"])
     return names - {""}
@@ -236,7 +237,7 @@ def read_and_hide(environment: Mapping[str, str], file: str, secret: str, bundle
     return content
 
 
-def hide_names(environment: Mapping[str, str]) -> list[str]:
+def hide_names(environment: Mapping[str, str], bundle_id: str) -> list[str]:
     """Only hides the names in the files that are there. Returns what went wrong."""
     files = [file for file in FILES if file in environment]
     if not files:
@@ -244,7 +245,7 @@ def hide_names(environment: Mapping[str, str]) -> list[str]:
     errors = []
     for file in files:
         try:
-            read_and_hide(environment, file, file, bundle_id="")
+            read_and_hide(environment, file, file, bundle_id)
         except Unreadable:
             fix = "Leave it out if there is none." if file == "PROFILE_BASE64" else "Is P12_PASSWORD its password?"
             errors.append(f"{file} is empty or can't be read, so the log could show who signs. {fix}")
@@ -303,20 +304,21 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
 
 def main(arguments: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if arguments is None else arguments
-    if arguments == ["--only-hide-names"]:
-        errors = hide_names(os.environ)
+    checks = "--only-hide-names" not in arguments
+    parser = argparse.ArgumentParser(description="Check the Apple signing files before a build uses them.")
+    parser.add_argument("--platform", required=checks, choices=PROFILE_PLATFORMS)
+    parser.add_argument("--channel", required=checks, choices=("Prod", "Dev"))
+    parser.add_argument("--bundle-id", required=checks, default="")
+    parser.add_argument("--only-hide-names", action="store_true", help="check nothing, only hide the names from a GitHub log")
+    options = parser.parse_args(arguments)
+
+    if options.only_hide_names:
+        if options.platform or options.channel:
+            parser.error("--only-hide-names checks nothing, so it only takes --bundle-id")
+        errors = hide_names(os.environ, options.bundle_id)
         for error in errors:
             print(f"::error::{error}")
         return 1 if errors else 0
-
-    parser = argparse.ArgumentParser(
-        description="Check the Apple signing files before a build uses them.",
-        epilog="On its own, --only-hide-names checks nothing and only hides the names in the files from a GitHub log.",
-    )
-    parser.add_argument("--platform", required=True, choices=PROFILE_PLATFORMS)
-    parser.add_argument("--channel", required=True, choices=("Prod", "Dev"))
-    parser.add_argument("--bundle-id", required=True)
-    options = parser.parse_args(arguments)
 
     report = check(os.environ, options.platform, options.channel, options.bundle_id, datetime.now(timezone.utc))
     for fact in report.facts:
