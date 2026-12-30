@@ -81,8 +81,15 @@ public sealed class BrowserBack
         _position = position;
         _lastEntry = Math.Max(_lastEntry, position);
         _failedMoves = 0;
-        GoBack(presses);
-        FollowAppAfterBack();
+        try
+        {
+            GoBack(presses);
+        }
+        finally
+        {
+            // Also if the app throws. The browser would stay behind it, and the next Back could leave.
+            FollowAppAfterBack();
+        }
     }
 
     /// <summary>The browser calls it when it hasn't moved for a while after <see cref="IBrowserHistory.Go"/>.</summary>
