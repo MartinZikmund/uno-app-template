@@ -46,6 +46,7 @@ jobs:
         run: xcodebuild -version
 
       # The build reports most problems as a key or a profile it can't find. This says why, and warns before one expires.
+      # It also hides the names in them from the rest of the log, so nothing may sign before it.
       - name: Check the signing files
         if: env.HAS_SIGNING == 'true'
         env:

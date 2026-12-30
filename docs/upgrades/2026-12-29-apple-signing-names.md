@@ -145,4 +145,4 @@ signed one, and its releases go to TestFlight if the App Store Connect key is se
 - `python3 -m unittest discover -s .github/scripts` passes.
 - `git grep -nE -- "-p:[A-Za-z]+=.*(secrets|vars)\." .github/workflows` finds nothing.
 - Run **Package (main)** with `only: android,ios`, or the platforms your app has. The signed builds pass. For iOS and tvOS,
-  the log says `Provisioning Profile:` with the name of the ad hoc profile.
+  the log says `Provisioning Profile:` with the UUID of the ad hoc profile.

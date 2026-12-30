@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import dataclasses
 import hashlib
 import io
 import os
@@ -272,7 +273,7 @@ class SigningCheckTests(unittest.TestCase):
     # ------------------------------------------------------------------ output
 
     def run_main(self, **files: str) -> tuple[int, str]:
-        environment = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "PROFILE_BASE64": self.profile()} | files
+        environment = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "PROFILE_BASE64": self.profile(), "GITHUB_ACTIONS": ""} | files
         output = io.StringIO()
         with mock.patch.dict(os.environ, environment), contextlib.redirect_stdout(output):
             code = signing_check.main(["--platform", "iOS", "--channel", "Prod", "--bundle-id", APP])
@@ -294,6 +295,110 @@ class SigningCheckTests(unittest.TestCase):
         self.assertGreaterEqual(output.count("::error::"), 4)
         for private in (TEAM, PERSON, "Private", "dev.example.private", "Someone", PASSWORD, "PRIVATE KEY", "11111111"):
             self.assertNotIn(private, output)
+
+
+    def test_github_hides_who_signs_from_the_rest_of_the_log(self):
+        installer = base64.b64encode(self.export("installer")).decode()
+        profile = self.profile(Name="100% Private", TeamIdentifier=[TEAM], ApplicationIdentifierPrefix=["OLDPREFIX1"])
+
+        _, output = self.run_main(PROFILE_BASE64=profile, INSTALLER_P12_BASE64=installer, GITHUB_ACTIONS="true")
+
+        lines = output.splitlines()
+        hidden = [line for line in lines if line.startswith("::add-mask::")]
+        self.assertEqual(set(hidden), {f"::add-mask::{name}" for name in (PERSON, TEAM, "OLDPREFIX1", "100%25 Private")})
+        self.assertEqual(lines[: len(hidden)], hidden, "GitHub only hides them in the lines that follow")
+
+    def test_only_github_gets_to_see_the_names(self):
+        self.assertNotIn("add-mask", self.run_main()[1])
+
+    def test_names_are_hidden_before_anything_can_go_wrong(self):
+        environment = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "GITHUB_ACTIONS": "true"}
+        for profile in ("bm90IGEgcHJvZmlsZQ==", self.profile(ExpirationDate="never")):
+            output = io.StringIO()
+            with self.subTest(profile=profile[:20]), contextlib.redirect_stdout(output):
+                with contextlib.suppress(TypeError):  # Apple's profiles have a date there
+                    signing_check.check(environment | {"PROFILE_BASE64": profile}, "iOS", "Prod", APP, self.now)
+                self.assertIn(f"::add-mask::{PERSON}\n", output.getvalue())
+
+    def test_a_missing_file_is_an_error(self):
+        there = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "PROFILE_BASE64": self.profile()}
+        for file, secret in (("P12_BASE64", "APPLE_DISTRIBUTION_P12_BASE64"), ("PROFILE_BASE64", "APPLE_PROVISIONING_PROFILE_BASE64")):
+            missing = {name: value for name, value in there.items() if name != file}
+            for environment in (missing, missing | {file: ""}):
+                with self.subTest(file=file, empty=file in environment):
+                    self.assert_one_error(signing_check.check(environment, "iOS", "Prod", APP, self.now), secret)
+
+    # ------------------------------------------------------------------ only hiding the names
+
+    def hide(self, *options: str, **files: str) -> tuple[int, list[str]]:
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, {"P12_PASSWORD": PASSWORD, "GITHUB_ACTIONS": "true"} | files), contextlib.redirect_stdout(output):
+            code = signing_check.main(["--only-hide-names", *options])
+        return code, output.getvalue().splitlines()
+
+    def test_another_job_can_only_hide_the_names(self):
+        # What a Mac app from a website is signed with. The normal check rejects its profile.
+        self.make_certificate("website", f"Developer ID Application: {PERSON} ({TEAM})")
+        p12 = base64.b64encode(self.export("website")).decode()
+        profile = self.mac_profile(Name="Example Website", TeamIdentifier=[TEAM], ProvisionsAllDevices=True)
+        names = [f"::add-mask::{PERSON}", f"::add-mask::{TEAM}"]
+
+        for files, hidden in (({"P12_BASE64": p12}, names), ({"P12_BASE64": p12, "PROFILE_BASE64": profile}, [*names, "::add-mask::Example Website"])):
+            with self.subTest(files=list(files)):
+                code, lines = self.hide(**files)
+                self.assertEqual(code, 0, lines)
+                self.assertEqual({line for line in lines if "add-mask" in line}, set(hidden))
+
+    def test_the_bundle_id_keeps_a_profile_called_like_the_app_readable(self):
+        # GitHub empties a job output with a hidden name in it, so the next job would never hear of Example.dmg.
+        profile = self.mac_profile(Name="Example")
+
+        self.assertNotIn("::add-mask::Example", self.hide("--bundle-id", APP, PROFILE_BASE64=profile)[1])
+        self.assertIn("::add-mask::Example", self.hide(PROFILE_BASE64=profile)[1])
+
+    def test_only_the_bundle_id_goes_with_hiding_the_names(self):
+        for options in (["--platform", "macOS"], ["--channel", "Prod"], ["--platform", "macOS", "--channel", "Prod", "--bundle-id", APP], ["--other"]):
+            with self.subTest(options=options), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+                self.hide(*options, P12_BASE64=self.p12)
+            self.assertEqual(stopped.exception.code, 2)
+
+    def test_hiding_nothing_is_an_error(self):
+        # An empty one is a secret that isn't set, or a typo in its name.
+        for files in ({}, {"P12_BASE64": ""}, {"P12_BASE64": "bm90IGEgcDEy"}, {"P12_BASE64": self.p12, "P12_PASSWORD": "wrong"}):
+            with self.subTest(files=files):
+                code, lines = self.hide(**files)
+                self.assertEqual(code, 1)
+                self.assertRegex(lines[-1], "^::error::.*P12_BASE64")
+
+    def test_a_file_that_cant_be_read_doesnt_keep_the_others_from_being_hidden(self):
+        code, lines = self.hide(PROFILE_BASE64="@profile", P12_BASE64=self.p12)
+
+        self.assertEqual(code, 1)
+        self.assertIn(f"::add-mask::{PERSON}", lines)
+        self.assertRegex(lines[-1], "^::error::PROFILE_BASE64")
+
+    def test_the_normal_check_still_needs_to_know_the_app(self):
+        for arguments in ([], ["--platform", "iOS", "--channel", "Prod"]):
+            with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+                signing_check.main(arguments)
+            self.assertEqual(stopped.exception.code, 2)
+
+    def test_the_kind_of_a_certificate_stays_readable(self):
+        for name, private in (
+            (f"Apple Distribution: Example, Inc. ({TEAM})", {"Example, Inc.", TEAM}),
+            (f"3rd Party Mac Developer Installer: Example (Prague) ({TEAM})", {"Example (Prague)", TEAM}),
+            ("iPhone Distribution: Example (Prague)", {"Example (Prague)"}),  # an enterprise certificate has no team id
+            ("Example", {"Example"}),
+            ("", set()),
+        ):
+            with self.subTest(name=name):
+                certificate = dataclasses.replace(self.certificate, name=name)
+                self.assertEqual(signing_check.private_names([certificate], {}, APP), private)
+
+    def test_a_profile_called_like_the_app_stays_readable(self):
+        # Hiding it would also hide a part of every path in the log, and the bundle id says it anyway.
+        self.assertEqual(signing_check.private_names([], {"Name": "Example"}, APP), set())
+        self.assertEqual(signing_check.private_names([], {"Name": "Example Store"}, APP), {"Example Store"})
 
 
 if __name__ == "__main__":

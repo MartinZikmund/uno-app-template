@@ -44,13 +44,16 @@ public partial class SigningNamesTests
         SignedBuild(platform).Should().EndWith($" -p:CodesignProvision={installed}");
     }
 
+    /// <summary>The build takes both from the profile itself.</summary>
     [TestMethod]
-    public void NothingAsksForTheNameOfTheProfile()
+    [DataRow("PROVISIONING_PROFILE_NAME")]
+    [DataRow("APPLE_TEAM_ID")]
+    public void NothingAsksForWhatIsInTheProfile(string setting)
         => new[] { ".github", "docs" }
             .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(TemplateFixture.RepoRoot, folder), "*", SearchOption.AllDirectories))
             .Select(file => Path.GetRelativePath(TemplateFixture.RepoRoot, file).Replace('\\', '/'))
-            .Where(file => !file.StartsWith("docs/upgrades/", StringComparison.Ordinal))
-            .Where(file => File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, file)).Contains("PROVISIONING_PROFILE_NAME"))
+            .Where(file => !file.StartsWith("docs/upgrades/", StringComparison.Ordinal) && !file.StartsWith("docs/superpowers/", StringComparison.Ordinal))
+            .Where(file => File.ReadAllText(Path.Combine(TemplateFixture.RepoRoot, file)).Contains(setting))
             .Should().BeEmpty();
 
     [TestMethod]
@@ -72,6 +75,6 @@ public partial class SigningNamesTests
     [GeneratedRegex("""Provisioning\\ Profiles/(?<name>.+)\.mobileprovision""")]
     private static partial Regex InstalledProfile();
 
-    [GeneratedRegex("""^-p:((CodesignKey|CodesignTeamId|PackageSigningKey|AndroidSigning(KeyAlias|KeyPass|StorePass))=|\w+=["']?\$\{\{ *(secrets|vars)\.)""")]
+    [GeneratedRegex("""^-p:((CodesignKey|PackageSigningKey|AndroidSigning(KeyAlias|KeyPass|StorePass))=|\w+=["']?\$\{\{ *(secrets|vars)\.)""")]
     private static partial Regex Private();
 }
