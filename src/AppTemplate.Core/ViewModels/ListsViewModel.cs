@@ -54,7 +54,8 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable
     /// <summary>Opens an item of the shown list.</summary>
     public void Open(ListRow row)
     {
-        if (Place is not { List: var list })
+        // The shell opens a row a moment after the click. By then, another section may be open, or the row gone.
+        if (Place is not { List: var list } || !list.Rows.Contains(row))
         {
             return;
         }
@@ -85,6 +86,18 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable
         bool IsOpen() => _pages is [.., { IsOwn: true, Place: var place }] && IsOfItem(place);
 
         bool IsOfItem(ListPlace? place) => place?.List == list && place.ItemId == row.Id;
+    }
+
+    /// <summary>
+    /// Opens the section's own page if an item's is open there. <see cref="SectionsViewModel"/> does nothing then, because the
+    /// section is open already.
+    /// </summary>
+    public void CloseItem(SectionItem section)
+    {
+        if (Place is { IsPageOpen: true, List: var list } && list.Section == section.Section)
+        {
+            section.Definition.Open(_navigationService);
+        }
     }
 
     /// <summary>

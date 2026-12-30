@@ -52,7 +52,12 @@ public sealed partial class MailShell : UserControl, IShell
         _chosenListWidth = preferences.ListWidth;
         InitializeComponent();
         NavView.ShowSections(sections);
-        BottomBar.Initialize(sections);
+        BottomBar.Initialize(sections, section =>
+        {
+            // Under an item without a way back, the button of its section is the way to the list.
+            lists.CloseItem(section);
+            sections.Choose(section);
+        });
 
         Loaded += MailShell_Loaded;
         List.GotFocus += List_FocusChanged;
@@ -138,7 +143,9 @@ public sealed partial class MailShell : UserControl, IShell
             BringRowIntoView();
         }
 
-        if (_focusedPart is not null && (_focusedPart == PagePane || GetFocusState(_focusedPart) == FocusState.Unfocused))
+        // The page may have focused something itself. On Uno, it has usually loaded by now, in WinUI it does so after this.
+        var isPageFocused = PageFrame.Content is FrameworkElement page && GetFocusState(page) != FocusState.Unfocused;
+        if (_focusedPart is not null && !isPageFocused && (_focusedPart == PagePane || GetFocusState(_focusedPart) == FocusState.Unfocused))
         {
             FocusContent(_focusState, prefersPage: _focusedPart != ListPane);
         }

@@ -46,7 +46,8 @@ you in their place: what's in the list, and a page for an item.
 `IRecipesApi`, `RecipeViewModel` and `NavigationSection.Recipes` are only examples, they aren't in the app.
 
 The shell calls your source when somebody opens the section for the first time, and remembers the result. You don't have to
-handle errors: if the source throws, the shell says that the list couldn't be loaded and offers to try again.
+handle errors: if the source throws or an entry has no `id`, the shell says that the list couldn't be loaded and offers to try
+again. The log says why.
 
 | What the source passes | What it's for |
 |---|---|
@@ -73,6 +74,9 @@ list. Phones never show this page, so don't put anything there that people need.
 
 **The page of an item** needs `[NavigationInfo]` with the same section, or the list next to it goes away. This also goes for
 pages that open from there, such as an editor.
+
+If a page focuses something itself when it loads, the focus stays there. Do that only in an editor or the like: arrow keys in the
+list open one item after the other, and that ends at the first page that takes the focus.
 
 ## Show more in a row
 
@@ -131,6 +135,9 @@ the first one, so the list ends up with the newest result.
 
 If people open one item after the other, Back closes the last one and doesn't go through all of them. No item is open when the
 app starts. The open item and its page survive a resize.
+
+On a phone, an item that has nothing to go back to, for example because the app started with it, keeps the bottom bar. The button
+of its section then leads to the list.
 
 While a dialog is open, shortcuts do nothing. Otherwise, Alt+Left is Back, except here:
 

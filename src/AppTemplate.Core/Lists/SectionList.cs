@@ -57,16 +57,21 @@ public sealed partial class SectionList(IListSource source, ILogger logger, Canc
     private async Task LoadEntriesAsync()
     {
         State = ListState.Loading;
-        List<ListEntry>? entries;
+        bool isShown;
         var pause = TimeSpan.Zero;
         do
         {
-            entries = null;
+            isShown = false;
             try
             {
                 await Task.Delay(pause, windowClosed);
                 _isOutdated = false;
-                entries = await source.GetEntriesAsync(windowClosed);
+                var entries = await source.GetEntriesAsync(windowClosed);
+                if (!windowClosed.IsCancellationRequested)
+                {
+                    Show(entries);
+                    isShown = true;
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !windowClosed.IsCancellationRequested)
             {
@@ -83,43 +88,43 @@ public sealed partial class SectionList(IListSource source, ILogger logger, Canc
                 return;
             }
 
-            if (entries is not null)
-            {
-                Show(entries);
-            }
-
             // Changes that came in meanwhile get one more load for all of them.
             pause = _pauseBeforeLoadingAgain;
         }
         while (_isOutdated);
 
-        State = entries is null ? ListState.Failed : ListState.Loaded;
+        State = isShown ? ListState.Loaded : ListState.Failed;
     }
 
     private void Show(List<ListEntry> entries)
     {
         OnPropertyChanging(nameof(Rows));
-
-        var known = Rows.ToDictionary(row => row.Id);
-        List<ListRow> rows = [];
-        foreach (var entry in entries.DistinctBy(entry => entry.Id))
+        try
         {
-            if (known.TryGetValue(entry.Id, out var row))
+            var known = Rows.ToDictionary(row => row.Id);
+            List<ListRow> rows = [];
+            foreach (var entry in entries.DistinctBy(entry => entry.Id))
             {
-                row.Entry = entry;
+                if (known.TryGetValue(entry.Id, out var row))
+                {
+                    row.Entry = entry;
+                }
+
+                rows.Add(row ?? new(entry));
             }
 
-            rows.Add(row ?? new(entry));
+            if (!TryChangeTo(rows))
+            {
+                Rows = new(rows);
+            }
         }
-
-        if (!TryChangeTo(rows))
+        finally
         {
-            Rows = new(rows);
+            // Also if an entry has no id, or the shell would ignore every selection from then on.
+            OnPropertyChanged(nameof(Rows));
+            OnPropertyChanged(nameof(HasRows));
+            OnPropertyChanged(nameof(IsLoading));
         }
-
-        OnPropertyChanged(nameof(Rows));
-        OnPropertyChanged(nameof(HasRows));
-        OnPropertyChanged(nameof(IsLoading));
     }
 
     // Row by row, so that the list stays scrolled to the same place, and the others keep the focus and the selection.

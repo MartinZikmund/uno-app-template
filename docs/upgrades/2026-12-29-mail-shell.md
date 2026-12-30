@@ -34,8 +34,10 @@ If your app doesn't have `src/AppTemplate/Shells/` yet, start with
 
    Copy these into your app, then delete it:
 
-   - `MailShell.xaml`, `MailShell.xaml.cs` and `IEmptyDetails.cs` from `src/AppTemplate/Shells/`. Also `BottomBar`,
-     `SectionButton` and `NavigationViewSections.cs`, if your app doesn't have them
+   - `MailShell.xaml`, `MailShell.xaml.cs` and `IEmptyDetails.cs` from `src/AppTemplate/Shells/`. Also `SectionButton` and
+     `NavigationViewSections.cs`, if your app doesn't have them
+   - `BottomBar.xaml` and `BottomBar.xaml.cs` from there, even if your app has them, because `BottomBar.Initialize` has a new
+     parameter that `MailShell` needs. If you changed yours, only add the `choose` parameter
    - `src/AppTemplate/Views/SampleNotesView` and `SampleNoteView`, each `.xaml` and `.xaml.cs`
    - `src/AppTemplate.Core/Lists/`, the whole folder
    - `ListsViewModel.cs`, `SampleNotesViewModel.cs` and `SampleNoteViewModel.cs` from `src/AppTemplate.Core/ViewModels/`
