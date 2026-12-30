@@ -117,4 +117,8 @@ Linux, derive from `SecretStoreBase` and return it there.
 
 `SecretStoreContract` in `tests/AppTemplate.Core.Tests/Services/Secrets/` says what a store has to do. The tests for Windows and
 macOS only run there, with a temporary folder and entries of their own in the real keychain.
+<!--#if (ci && (hasWindows || hasDesktop))-->
+The `test-platforms` job in `ci.yml` runs them on the systems your app has a store for. In a private repository that happens only
+when you start the workflow by hand.
+<!--#endif-->
 <!--#endif-->
