@@ -144,6 +144,26 @@ public class BrowserBackTests
     }
 
     [TestMethod]
+    public void Back_WhenTheAppThrows_GetsBackInStepAndLetsTheExceptionOut()
+    {
+        FakeBrowser browser = new() { Throws = true };
+        browser.OpenPages(1);
+
+        var back = () => browser.PressBack();
+        back.Should().Throw<InvalidOperationException>();
+        browser.Settle();
+
+        browser.PagesToGoBackTo.Should().Be(1);
+        browser.Position.Should().Be(1);
+
+        browser.Throws = false;
+        browser.PressBack();
+
+        browser.HasLeftApp.Should().BeFalse();
+        browser.PagesToGoBackTo.Should().Be(0);
+    }
+
+    [TestMethod]
     public void Forward_InTheBrowser_StaysOnThePage()
     {
         FakeBrowser browser = new();
@@ -558,6 +578,9 @@ public class BrowserBackTests
 
         public bool IsDialogOpen { get; set; }
 
+        /// <summary>Such as a handler of BackRequested, or a page's OnNavigatingFrom.</summary>
+        public bool Throws { get; set; }
+
         public bool IgnoresTheApp { get; set; }
 
         public bool HasLeftApp => _index < 0;
@@ -689,10 +712,11 @@ public class BrowserBackTests
 
         public void DropLaterEntries() => _entries.RemoveRange(_index + 1, _entries.Count - _index - 1);
 
+        /// <summary>As in the app, <see cref="BrowserBack.OnSettled"/> only comes after the app has moved the browser.</summary>
         public void Settle()
         {
             var moves = 0;
-            do
+            while (!_isSettled)
             {
                 while (_moves.TryDequeue(out var steps))
                 {
@@ -706,7 +730,6 @@ public class BrowserBackTests
                     _back.OnSettled();
                 }
             }
-            while (!_isSettled);
         }
 
         private void Move(int steps)
@@ -727,6 +750,11 @@ public class BrowserBackTests
         private void OnBackRequested()
         {
             Asked++;
+            if (Throws)
+            {
+                throw new InvalidOperationException();
+            }
+
             if (IsDialogOpen)
             {
                 IsDialogOpen = false;
