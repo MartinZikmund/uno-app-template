@@ -12,6 +12,11 @@ The browser's history gets an entry for each page your app can go back to, up to
 
 - When the browser moves back, the app goes back as many pages.
 - When the app goes back itself, clears the way back or shows another tab, the browser follows.
+- When the `#fragment` of the address changes, the page stays, and Back takes the fragment away first, as on any website.
+
+Browsers move only a moment later, and people can press Back in between. So `BrowserBack` keeps count of the presses and of its
+own moves, and starts no other move back until the last one is done. It only adds entries when a page opens, because Chrome and
+Edge skip what an app adds after Back, until the next click.
 
 The app goes back through Uno's `SystemNavigationManager.BackRequested`, as on Android:
 
@@ -23,6 +28,9 @@ The app goes back through Uno's `SystemNavigationManager.BackRequested`, as on A
 adds its entry again on every Back, and Chrome and Edge skip an entry that was added without a click. So with Uno's, pressing Back
 twice in a row leaves the app, no matter how many pages there are to go back to.
 
+Each entry has its number in `history.state.appPosition`. If a script of yours changes `history.state`, keep that property. And
+don't let it call `pushState` or change the `#fragment` by itself: without a click, Back can then leave the app.
+
 `BrowserHistory` calls a function of Uno's that isn't documented. If Back does nothing in the browser after an update of Uno,
 look at `RequestBack` there.
 
@@ -30,10 +38,10 @@ look at `RequestBack` there.
 
 - **Stay in the app on its first page.** Back leaves from there, also while a dialog is open.
 - **Hold out against a burst of presses.** When a page refuses to be left, or a dialog closes instead, the browser needs a moment
-  to get back in step. Several presses with no pause in between can leave the app if there's only a page or two to go back to,
-  and a busy app needs longer. So save what people mustn't lose as they type, and don't only refuse.
-- **Count every quick press while pages open.** If people press Back right when the app moves by itself, it may go back a page
-  too few rather than one too many.
+  to get back in step. With only a page to go back to, four presses with no pause in between can still leave the app, and fewer
+  if it's busy. So save what people mustn't lose as they type, and don't only refuse.
+- **Count every press while the app moves by itself.** If people press the browser's Back within a second of the app's own, that
+  press may do nothing, rather than go back a page too many.
 - **Go forward.** The browser's Forward button may look enabled after Back, but the app stays where it is.
 - **Remember the way back after a reload.** The app starts on its first page again, and Back leaves from there.
 - **Go back from a page that opened by itself.** Before the first click, tap or key press, browsers skip what an app adds to
