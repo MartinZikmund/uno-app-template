@@ -65,7 +65,7 @@ public partial class SigningLogTests
     [GeneratedRegex("""\n  (?=[\w-]+:\n)""")]
     private static partial Regex JobStart();
 
-    [GeneratedRegex("""- name: Hide the names in the signing files\n(.+\n)+?.*signing_check\.py --only-hide-names\n""")]
+    [GeneratedRegex("""- name: Hide the names in the signing files\n(.+\n)+?.*signing_check\.py --only-hide-names --bundle-id \S+\n""")]
     private static partial Regex HidingStep();
 
     [GeneratedRegex("""uses: Apple-Actions/import-codesign-certs|security import |notarytool | CodesignKey: """)]

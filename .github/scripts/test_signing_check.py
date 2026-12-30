@@ -330,10 +330,10 @@ class SigningCheckTests(unittest.TestCase):
 
     # ------------------------------------------------------------------ only hiding the names
 
-    def hide(self, **files: str) -> tuple[int, list[str]]:
+    def hide(self, *options: str, **files: str) -> tuple[int, list[str]]:
         output = io.StringIO()
         with mock.patch.dict(os.environ, {"P12_PASSWORD": PASSWORD, "GITHUB_ACTIONS": "true"} | files), contextlib.redirect_stdout(output):
-            code = signing_check.main(["--only-hide-names"])
+            code = signing_check.main(["--only-hide-names", *options])
         return code, output.getvalue().splitlines()
 
     def test_another_job_can_only_hide_the_names(self):
@@ -348,6 +348,19 @@ class SigningCheckTests(unittest.TestCase):
                 code, lines = self.hide(**files)
                 self.assertEqual(code, 0, lines)
                 self.assertEqual({line for line in lines if "add-mask" in line}, set(hidden))
+
+    def test_the_bundle_id_keeps_a_profile_called_like_the_app_readable(self):
+        # GitHub empties a job output with a hidden name in it, so the next job would never hear of Example.dmg.
+        profile = self.mac_profile(Name="Example")
+
+        self.assertNotIn("::add-mask::Example", self.hide("--bundle-id", APP, PROFILE_BASE64=profile)[1])
+        self.assertIn("::add-mask::Example", self.hide(PROFILE_BASE64=profile)[1])
+
+    def test_only_the_bundle_id_goes_with_hiding_the_names(self):
+        for options in (["--platform", "macOS"], ["--channel", "Prod"], ["--platform", "macOS", "--channel", "Prod", "--bundle-id", APP], ["--other"]):
+            with self.subTest(options=options), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+                self.hide(*options, P12_BASE64=self.p12)
+            self.assertEqual(stopped.exception.code, 2)
 
     def test_hiding_nothing_is_an_error(self):
         # An empty one is a secret that isn't set, or a typo in its name.
