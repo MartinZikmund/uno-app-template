@@ -172,7 +172,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
             BringPlaceIntoView();
         }
 
-        if (_focusToMove != FocusState.Unfocused)
+        // The page may have focused something itself. On Uno it already has, in WinUI it does so after this.
+        var isPageFocused = PageFrame.Content is FrameworkElement page && GetFocusState(page) != FocusState.Unfocused;
+        if (_focusToMove != FocusState.Unfocused && !isPageFocused)
         {
             FocusContent(_focusToMove, _wasPageFocused && ViewModel.Place is { IsPageOpen: true });
         }
