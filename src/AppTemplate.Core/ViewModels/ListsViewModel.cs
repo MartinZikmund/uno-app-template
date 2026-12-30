@@ -72,15 +72,7 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable
 
         if (!IsOpen())
         {
-            _opening = new(list, row.Id, IsPageOpen: true);
-            try
-            {
-                row.Entry.Open(_navigationService);
-            }
-            finally
-            {
-                _opening = null;
-            }
+            OpenInPlaceOfItem(new(list, row.Id, IsPageOpen: true), row.Entry.Open);
         }
 
         bool IsOpen() => _pages is [.., { IsOwn: true, Place: var place }] && IsOfItem(place);
@@ -89,14 +81,14 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Opens the section's own page if an item's is open there. <see cref="SectionsViewModel"/> does nothing then, because the
+    /// Opens the section's own page in place of an item's. <see cref="SectionsViewModel"/> does nothing then, because the
     /// section is open already.
     /// </summary>
     public void CloseItem(SectionItem section)
     {
         if (Place is { IsPageOpen: true, List: var list } && list.Section == section.Section)
         {
-            section.Definition.Open(_navigationService);
+            OpenInPlaceOfItem(new(list, ItemId: null, IsPageOpen: false), section.Definition.Open);
         }
     }
 
@@ -176,6 +168,20 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable
         return isSectionPage
             ? new(new(list, ItemId: null, IsPageOpen: false), IsOwn: true)
             : new(new(list, previous?.List == list ? previous.ItemId : null, IsPageOpen: true), IsOwn: false);
+    }
+
+    // Back then doesn't lead to the item that was open. If its page refuses to be left, nothing changes.
+    private void OpenInPlaceOfItem(ListPlace place, Action<INavigationService> open)
+    {
+        _opening = place;
+        try
+        {
+            open(_navigationService);
+        }
+        finally
+        {
+            _opening = null;
+        }
     }
 
     private void DropPageBefore()

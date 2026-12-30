@@ -137,7 +137,7 @@ If people open one item after the other, Back closes the last one and doesn't go
 app starts. The open item and its page survive a resize.
 
 On a phone, an item that has nothing to go back to, for example because the app started with it, keeps the bottom bar. The button
-of its section then leads to the list.
+of its section then closes the item and shows the list.
 
 While a dialog is open, shortcuts do nothing. Otherwise, Alt+Left is Back, except here:
 
