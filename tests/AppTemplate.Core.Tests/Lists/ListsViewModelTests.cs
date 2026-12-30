@@ -13,6 +13,7 @@ namespace AppTemplate.Core.Tests.Lists;
 public class ListsViewModelTests
 {
     private readonly FakeLists _lists = new() { Entries = [Entry("a"), Entry("b"), Entry("c")] };
+    private readonly SectionItem _notes = new(new(NavigationSection.Notes, "", "", navigation => navigation.Navigate<SampleNotesViewModel>()), "");
 
     [TestInitialize]
     public void OpenApp() => _lists.OpenNotes();
@@ -140,9 +141,11 @@ public class ListsViewModelTests
     }
 
     [TestMethod]
-    public void Open_ItemFailsToOpen_TheNextPageIsNotTakenForIt()
+    public async Task Open_ItemFailsToOpen_TheNextPageIsNotTakenForIt()
     {
-        var open = () => _lists.ViewModel.Open(new ListRow(new("broken", "", "", _ => throw new InvalidOperationException())));
+        _lists.Entries = [new("broken", "", "", _ => throw new InvalidOperationException())];
+        await _lists.ViewModel.ReloadAsync();
+        var open = () => _lists.Open("broken");
         open.Should().Throw<InvalidOperationException>();
 
         _lists.OpenSettings();
@@ -159,6 +162,70 @@ public class ListsViewModelTests
         _lists.ViewModel.Open(row);
 
         _lists.Pages.Should().Equal("Notes", "Settings");
+    }
+
+    [TestMethod]
+    public void Open_WhileTheListOfAnotherSectionIsOpen_DoesNothing()
+    {
+        var row = _lists.List.Rows[0];
+        _lists.OpenMain();
+
+        _lists.ViewModel.Open(row);
+
+        _lists.Pages.Should().Equal("Notes", "Main");
+        _lists.Shown.Should().Be("Main", "the shell opens a row a moment after the click, and the other section came in between");
+    }
+
+    [TestMethod]
+    public async Task Open_ItemIsGoneFromTheList_DoesNothing()
+    {
+        var row = _lists.List.Rows[0];
+        _lists.Entries = [Entry("b")];
+        await _lists.ViewModel.ReloadAsync();
+
+        _lists.ViewModel.Open(row);
+
+        _lists.Pages.Should().Equal("Notes");
+    }
+
+    [TestMethod]
+    public void CloseItem_ItemWithoutAWayBack_OpensTheSectionsOwnPage()
+    {
+        FakeLists lists = new();
+        lists.Navigate<FakePageViewModel>("from a notification");
+        lists.CanGoBack.Should().BeFalse();
+
+        lists.ViewModel.CloseItem(_notes);
+
+        lists.Shown.Should().Be("Notes");
+    }
+
+    [TestMethod]
+    public void CloseItem_ThePageStays_AsksItOnlyOnceAndKeepsTheItem()
+    {
+        _lists.Open("a");
+        _lists.PageStays = true;
+
+        _lists.ViewModel.CloseItem(_notes);
+
+        _lists.TimesAsked.Should().Be(1);
+        _lists.Shown.Should().Be("Notes [a]");
+    }
+
+    [TestMethod]
+    public void CloseItem_NoItemOfTheSectionIsOpen_DoesNothing()
+    {
+        _lists.ViewModel.CloseItem(_notes);
+        _lists.Pages.Should().Equal(["Notes"], "the section's own page is open already");
+
+        _lists.OpenMain();
+        _lists.Open("main");
+        _lists.ViewModel.CloseItem(_notes);
+        _lists.Pages.Should().Equal(["Notes", "Main", "main"], "the item belongs to another section");
+
+        _lists.OpenSettings();
+        _lists.ViewModel.CloseItem(_notes);
+        _lists.Pages.Should().Equal("Notes", "Main", "main", "Settings");
     }
 
     [TestMethod]

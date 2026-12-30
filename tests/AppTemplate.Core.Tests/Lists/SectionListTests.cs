@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using AppTemplate.Core.Lists;
 using AwesomeAssertions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using static AppTemplate.Core.Tests.Lists.FakeLists;
 
@@ -132,6 +133,42 @@ public class SectionListTests
     }
 
     [TestMethod]
+    public async Task LoadAsync_EntryWithoutAnId_FailsAndCanBeTriedAgain()
+    {
+        RecordingLogger logger = new();
+        SectionList list = new(_lists, logger, CancellationToken.None);
+        _lists.Entries = [Entry("a"), Entry(null!)];
+
+        await list.LoadAsync();
+
+        list.HasFailed.Should().BeTrue();
+        list.IsLoading.Should().BeFalse();
+        logger.Entries.Should().ContainSingle().Which.Should().Match<(LogLevel Level, Exception? Exception)>(
+            entry => entry.Level == LogLevel.Warning && entry.Exception is ArgumentNullException);
+
+        _lists.Entries = [Entry("a"), Entry("b")];
+        await list.LoadAsync();
+        list.State.Should().Be(ListState.Loaded);
+        list.Rows.Select(row => row.Id).Should().Equal("a", "b");
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_AgainWithAnEntryWithoutAnId_KeepsTheRowsAndReportsThemAsChanged()
+    {
+        await _list.LoadAsync();
+        List<string> reports = [];
+        _list.PropertyChanging += (_, e) => reports.Add($"{e.PropertyName} will change");
+        _list.PropertyChanged += (_, e) => reports.Add($"{e.PropertyName} changed");
+
+        _lists.Entries = [Entry("a"), Entry(null!)];
+        await _list.LoadAsync(again: true);
+
+        _list.HasFailed.Should().BeTrue();
+        Shown.Should().Equal("a", "b", "c");
+        reports.Where(report => report.StartsWith("Rows")).Should().Equal(["Rows will change", "Rows changed"], "the shell ignores the selection in between");
+    }
+
+    [TestMethod]
     public async Task LoadAsync_WindowClosesMeanwhile_ShowsNothingAnymore()
     {
         using CancellationTokenSource windowClosed = new();
@@ -238,5 +275,17 @@ public class SectionListTests
         await _list.LoadAsync(again: true);
 
         reports.Where(report => report.StartsWith("Rows")).Should().Equal(["Rows will change from 3", "Rows changed to 1"], "the shell has to know which changes of the selection come from here");
+    }
+
+    private sealed class RecordingLogger : ILogger
+    {
+        public List<(LogLevel Level, Exception? Exception)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, exception));
     }
 }

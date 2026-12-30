@@ -13,8 +13,8 @@ using Moq;
 namespace AppTemplate.Core.Tests.Lists;
 
 /// <summary>
-/// Notes with a list the test supplies, and pages that open and go back as in the real shell. The main page and Settings have
-/// no list.
+/// Notes with a list the test supplies, and pages that open and go back as in the real shell. The main page has a list with
+/// one row, Settings has none.
 /// </summary>
 internal sealed class FakeLists : IListSource, INavigationService
 {
@@ -23,7 +23,7 @@ internal sealed class FakeLists : IListSource, INavigationService
     public FakeLists()
     {
         ViewModel = new(
-            [this, new OtherSource()],
+            [this, new MainSource()],
             this,
             //#if (rating)
             Rating.Object,
@@ -94,6 +94,8 @@ internal sealed class FakeLists : IListSource, INavigationService
 
     public void OpenNotes() => Navigate<SampleNotesViewModel>();
 
+    public void OpenMain() => Navigate<MainViewModel>();
+
     public void OpenSettings() => Navigate<SettingsViewModel>();
 
     public void Navigate<TViewModel>() => Navigate<TViewModel>(null);
@@ -106,7 +108,7 @@ internal sealed class FakeLists : IListSource, INavigationService
         }
 
         _pages.Add((typeof(TViewModel), parameter));
-        ViewModel.PageOpened(isBack: false, typeof(TViewModel) == typeof(SampleNotesViewModel), _pages.Count - 1);
+        ViewModel.PageOpened(isBack: false, IsSectionPage(typeof(TViewModel)), _pages.Count - 1);
     }
 
     public bool GoBack()
@@ -118,7 +120,7 @@ internal sealed class FakeLists : IListSource, INavigationService
         }
 
         _pages.RemoveAt(_pages.Count - 1);
-        ViewModel.PageOpened(isBack: true, _pages[^1].Page == typeof(SampleNotesViewModel), _pages.Count - 1);
+        ViewModel.PageOpened(isBack: true, IsSectionPage(_pages[^1].Page), _pages.Count - 1);
         return true;
     }
 
@@ -131,6 +133,8 @@ internal sealed class FakeLists : IListSource, INavigationService
         page == typeof(MainViewModel) ? NavigationSection.Main :
         NavigationSection.Notes;
 
+    private static bool IsSectionPage(Type page) => page != typeof(FakePageViewModel);
+
     private bool IsKeptByPage()
     {
         if (PageStays && ++TimesAsked == 100)
@@ -141,13 +145,11 @@ internal sealed class FakeLists : IListSource, INavigationService
         return PageStays;
     }
 
-    /// <summary>The list of a section that no test opens.</summary>
-    private sealed class OtherSource : IListSource
+    private sealed class MainSource : IListSource
     {
-        public NavigationSection Section => (NavigationSection)100;
+        public NavigationSection Section => NavigationSection.Main;
 
-        public Task<List<ListEntry>> GetEntriesAsync(CancellationToken cancellationToken) =>
-            throw new InvalidOperationException("Nobody opened this section.");
+        public Task<List<ListEntry>> GetEntriesAsync(CancellationToken cancellationToken) => Task.FromResult<List<ListEntry>>([Entry("main")]);
     }
 }
 
