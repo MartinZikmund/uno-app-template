@@ -198,6 +198,42 @@ public class ListsViewModelTests
         lists.ViewModel.CloseItem(_notes);
 
         lists.Shown.Should().Be("Notes");
+        lists.Pages.Should().Equal(["Notes"], "Back would open the closed item again");
+        lists.CanGoBack.Should().BeFalse();
+        lists.TimesCleared.Should().Be(1, "Android's own Back only notices it this way");
+    }
+
+    [TestMethod]
+    public void CloseItem_ItemWithoutAWayBackStays_KeepsItUntilItGoes()
+    {
+        FakeLists lists = new();
+        lists.Navigate<FakePageViewModel>("from a notification");
+
+        lists.PageStays = true;
+        lists.ViewModel.CloseItem(_notes);
+        lists.TimesAsked.Should().Be(1);
+        lists.Pages.Should().Equal("from a notification");
+        lists.Shown.Should().Be("Notes []");
+
+        lists.PageStays = false;
+        lists.Navigate<FakePageViewModel>("page of it");
+        lists.Pages.Should().Equal(["from a notification", "page of it"], "the section that didn't open has nothing to do with it");
+
+        lists.ViewModel.CloseItem(_notes);
+        lists.Pages.Should().Equal("Notes");
+    }
+
+    [TestMethod]
+    public void CloseItem_AnotherSectionWasOpenBefore_BackLeadsThere()
+    {
+        FakeLists lists = new();
+        lists.OpenSettings();
+        lists.Navigate<FakePageViewModel>("from a notification");
+
+        lists.ViewModel.CloseItem(_notes);
+
+        lists.Pages.Should().Equal("Settings", "Notes");
+        lists.TimesCleared.Should().Be(0);
     }
 
     [TestMethod]

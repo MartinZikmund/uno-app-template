@@ -71,6 +71,8 @@ internal sealed class FakeLists : IListSource, INavigationService
     /// <summary>How often a page that stays was asked to go.</summary>
     public int TimesAsked { get; private set; }
 
+    public int TimesCleared { get; private set; }
+
     /// <summary>What the shell shows, in one text: "Notes", or "Notes [a]" with an open item.</summary>
     public string Shown => ViewModel.Place is not { } place ? ""
         : place.IsPageOpen ? $"{place.List.Section} [{place.ItemId}]"
@@ -124,7 +126,11 @@ internal sealed class FakeLists : IListSource, INavigationService
         return true;
     }
 
-    public void ClearBackStack() => _pages.RemoveRange(0, _pages.Count - 1);
+    public void ClearBackStack()
+    {
+        TimesCleared++;
+        _pages.RemoveRange(0, _pages.Count - 1);
+    }
 
     public void Initialize() { }
 
