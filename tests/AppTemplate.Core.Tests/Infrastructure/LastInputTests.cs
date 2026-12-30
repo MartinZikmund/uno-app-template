@@ -8,39 +8,55 @@ namespace AppTemplate.Core.Tests.Infrastructure;
 public class LastInputTests
 {
     [TestMethod]
-    public void IsPointer_AtTheStart_IsFalse() =>
-        new LastInput().IsPointer.Should().BeFalse();
+    [DataRow(true)]
+    [DataRow(false)]
+    public void IsPointer_AtTheStart_IsWhatTheDeviceSuggests(bool isPointer) =>
+        new LastInput(isPointer).IsPointer.Should().Be(isPointer);
 
     [TestMethod]
     [DataRow(VirtualKey.Enter)]
-    [DataRow(VirtualKey.Down)]
+    [DataRow(VirtualKey.Space)]
+    [DataRow(VirtualKey.Tab)]
     [DataRow(VirtualKey.Escape)]
+    [DataRow(VirtualKey.Left)]
+    [DataRow(VirtualKey.Up)]
+    [DataRow(VirtualKey.Right)]
+    [DataRow(VirtualKey.Down)]
+    [DataRow(VirtualKey.Home)]
+    [DataRow(VirtualKey.PageDown)]
     [DataRow(VirtualKey.GamepadA)]
     [DataRow(VirtualKey.GamepadB)]
+    [DataRow(VirtualKey.GamepadDPadDown)]
+    [DataRow(VirtualKey.GamepadLeftThumbstickUp)]
     public void OnKey_AfterAPointer_CountsAsKeys(VirtualKey key)
     {
-        LastInput input = new();
-        input.OnPointer();
+        LastInput input = new(isPointer: true);
 
         input.OnKey(key, isInTextBox: false);
 
         input.IsPointer.Should().BeFalse();
     }
 
+    // Volume and media keys have no names here. These are the numbers that Uno sends on Android.
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public void OnKey_Back_KeepsWhatPeopleUsedBefore(bool isPointer)
+    [DataRow(VirtualKey.GoBack)]
+    [DataRow((VirtualKey)174, DisplayName = "Volume down")]
+    [DataRow((VirtualKey)175, DisplayName = "Volume up")]
+    [DataRow((VirtualKey)179, DisplayName = "Play")]
+    [DataRow(VirtualKey.None)]
+    [DataRow(VirtualKey.Shift)]
+    [DataRow(VirtualKey.Control)]
+    [DataRow(VirtualKey.F1)]
+    public void OnKey_ThatNeitherMovesNorPresses_KeepsWhatPeopleUsedBefore(VirtualKey key)
     {
-        LastInput input = new();
-        if (isPointer)
-        {
-            input.OnPointer();
-        }
+        LastInput pointer = new(isPointer: true);
+        LastInput keys = new(isPointer: false);
 
-        input.OnKey(VirtualKey.GoBack, isInTextBox: false);
+        pointer.OnKey(key, isInTextBox: false);
+        keys.OnKey(key, isInTextBox: false);
 
-        input.IsPointer.Should().Be(isPointer);
+        pointer.IsPointer.Should().BeTrue();
+        keys.IsPointer.Should().BeFalse();
     }
 
     [TestMethod]
@@ -48,8 +64,7 @@ public class LastInputTests
     [DataRow(VirtualKey.A)]
     public void OnKey_FromAnOnScreenKeyboard_StaysAPointer(VirtualKey key)
     {
-        LastInput input = new();
-        input.OnPointer();
+        LastInput input = new(isPointer: true);
 
         input.OnKey(key, isInTextBox: true);
 
@@ -57,10 +72,9 @@ public class LastInputTests
     }
 
     [TestMethod]
-    public void OnPointer_AfterAKey_CountsAsAPointer()
+    public void OnPointer_AfterKeys_CountsAsAPointer()
     {
-        LastInput input = new();
-        input.OnKey(VirtualKey.Enter, isInTextBox: false);
+        LastInput input = new(isPointer: false);
 
         input.OnPointer();
 
