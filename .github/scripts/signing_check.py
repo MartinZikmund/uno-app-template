@@ -19,6 +19,10 @@ It needs only Python and openssl, so its tests run without a Mac.
 
 Usage:
   signing_check.py --platform iOS|tvOS|macOS --channel Prod|Dev --bundle-id dev.example.app
+  signing_check.py --only-hide-names
+
+The second one is for a job that signs something else, such as a Mac app for a website. It checks nothing, and takes any
+of the files above.
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ WARN_BEFORE = timedelta(days=30)
 
 P12 = "APPLE_DISTRIBUTION_P12_BASE64"
 INSTALLER_P12 = "APPLE_MAC_INSTALLER_P12_BASE64"
+FILES = ("P12_BASE64", "INSTALLER_P12_BASE64", "PROFILE_BASE64")
 PROFILE_PREFIXES = {"iOS": "APPLE_", "tvOS": "APPLE_TVOS_", "macOS": "APPLE_MACOS_"}
 
 # What a profile calls each platform.
@@ -74,7 +79,6 @@ class Report:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     facts: list[str] = field(default_factory=list)
-    private: set[str] = field(default_factory=set)
 
     def expiry(self, what: str, expires: datetime, fix: str, stops_the_build: bool = True) -> None:
         self.facts.append(f"{what}: valid until {expires:%Y-%m-%d}")
@@ -217,6 +221,36 @@ def private_names(certificates: list[Certificate], profile: dict, bundle_id: str
     return names - {""}
 
 
+def read_and_hide(environment: Mapping[str, str], file: str, secret: str, bundle_id: str) -> list[Certificate] | dict:
+    """Reads the certificates or the profile, and hides the names in it before anything else can go wrong."""
+    value = environment.get(file, "")
+    if file == "PROFILE_BASE64":
+        content = read_profile(value, secret)
+        names = private_names([], content, bundle_id)
+    else:
+        content = read_certificates(value, environment.get("P12_PASSWORD", ""), secret)
+        names = private_names(content, {}, bundle_id)
+    if environment.get("GITHUB_ACTIONS") == "true":
+        for name in names:
+            print("::add-mask::" + name.replace("%", "%25"), flush=True)
+    return content
+
+
+def hide_names(environment: Mapping[str, str]) -> list[str]:
+    """Only hides the names in the files that are there. Returns what went wrong."""
+    files = [file for file in FILES if file in environment]
+    if not files:
+        return [f"There are no names to hide, because none of {', '.join(FILES)} is set."]
+    errors = []
+    for file in files:
+        try:
+            read_and_hide(environment, file, file, bundle_id="")
+        except Unreadable:
+            fix = "Leave it out if there is none." if file == "PROFILE_BASE64" else "Is P12_PASSWORD its password?"
+            errors.append(f"{file} is empty or can't be read, so the log could show who signs. {fix}")
+    return errors
+
+
 # ---------------------------------------------------------------- everything together
 
 
@@ -227,20 +261,19 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
 
     # One unreadable file doesn't hide what's wrong with the others: every round on CI costs minutes.
     try:
-        certificates = read_certificates(environment["P12_BASE64"], environment.get("P12_PASSWORD", ""), P12)
+        certificates = read_and_hide(environment, "P12_BASE64", P12, bundle_id)
     except Unreadable as problem:
         report.errors.append(str(problem))
     try:
-        profile = read_profile(environment["PROFILE_BASE64"], in_profile)
+        profile = read_and_hide(environment, "PROFILE_BASE64", in_profile, bundle_id)
     except Unreadable as problem:
         report.errors.append(str(problem))
     try:
         if environment.get("INSTALLER_P12_BASE64"):
-            installers = read_certificates(environment["INSTALLER_P12_BASE64"], environment.get("P12_PASSWORD", ""), INSTALLER_P12)
+            installers = read_and_hide(environment, "INSTALLER_P12_BASE64", INSTALLER_P12, bundle_id)
     except Unreadable as problem:
         report.errors.append(str(problem))
 
-    report.private = private_names(certificates + installers, profile, bundle_id)
     key = environment.get("CODESIGN_KEY", "")
     if certificates and key:
         meant = [certificate for certificate in certificates if signs_with(certificate, key, platform)]
@@ -269,16 +302,23 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Check the Apple signing files before a build uses them.")
+    arguments = sys.argv[1:] if arguments is None else arguments
+    if arguments == ["--only-hide-names"]:
+        errors = hide_names(os.environ)
+        for error in errors:
+            print(f"::error::{error}")
+        return 1 if errors else 0
+
+    parser = argparse.ArgumentParser(
+        description="Check the Apple signing files before a build uses them.",
+        epilog="On its own, --only-hide-names checks nothing and only hides the names in the files from a GitHub log.",
+    )
     parser.add_argument("--platform", required=True, choices=PROFILE_PLATFORMS)
     parser.add_argument("--channel", required=True, choices=("Prod", "Dev"))
     parser.add_argument("--bundle-id", required=True)
     options = parser.parse_args(arguments)
 
     report = check(os.environ, options.platform, options.channel, options.bundle_id, datetime.now(timezone.utc))
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        for name in report.private:
-            print("::add-mask::" + name.replace("%", "%25"))
     for fact in report.facts:
         print(fact)
     for warning in report.warnings:

@@ -39,9 +39,24 @@ Signed builds keep working with the secrets you have.
 2. In `_build-ios.yml`, `_build-tvos.yml` and `_build-macos.yml`, make sure that `Check the signing files` comes before the step
    that imports the certificate, as it does in the template. GitHub only hides a name in the lines that follow.
 
-   If your app signs in another job too, for example a Mac app that people download from your website, run the check at the
-   start of that job as well. If it calls `security set-key-partition-list`, end that line with `> /dev/null`: it prints the
-   names of your keys, and a letter such as `ž` as a code that GitHub doesn't recognise.
+   If your app signs in another job too, for example a Mac app that people download from your website, add this step there,
+   before the certificate is imported. The full check would reject a Developer ID certificate's profile, so this only hides
+   the names:
+
+   ```yaml
+         - name: Hide the names in the signing files
+           env:
+             P12_BASE64: ${{ secrets.YOUR_P12_BASE64 }}
+             P12_PASSWORD: ${{ secrets.YOUR_P12_PASSWORD }}
+           run: python3 .github/scripts/signing_check.py --only-hide-names
+   ```
+
+   Add `PROFILE_BASE64` if the app has a provisioning profile, and `INSTALLER_P12_BASE64` if a second `.p12` with the same
+   password signs an installer. A file that's empty or can't be read stops the job. So if the job also runs without the
+   secrets, give the step the same `if:` as the import.
+
+   If that job calls `security set-key-partition-list`, end the line with `> /dev/null`: it prints the names of your keys, and
+   a letter such as `ž` as a code that GitHub doesn't recognise.
 
 3. Take the team id out of all four workflows **in the same commit**. A workflow that still passes the secret to one that no
    longer knows it doesn't start at all.
