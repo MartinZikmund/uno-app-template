@@ -726,7 +726,20 @@ public sealed partial class ExplorerShell : UserControl, IShell
         AutomationProperties.SetAutomationId(args.ItemContainer, id);
         AutomationProperties.SetName(args.ItemContainer, name);
         AutomationProperties.SetHelpText(args.ItemContainer, args.Item is ExplorerFolder ? Localizer.Instance["Folder"] : "");
+#if HAS_UNO
+        ForgetTextColor(args.ItemContainer);
+#endif
     }
+
+#if HAS_UNO
+    // A row, or a button from code, remembers the text color it was made with. After a change between light and dark, nobody
+    // could read it: https://github.com/unoplatform/uno/issues/24868
+    private void ForgetTextColor(FrameworkElement element)
+    {
+        element.RequestedTheme = ActualTheme;
+        element.RequestedTheme = ElementTheme.Default;
+    }
+#endif
 
     private Button CreateButton(SectionItem section)
     {
@@ -741,6 +754,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
         AutomationProperties.SetName(button, section.Title);
         ToolTipService.SetToolTip(button, section.Title);
         button.Click += (_, _) => _sections.Choose(section);
+#if HAS_UNO
+        button.Loaded += (_, _) => ForgetTextColor(button);
+#endif
         return button;
     }
 }
