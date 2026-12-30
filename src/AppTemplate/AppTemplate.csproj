@@ -182,6 +182,11 @@
     <!--#endif-->
 
     <!--#if (hasWasm)-->
+    <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
+        <!-- For [JSImport]. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
     <!-- The web app loads Open Sans without its condensed faces. See docs/web-first-load.md. -->
     <ItemGroup Condition="'$(IsBrowserWasm)' == 'true'">
         <Content Include="Platforms\WebAssembly\Fonts\OpenSansWeb.ttf.manifest" Link="Assets\Fonts\OpenSansWeb.ttf.manifest" />
@@ -200,11 +205,6 @@
     </PropertyGroup>
     <!--#endif-->
     <!--#if (filePicker)-->
-
-    <PropertyGroup Condition="'$(IsBrowserWasm)' == 'true'">
-        <!-- For [JSImport] in FilePickerPlatform. -->
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    </PropertyGroup>
 
     <!-- Uno.Sdk only picks up AppManifest.js by itself. -->
     <ItemGroup Condition="'$(IsBrowserWasm)' == 'true'">

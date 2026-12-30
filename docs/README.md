@@ -29,6 +29,9 @@ One page per topic. Keep it that way.
 <!--#if (rating)-->
 - [app-rating.md](./app-rating.md) — the store's rating prompt, when it appears, and "Rate this app" in Settings.
 <!--#endif-->
+<!--#if (hasWasm)-->
+- [browser-back.md](./browser-back.md) — the browser's own Back button: how it goes back a page in the app, and when it leaves.
+<!--#endif-->
 <!--#if (canvasShell)-->
 - [canvas-shell.md](./canvas-shell.md) — pages that fill the window, the tools and details that float over them, and full screen.
 <!--#endif-->
