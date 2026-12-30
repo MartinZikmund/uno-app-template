@@ -15,7 +15,7 @@ namespace AppTemplate.Shells;
 public sealed partial class TilesShell : UserControl, IShell
 {
     private readonly WindowShellViewModel _window;
-    private readonly LastInput _lastInput = new();
+    private readonly LastInput _lastInput = new(isPointer: OperatingSystem.IsIOS() || (OperatingSystem.IsAndroid() && !IsAndroidTv));
     private readonly PointerEventHandler _pointerPressed;
 
     public TilesShell(WindowShellViewModel window)
@@ -43,11 +43,14 @@ public sealed partial class TilesShell : UserControl, IShell
         // Not only the shell, because the title bar has a back button and can have the focus.
         var window = XamlRoot!.Content!;
 
+        // On Uno, dialogs and menus are next to the window's content, not in it. The top element gets the input of them all.
+        var top = window.FindAscendants().OfType<UIElement>().LastOrDefault() ?? window;
+
         // Buttons mark both as handled, so ask for the handled ones too, or be earlier.
-        window.RemoveHandler(PointerPressedEvent, _pointerPressed);
-        window.AddHandler(PointerPressedEvent, _pointerPressed, handledEventsToo: true);
-        window.PreviewKeyDown -= Window_PreviewKeyDown;
-        window.PreviewKeyDown += Window_PreviewKeyDown;
+        top.RemoveHandler(PointerPressedEvent, _pointerPressed);
+        top.AddHandler(PointerPressedEvent, _pointerPressed, handledEventsToo: true);
+        top.PreviewKeyDown -= Top_PreviewKeyDown;
+        top.PreviewKeyDown += Top_PreviewKeyDown;
 
         // Android and tvOS report their Back button to NavigationService themselves.
         if (!OperatingSystem.IsAndroid() && !OperatingSystem.IsTvOS())
@@ -57,7 +60,7 @@ public sealed partial class TilesShell : UserControl, IShell
         }
     }
 
-    private void Window_PreviewKeyDown(object sender, KeyRoutedEventArgs e) => _lastInput.OnKey(e.OriginalKey, IsTextBox(e.OriginalSource));
+    private void Top_PreviewKeyDown(object sender, KeyRoutedEventArgs e) => _lastInput.OnKey(e.OriginalKey, IsTextBox(e.OriginalSource));
 
     private void Window_KeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -98,11 +101,8 @@ public sealed partial class TilesShell : UserControl, IShell
             return;
         }
 
-        if (!_lastInput.IsPointer)
-        {
-            page.Loaded += Page_Loaded;
-        }
-        else if (!WindowShell.HasTitleBar && RootFrame.CanGoBack)
+        page.Loaded += Page_Loaded;
+        if (_lastInput.IsPointer && !WindowShell.HasTitleBar && RootFrame.CanGoBack)
         {
             page.Loading += Page_Loading;
         }
@@ -133,7 +133,7 @@ public sealed partial class TilesShell : UserControl, IShell
             // The page opened it while loading. It keeps the focus until it closes.
             dialog.Closed += Dialog_Closed;
         }
-        else if (GetFocusedElement() is not { } focused || !focused.FindAscendants().Contains(page))
+        else if (!_lastInput.IsPointer && (GetFocusedElement() is not { } focused || !focused.FindAscendants().Contains(page)))
         {
             (FocusManager.FindFirstFocusableElement(page) as UIElement)?.Focus(FocusState.Programmatic);
         }
