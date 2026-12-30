@@ -46,7 +46,7 @@ internal static class RepositoryShells
         }
     }
 
-    /// <summary>Only the explorer shell can show the folders, and only the tiles shell has a start page.</summary>
+    /// <summary>The folders, the notes and the start page each belong to one shell.</summary>
     public static void LeaveOutSectionsOfOtherShells(IServiceCollection services)
     {
         var shell = services.Single(service => service.ServiceType == typeof(IShell)).ImplementationType;
@@ -54,6 +54,7 @@ internal static class RepositoryShells
             AppSections.All.Where(section => section.Section switch
             {
                 NavigationSection.Folders => shell == typeof(ExplorerShell),
+                NavigationSection.Notes => shell == typeof(MailShell),
                 NavigationSection.Start => shell == typeof(TilesShell),
                 _ => true,
             }),

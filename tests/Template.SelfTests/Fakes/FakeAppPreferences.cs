@@ -16,4 +16,5 @@ internal sealed class FakeAppPreferences : IAppPreferences
     public ElementTheme Theme { get; set; } = ElementTheme.Default;
 
     public string Language { get; set; } = "";
+    public double ListWidth { get; set; }
 }

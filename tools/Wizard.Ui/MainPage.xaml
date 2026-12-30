@@ -56,7 +56,7 @@
                 VerticalAlignment="Center"
                 AutomationProperties.AutomationId="VersionText"
                 Style="{StaticResource SecondaryTextBlockStyle}"
-                Text="{x:Bind local:MainPage.VersionText(ViewModel.Version, Navigation.IsPaneVisible), Mode=OneWay}"
+                Text="{x:Bind local:MainPage.VersionText(ViewModel.Version, Navigation.PaneDisplayMode), Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="NoWrap" />
         </Grid>
@@ -91,6 +91,10 @@
             </InfoBar.ActionButton>
         </InfoBar>
 
+        <!--
+            Phones close the pane instead of hiding it with IsPaneVisible. A hidden pane doesn't come back when the window grows:
+            https://github.com/unoplatform/uno/issues/28052
+        -->
         <NavigationView
             x:Name="Navigation"
             Grid.Row="1"
@@ -98,7 +102,6 @@
             AutomationProperties.Name="Steps"
             IsBackButtonVisible="Collapsed"
             IsPaneToggleButtonVisible="False"
-            IsPaneVisible="False"
             IsSettingsVisible="False"
             MenuItemsSource="{x:Bind ViewModel.Steps, Mode=OneWay}"
             OpenPaneLength="200"
@@ -325,7 +328,6 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="Navigation.PaneDisplayMode" Value="Left" />
-                        <Setter Target="Navigation.IsPaneVisible" Value="True" />
                         <Setter Target="PhoneStepHeader.Visibility" Value="Collapsed" />
                         <Setter Target="StepTitle.Visibility" Value="Visible" />
                         <Setter Target="StepPanel.Padding" Value="32,24" />
@@ -343,7 +345,6 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="Navigation.PaneDisplayMode" Value="Left" />
-                        <Setter Target="Navigation.IsPaneVisible" Value="True" />
                         <Setter Target="PhoneStepHeader.Visibility" Value="Collapsed" />
                         <Setter Target="StepTitle.Visibility" Value="Visible" />
                         <Setter Target="StepPanel.Padding" Value="24" />
@@ -359,7 +360,6 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="Navigation.PaneDisplayMode" Value="LeftCompact" />
-                        <Setter Target="Navigation.IsPaneVisible" Value="True" />
                         <Setter Target="PhoneStepHeader.Visibility" Value="Collapsed" />
                         <Setter Target="StepTitle.Visibility" Value="Visible" />
                         <Setter Target="StepPanel.Padding" Value="24" />

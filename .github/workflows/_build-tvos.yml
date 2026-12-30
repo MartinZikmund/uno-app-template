@@ -15,7 +15,6 @@ on:
       APPLE_P12_PASSWORD:                     { required: false }
       APPLE_TVOS_PROVISIONING_PROFILE_BASE64: { required: false }
       APPLE_CODESIGN_KEY:                     { required: false }
-      APPLE_TEAM_ID:                          { required: false }
       KEYCHAIN_PASSWORD:                      { required: false }
 
 permissions:
@@ -35,7 +34,7 @@ jobs:
       TFM: net11.0-tvos
       # tvOS provisioning profiles are separate from iOS ones. KEYCHAIN_PASSWORD is optional:
       # import-codesign-certs generates one when it is absent.
-      HAS_SIGNING: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 != '' && secrets.APPLE_P12_PASSWORD != '' && secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_CODESIGN_KEY != '' && secrets.APPLE_TEAM_ID != '' }}
+      HAS_SIGNING: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 != '' && secrets.APPLE_P12_PASSWORD != '' && secrets.APPLE_TVOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_CODESIGN_KEY != '' }}
 
     steps:
       - uses: actions/checkout@v7
@@ -52,6 +51,7 @@ jobs:
           tfm: ${{ env.TFM }}
 
       # The build reports most problems as a key or a profile it can't find. This says why, and warns before one expires.
+      # It also hides the names in them from the rest of the log, so nothing may sign before it.
       - name: Check the signing files
         if: env.HAS_SIGNING == 'true'
         env:
@@ -88,7 +88,6 @@ jobs:
         if: env.HAS_SIGNING == 'true'
         env:
           CodesignKey: ${{ secrets.APPLE_CODESIGN_KEY }}
-          CodesignTeamId: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           dotnet publish "$PROJECT_FILE" -c Release -f "$TFM" -r tvos-arm64 \
             -p:TargetFrameworks="$TFM" \

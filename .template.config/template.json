@@ -59,6 +59,7 @@
         { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." },
         { "choice": "explorer", "displayName": "Explorer", "description": "Folders, a list and details, like File Explorer. For content in levels." },
         { "choice": "canvas", "displayName": "Canvas", "description": "The page fills the window. Sections, tools and details float over it. For maps, drawings and photos." },
+        { "choice": "mail", "displayName": "List and reading pane", "description": "The sections as icons, a list, and the open item next to it, like Outlook. For messages, notes or recipes." },
         { "choice": "tiles", "displayName": "Tiles", "description": "The app starts with big tiles, one for each section. For TVs, kiosks and children." }
       ]
     },
@@ -70,6 +71,7 @@
     "singleShell": { "type": "computed", "value": "(shell == single)" },
     "explorerShell": { "type": "computed", "value": "(shell == explorer)" },
     "canvasShell": { "type": "computed", "value": "(shell == canvas)" },
+    "mailShell": { "type": "computed", "value": "(shell == mail)" },
     "tilesShell": { "type": "computed", "value": "(shell == tiles)" },
 
     "title": {
@@ -687,7 +689,7 @@
           ]
         },
         {
-          "condition": "(!tabsShell && !menuShell && !explorerShell)",
+          "condition": "(!tabsShell && !menuShell && !explorerShell && !mailShell)",
           "exclude": [
             "src/AppTemplate.Core/Infrastructure/Keyboard.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/KeyboardTests.cs"
@@ -727,6 +729,21 @@
           ]
         },
         {
+          "condition": "(!mailShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/MailShell.*",
+            "src/AppTemplate/Shells/IEmptyDetails.cs",
+            "src/AppTemplate/Views/SampleNotesView.*",
+            "src/AppTemplate/Views/SampleNoteView.*",
+            "src/AppTemplate.Core/Lists/**",
+            "src/AppTemplate.Core/ViewModels/ListsViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/SampleNotesViewModel.cs",
+            "src/AppTemplate.Core/ViewModels/SampleNoteViewModel.cs",
+            "tests/AppTemplate.Core.Tests/Lists/**",
+            "docs/lists.md"
+          ]
+        },
+        {
           "condition": "(!tilesShell)",
           "exclude": [
             "src/AppTemplate/Shells/TilesShell.*",
@@ -742,7 +759,7 @@
           ]
         },
         {
-          "condition": "(tabsShell || menuShell || explorerShell || canvasShell)",
+          "condition": "(tabsShell || menuShell || explorerShell || canvasShell || mailShell)",
           "exclude": [
             "src/AppTemplate/Shells/PageHost.*"
           ]

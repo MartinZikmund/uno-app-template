@@ -15,15 +15,16 @@ You picked one when you created the app. It's in `src/AppTemplate/Shells/`, and 
 | `single` | Only a button for Settings. With several sections, also a small row above the page | Small tools with one to three sections, such as a calculator, a timer or a converter. |
 | `explorer` | A tree of folders, a list and details | Content in levels, such as folders, projects or categories, like File Explorer. |
 | `canvas` | Icons that float over the page | A page that should fill the whole window, such as a map, a drawing or a photo. It can have its own tools and details, which float too. |
+| `mail` | Icons on the left, a list, and the open item next to it | One kind of thing that people read one after the other, such as messages, notes or recipes, like Outlook. |
 | `tiles` | A start page with a big tile for each section | TVs, kiosks and apps for children, with up to about six places to go. |
 
 What changes with the window's width:
 
-| Width | `left` | `top` | `store` | `tabs` | `menu` | `single` | `explorer` | `canvas` | `tiles` |
-|---|---|---|---|---|---|---|---|---|---|
-| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row | The whole row, if there is one | Tree, list and details side by side | Icons at the top, details on the right | As many tiles in a row as fill the window best. Larger on big screens |
-| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" | The row scrolls, and "More" lists all sections | The tree opens over the list and the details | The same | The same |
-| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands | Bottom bar. With one section, only the button for Settings | Either the list or the details, and a bottom bar | Icons at the top, details above the tools | Two tiles in a row |
+| Width | `left` | `top` | `store` | `tabs` | `menu` | `single` | `explorer` | `canvas` | `mail` | `tiles` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Wide, from 1008 | The pane is open | The whole row | The bar | The whole row | The menus and the whole row | The whole row, if there is one | Tree, list and details side by side | Icons at the top, details on the right | Icons, list and item side by side | As many tiles in a row as fill the window best. Larger on big screens |
+| Medium, from 640 | Icons only. The pane opens over the page | Sections that don't fit move under "More" | The same bar | Tabs get narrower, then the row scrolls | Commands that don't fit move under "More" | The row scrolls, and "More" lists all sections | The tree opens over the list and the details | The same | The same with a narrower list | The same |
+| Phone, below 640 | Bottom bar | Bottom bar | Bottom bar | One tab at a time, and a button that lists them all | All menus behind one button, and a bottom bar with commands | Bottom bar. With one section, only the button for Settings | Either the list or the details, and a bottom bar | Icons at the top, details above the tools | The list with a bottom bar, or the open item | Two tiles in a row |
 
 The two widths are `MediumWindowWidth` and `WideWindowWidth` in `Resources/Styles.xaml`. Everything that adapts to the
 window uses them, so change them there. The page, its state and the way back survive a resize.
@@ -65,6 +66,11 @@ With `explorer`, the folders are the first section. The other ones are below the
 list and the details.
 <!--#if (explorerShell)-->
 How to show your own folders is in [explorer.md](./explorer.md).
+<!--#endif-->
+
+With `mail`, each section can have a list. Sections without one, such as Settings, use the whole width.
+<!--#if (mailShell)-->
+How to show your own list is in [lists.md](./lists.md).
 <!--#endif-->
 
 ## Add a section
@@ -167,10 +173,13 @@ the newest template. Then:
    every `Resources.resw`. Then
    [say which pages fill the window](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/canvas-shell.md). Coming
    from `canvas`, delete these, and remove `CanvasShell.Overlay` from your pages.
-9. Only for `tiles`: also do the steps of its
-   [upgrade note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-tiles-shell.md),
-   because it comes with a section and a page of its own. Coming from `tiles`, remove the `Start` section and its page.
-10. Delete the second app.
+9. Only for `mail`: also do the steps of its
+   [upgrade note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-mail-shell.md),
+   because it comes with a section, view models, pages and a package of its own.
+10. Only for `tiles`: also do the steps of its
+    [upgrade note](https://github.com/MartinZikmund/uno-app-template/blob/main/docs/upgrades/2026-12-29-tiles-shell.md),
+    because it comes with a section and a page of its own. Coming from `tiles`, remove the `Start` section and its page.
+11. Delete the second app.
 
 Otherwise, your sections and pages stay as they are.
 
@@ -183,14 +192,14 @@ A shell is a `UserControl` that implements `IShell`. Start from `TopShell`, the 
 |---|---|
 | `PageHost` | The open page. On heads without a title bar, it also has the back button. |
 | `BottomBar` | The sections on phones, with "More" |
-| `ShowSections` | The sections in a `NavigationView`. Comes with the `left` and `top` shells |
+| `ShowSections` | The sections in a `NavigationView`. Comes with the `left`, `top` and `mail` shells |
 | `SectionButton` | One section as an icon above its title, for a bar of your own. `isInSideBar` puts the mark of the open one beside it, `isIconOnly` moves the title into the tooltip |
 
 An app with `tabs` or `menu` doesn't have these, because those shells use none of them. If yours needs one, copy it from an app
 with `top`, and enter `top` in `.template-state.json`, as described below. With `tabs` or `menu` there, upgrades would leave out
 changes to it.
 
-An app with `explorer` doesn't have `PageHost`, because that shell doesn't use it. Copy it from an app with `top`.
+An app with `explorer` or `mail` doesn't have `PageHost`, because those shells don't use it. Copy it from an app with `top`.
 
 An app with `canvas` doesn't have the first three, because that shell doesn't use them. If yours needs one, copy it from an
 app with `top`, and enter `top` in `.template-state.json`, as described below. With `canvas` there, upgrades would leave out

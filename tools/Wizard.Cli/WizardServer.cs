@@ -23,16 +23,16 @@ namespace MZikmund.UnoApp.Cli;
 internal sealed class WizardServer
 {
     private readonly TemplateManifest _manifest;
-    private readonly TemplateRunner _runner;
+    private readonly Func<TemplateRunner> _createRunner;
     private readonly string _uiRoot;
     private readonly string _outputRoot;
     private readonly string _token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
     private readonly SemaphoreSlim _createGate = new(1, 1);
 
-    public WizardServer(TemplateManifest manifest, TemplateRunner runner, string uiRoot, string outputRoot)
+    public WizardServer(TemplateManifest manifest, Func<TemplateRunner> createRunner, string uiRoot, string outputRoot)
     {
         _manifest = manifest;
-        _runner = runner;
+        _createRunner = createRunner;
         _uiRoot = uiRoot;
         _outputRoot = outputRoot;
     }
@@ -165,7 +165,13 @@ internal sealed class WizardServer
         await _createGate.WaitAsync(aborted);
         try
         {
-            var created = await AppCreator.CreateAsync(selection, _runner, request.InitializeGit);
+            var runner = _createRunner();
+            var created = await AppCreator.CreateAsync(selection, runner, request.InitializeGit);
+            if (runner.Warning is not null)
+            {
+                created = created with { Warning = $"{runner.Warning}\n\n{created.Warning}".TrimEnd() };
+            }
+
             return Results.Json(Describe(request.Name, created), WizardJsonContext.Default.CreateResponse);
         }
         catch (CliException exception)

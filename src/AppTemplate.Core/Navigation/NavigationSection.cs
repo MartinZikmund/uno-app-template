@@ -5,6 +5,9 @@ public enum NavigationSection
     //#if (explorerShell)
     Folders,
     //#endif
+    //#if (mailShell)
+    Notes,
+    //#endif
     //#if (tilesShell)
     Start,
     //#endif

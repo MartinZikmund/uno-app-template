@@ -147,8 +147,31 @@ every problem it found, when:
 <!--#endif-->
 
 It only warns when the certificate or the profile expires within 30 days, and when a Dev build has an expired profile or an
-App Store one, because it still builds, but nobody can install it. The log shows dates and what to fix, never a name, a team
-id or a password.
+App Store one, because it still builds, but nobody can install it.
+
+Anyone can read the logs of a public repository, so the check shows dates and what to fix, never a name, a team id or a
+password. The build and Apple's tools do print who signs, so the check also has GitHub replace the certificate's owner, the
+team id and the profile's name with `***` in the rest of the job. The certificate's SHA-1 and the profile's UUID stay, and
+tell you which files the build used.
+
+GitHub hides them in that job only. If another job signs something, such as a Mac app that people download from your website,
+hide the names there too, in a step before the one that imports the certificate. This one checks nothing else, so it takes a
+Developer ID certificate as well:
+
+```yaml
+      - name: Hide the names in the signing files
+        env:
+          P12_BASE64: ${{ secrets.YOUR_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.YOUR_P12_PASSWORD }}
+        run: python3 .github/scripts/signing_check.py --only-hide-names --bundle-id dev.example.app
+```
+
+With your bundle id, a profile that's called like the app stays readable. That matters because GitHub empties a job output
+with a hidden name in it, such as `Example.dmg`. If the certificate's owner is called like the app, use an artifact instead.
+
+Add `PROFILE_BASE64` if the app has a provisioning profile, and `INSTALLER_P12_BASE64` if a second `.p12` with the same password
+signs an installer. A file that's empty or can't be read stops the job, because its names would show up in the log. So if the
+job also runs without the secrets, give this step the same `if:` as the import.
 
 <!--#if (hasTvos)-->
 A tvOS release with an expired profile, or without an App Store one, only gets a warning too, because nothing uploads that
@@ -225,7 +248,7 @@ push and triggers `release.yml` the normal way.
 |---|---|---|
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` | Android build | any one missing ⇒ unsigned AAB, job green, Play jobs skip |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play publish, with `vars.ANDROID_PACKAGE_NAME` | Play jobs skip green |
-| `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISIONING_PROFILE_BASE64`, `APPLE_CODESIGN_KEY`, `APPLE_TEAM_ID` | iOS build | any one missing ⇒ simulator build; TestFlight and App Store jobs skip |
+| `APPLE_DISTRIBUTION_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISIONING_PROFILE_BASE64`, `APPLE_CODESIGN_KEY` | iOS build | any one missing ⇒ simulator build; TestFlight and App Store jobs skip |
 | `KEYCHAIN_PASSWORD` | iOS build | optional: a random one is generated |
 | `APPLE_ADHOC_PROVISIONING_PROFILE_BASE64` | iOS build on `main` | `main` falls back to a simulator build |
 | `APPLE_TVOS_PROVISIONING_PROFILE_BASE64`, `APPLE_TVOS_ADHOC_PROVISIONING_PROFILE_BASE64` | tvOS build | simulator build with a smoke test |

@@ -35,18 +35,20 @@ public sealed partial class BottomBar : UserControl
     }
 
     /// <summary>Call it in the shell's constructor.</summary>
-    public void Initialize(SectionsViewModel sections)
+    /// <param name="choose">Called with the section somebody chose, also if it's open already. Opens it by default.</param>
+    public void Initialize(SectionsViewModel sections, Action<SectionItem>? choose = null)
     {
+        choose ??= sections.Choose;
         foreach (var section in sections.BottomBarItems)
         {
             var button = AddButton(section.Title, section.Glyph, section.AutomationId, [section]);
-            button.Click += (_, _) => sections.Choose(section);
+            button.Click += (_, _) => choose(section);
         }
 
         if (sections.MoreItems.Count > 0)
         {
             var button = AddButton(Localizer.Instance["More"], "\uE712", "MoreItem", sections.MoreItems);
-            button.Flyout = CreateMoreMenu(sections);
+            button.Flyout = CreateMoreMenu(sections, choose);
         }
 
         // Screen readers say "2 of 5".
@@ -71,7 +73,7 @@ public sealed partial class BottomBar : UserControl
         return button;
     }
 
-    private static MenuFlyout CreateMoreMenu(SectionsViewModel sections)
+    private static MenuFlyout CreateMoreMenu(SectionsViewModel sections, Action<SectionItem> choose)
     {
         MenuFlyout menu = new();
         foreach (var section in sections.MoreItems)
@@ -84,7 +86,7 @@ public sealed partial class BottomBar : UserControl
                 MinHeight = 48,
             };
             AutomationProperties.SetAutomationId(item, section.AutomationId);
-            item.Click += (_, _) => sections.Choose(section);
+            item.Click += (_, _) => choose(section);
             menu.Items.Add(item);
         }
 

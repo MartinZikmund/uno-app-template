@@ -12,10 +12,17 @@ Optional:
   INSTALLER_P12_BASE64       the certificate that signs a Mac App Store package. Same password
 
 CI logs can be public, so this prints dates and what to fix, never names, team ids or anything else from the files.
+The build and Apple's tools do print them, so on GitHub this also hides them from the rest of the job's log. That's why
+it has to run before anything that signs.
+
 It needs only Python and openssl, so its tests run without a Mac.
 
 Usage:
   signing_check.py --platform iOS|tvOS|macOS --channel Prod|Dev --bundle-id dev.example.app
+  signing_check.py --only-hide-names [--bundle-id dev.example.app]
+
+The second one is for a job that signs something else, such as a Mac app for a website. It checks nothing, and takes any
+of the files above.
 """
 
 from __future__ import annotations
@@ -38,6 +45,7 @@ WARN_BEFORE = timedelta(days=30)
 
 P12 = "APPLE_DISTRIBUTION_P12_BASE64"
 INSTALLER_P12 = "APPLE_MAC_INSTALLER_P12_BASE64"
+FILES = ("P12_BASE64", "INSTALLER_P12_BASE64", "PROFILE_BASE64")
 PROFILE_PREFIXES = {"iOS": "APPLE_", "tvOS": "APPLE_TVOS_", "macOS": "APPLE_MACOS_"}
 
 # What a profile calls each platform.
@@ -194,6 +202,56 @@ def profile_secret(platform: str, channel: str) -> str:
     return PROFILE_PREFIXES[platform] + ("ADHOC_" if channel == "Dev" else "") + "PROVISIONING_PROFILE_BASE64"
 
 
+# ---------------------------------------------------------------- names in the log
+
+
+def private_names(certificates: list[Certificate], profile: dict, bundle_id: str) -> set[str]:
+    """Who signs, in every way the build and Apple's tools print it.
+
+    The kind of a certificate, its SHA-1 and the UUID of the profile stay readable. They name nobody, and show which
+    files were used when signing fails.
+    """
+    names = {*profile.get("TeamIdentifier", []), *profile.get("ApplicationIdentifierPrefix", [])}
+    for certificate in certificates:
+        # "Apple Distribution: Example, Inc. (TEAMID1234)"
+        names.update(re.fullmatch(r"(?:[^:]+: )?(.*?)(?: \(([A-Z0-9]{10})\))?", certificate.name).groups(""))
+    # A profile that's called like the app would hide a part of every path, and GitHub empties job outputs with a hidden
+    # name in them. The bundle id says that name anyway.
+    if profile.get("Name", "").lower() not in bundle_id.lower():
+        names.add(profile["Name"])
+    return names - {""}
+
+
+def read_and_hide(environment: Mapping[str, str], file: str, secret: str, bundle_id: str) -> list[Certificate] | dict:
+    """Reads the certificates or the profile, and hides the names in it before anything else can go wrong."""
+    value = environment.get(file, "")
+    if file == "PROFILE_BASE64":
+        content = read_profile(value, secret)
+        names = private_names([], content, bundle_id)
+    else:
+        content = read_certificates(value, environment.get("P12_PASSWORD", ""), secret)
+        names = private_names(content, {}, bundle_id)
+    if environment.get("GITHUB_ACTIONS") == "true":
+        for name in names:
+            print("::add-mask::" + name.replace("%", "%25"), flush=True)
+    return content
+
+
+def hide_names(environment: Mapping[str, str], bundle_id: str) -> list[str]:
+    """Only hides the names in the files that are there. Returns what went wrong."""
+    files = [file for file in FILES if file in environment]
+    if not files:
+        return [f"There are no names to hide, because none of {', '.join(FILES)} is set."]
+    errors = []
+    for file in files:
+        try:
+            read_and_hide(environment, file, file, bundle_id)
+        except Unreadable:
+            fix = "Leave it out if there is none." if file == "PROFILE_BASE64" else "Is P12_PASSWORD its password?"
+            errors.append(f"{file} is empty or can't be read, so the log could show who signs. {fix}")
+    return errors
+
+
 # ---------------------------------------------------------------- everything together
 
 
@@ -204,16 +262,16 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
 
     # One unreadable file doesn't hide what's wrong with the others: every round on CI costs minutes.
     try:
-        certificates = read_certificates(environment["P12_BASE64"], environment.get("P12_PASSWORD", ""), P12)
+        certificates = read_and_hide(environment, "P12_BASE64", P12, bundle_id)
     except Unreadable as problem:
         report.errors.append(str(problem))
     try:
-        profile = read_profile(environment["PROFILE_BASE64"], in_profile)
+        profile = read_and_hide(environment, "PROFILE_BASE64", in_profile, bundle_id)
     except Unreadable as problem:
         report.errors.append(str(problem))
     try:
         if environment.get("INSTALLER_P12_BASE64"):
-            installers = read_certificates(environment["INSTALLER_P12_BASE64"], environment.get("P12_PASSWORD", ""), INSTALLER_P12)
+            installers = read_and_hide(environment, "INSTALLER_P12_BASE64", INSTALLER_P12, bundle_id)
     except Unreadable as problem:
         report.errors.append(str(problem))
 
@@ -245,11 +303,22 @@ def check(environment: Mapping[str, str], platform: str, channel: str, bundle_id
 
 
 def main(arguments: list[str] | None = None) -> int:
+    arguments = sys.argv[1:] if arguments is None else arguments
+    checks = "--only-hide-names" not in arguments
     parser = argparse.ArgumentParser(description="Check the Apple signing files before a build uses them.")
-    parser.add_argument("--platform", required=True, choices=PROFILE_PLATFORMS)
-    parser.add_argument("--channel", required=True, choices=("Prod", "Dev"))
-    parser.add_argument("--bundle-id", required=True)
+    parser.add_argument("--platform", required=checks, choices=PROFILE_PLATFORMS)
+    parser.add_argument("--channel", required=checks, choices=("Prod", "Dev"))
+    parser.add_argument("--bundle-id", required=checks, default="")
+    parser.add_argument("--only-hide-names", action="store_true", help="check nothing, only hide the names from a GitHub log")
     options = parser.parse_args(arguments)
+
+    if options.only_hide_names:
+        if options.platform or options.channel:
+            parser.error("--only-hide-names checks nothing, so it only takes --bundle-id")
+        errors = hide_names(os.environ, options.bundle_id)
+        for error in errors:
+            print(f"::error::{error}")
+        return 1 if errors else 0
 
     report = check(os.environ, options.platform, options.channel, options.bundle_id, datetime.now(timezone.utc))
     for fact in report.facts:

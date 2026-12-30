@@ -264,6 +264,58 @@
   <data name="FolderFailed" xml:space="preserve">
     <value>This folder couldn't be loaded</value>
   </data>
+  <!--#endif-->
+  <!--#if (mailShell)-->
+  <data name="SampleNotes" xml:space="preserve">
+    <value>Sample notes</value>
+  </data>
+  <data name="SampleNoteTrip" xml:space="preserve">
+    <value>Weekend trip</value>
+  </data>
+  <data name="SampleNoteTripText" xml:space="preserve">
+    <value>Train on Saturday at 9:40, back on Sunday evening</value>
+  </data>
+  <data name="SampleNoteGarden" xml:space="preserve">
+    <value>Garden plans</value>
+  </data>
+  <data name="SampleNoteGardenText" xml:space="preserve">
+    <value>Tomatoes by the wall, herbs near the door</value>
+  </data>
+  <data name="SampleNoteBooks" xml:space="preserve">
+    <value>Book club</value>
+  </data>
+  <data name="SampleNoteBooksText" xml:space="preserve">
+    <value>Chapters 5 to 9 by Thursday</value>
+  </data>
+  <data name="SampleNoteGifts" xml:space="preserve">
+    <value>Gift ideas</value>
+  </data>
+  <data name="SampleNoteGiftsText" xml:space="preserve">
+    <value>Concert tickets, or a pottery class for two</value>
+  </data>
+  <data name="SampleNotePancakes" xml:space="preserve">
+    <value>Pancakes</value>
+  </data>
+  <data name="SampleNotePancakesText" xml:space="preserve">
+    <value>Two eggs, a cup of flour and a cup of milk</value>
+  </data>
+  <data name="SampleNoteText" xml:space="preserve">
+    <value>This is only an example. In your app, an item opens its own page here. docs/lists.md explains how.</value>
+  </data>
+  <data name="ListLoading" xml:space="preserve">
+    <value>Loading</value>
+  </data>
+  <data name="ListEmpty" xml:space="preserve">
+    <value>There's nothing here yet</value>
+  </data>
+  <data name="ListFailed" xml:space="preserve">
+    <value>This list couldn't be loaded</value>
+  </data>
+  <data name="ListWidth" xml:space="preserve">
+    <value>Width of the list</value>
+  </data>
+  <!--#endif-->
+  <!--#if (explorerShell || mailShell)-->
   <data name="TryAgain" xml:space="preserve">
     <value>Try again</value>
   </data>

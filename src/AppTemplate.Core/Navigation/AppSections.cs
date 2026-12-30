@@ -17,6 +17,10 @@ public static class AppSections
         // The folders. Without this line, the explorer shell has nothing to show.
         new(NavigationSection.Folders, "SampleFolders", "\uE8B7", navigation => navigation.Navigate<FolderViewModel>()),
         //#endif
+        //#if (mailShell)
+        // This one has a list, from SampleNotes. See docs/lists.md.
+        new(NavigationSection.Notes, "SampleNotes", "\uE70B", navigation => navigation.Navigate<SampleNotesViewModel>()),
+        //#endif
         new(NavigationSection.Main, "Home", "\uE80F", navigation => navigation.Navigate<MainViewModel>()),
         new(NavigationSection.Settings, "Settings", "\uE713", navigation => navigation.Navigate<SettingsViewModel>(), IsFooter: true),
     };
