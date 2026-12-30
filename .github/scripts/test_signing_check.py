@@ -305,11 +305,70 @@ class SigningCheckTests(unittest.TestCase):
 
         lines = output.splitlines()
         hidden = [line for line in lines if line.startswith("::add-mask::")]
-        self.assertCountEqual(hidden, [f"::add-mask::{name}" for name in (PERSON, TEAM, "OLDPREFIX1", "100%25 Private")])
+        self.assertEqual(set(hidden), {f"::add-mask::{name}" for name in (PERSON, TEAM, "OLDPREFIX1", "100%25 Private")})
         self.assertEqual(lines[: len(hidden)], hidden, "GitHub only hides them in the lines that follow")
 
     def test_only_github_gets_to_see_the_names(self):
         self.assertNotIn("add-mask", self.run_main()[1])
+
+    def test_names_are_hidden_before_anything_can_go_wrong(self):
+        environment = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "GITHUB_ACTIONS": "true"}
+        for profile in ("bm90IGEgcHJvZmlsZQ==", self.profile(ExpirationDate="never")):
+            output = io.StringIO()
+            with self.subTest(profile=profile[:20]), contextlib.redirect_stdout(output):
+                with contextlib.suppress(TypeError):  # Apple's profiles have a date there
+                    signing_check.check(environment | {"PROFILE_BASE64": profile}, "iOS", "Prod", APP, self.now)
+                self.assertIn(f"::add-mask::{PERSON}\n", output.getvalue())
+
+    def test_a_missing_file_is_an_error(self):
+        there = {"P12_BASE64": self.p12, "P12_PASSWORD": PASSWORD, "PROFILE_BASE64": self.profile()}
+        for file, secret in (("P12_BASE64", "APPLE_DISTRIBUTION_P12_BASE64"), ("PROFILE_BASE64", "APPLE_PROVISIONING_PROFILE_BASE64")):
+            missing = {name: value for name, value in there.items() if name != file}
+            for environment in (missing, missing | {file: ""}):
+                with self.subTest(file=file, empty=file in environment):
+                    self.assert_one_error(signing_check.check(environment, "iOS", "Prod", APP, self.now), secret)
+
+    # ------------------------------------------------------------------ only hiding the names
+
+    def hide(self, **files: str) -> tuple[int, list[str]]:
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, {"P12_PASSWORD": PASSWORD, "GITHUB_ACTIONS": "true"} | files), contextlib.redirect_stdout(output):
+            code = signing_check.main(["--only-hide-names"])
+        return code, output.getvalue().splitlines()
+
+    def test_another_job_can_only_hide_the_names(self):
+        # What a Mac app from a website is signed with. The normal check rejects its profile.
+        self.make_certificate("website", f"Developer ID Application: {PERSON} ({TEAM})")
+        p12 = base64.b64encode(self.export("website")).decode()
+        profile = self.mac_profile(Name="Example Website", TeamIdentifier=[TEAM], ProvisionsAllDevices=True)
+        names = [f"::add-mask::{PERSON}", f"::add-mask::{TEAM}"]
+
+        for files, hidden in (({"P12_BASE64": p12}, names), ({"P12_BASE64": p12, "PROFILE_BASE64": profile}, [*names, "::add-mask::Example Website"])):
+            with self.subTest(files=list(files)):
+                code, lines = self.hide(**files)
+                self.assertEqual(code, 0, lines)
+                self.assertEqual({line for line in lines if "add-mask" in line}, set(hidden))
+
+    def test_hiding_nothing_is_an_error(self):
+        # An empty one is a secret that isn't set, or a typo in its name.
+        for files in ({}, {"P12_BASE64": ""}, {"P12_BASE64": "bm90IGEgcDEy"}, {"P12_BASE64": self.p12, "P12_PASSWORD": "wrong"}):
+            with self.subTest(files=files):
+                code, lines = self.hide(**files)
+                self.assertEqual(code, 1)
+                self.assertRegex(lines[-1], "^::error::.*P12_BASE64")
+
+    def test_a_file_that_cant_be_read_doesnt_keep_the_others_from_being_hidden(self):
+        code, lines = self.hide(PROFILE_BASE64="@profile", P12_BASE64=self.p12)
+
+        self.assertEqual(code, 1)
+        self.assertIn(f"::add-mask::{PERSON}", lines)
+        self.assertRegex(lines[-1], "^::error::PROFILE_BASE64")
+
+    def test_the_normal_check_still_needs_to_know_the_app(self):
+        for arguments in ([], ["--platform", "iOS", "--channel", "Prod"]):
+            with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+                signing_check.main(arguments)
+            self.assertEqual(stopped.exception.code, 2)
 
     def test_the_kind_of_a_certificate_stays_readable(self):
         for name, private in (
