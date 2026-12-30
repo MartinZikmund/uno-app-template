@@ -180,13 +180,14 @@ public class ExplorerViewModelTests
     [TestMethod]
     public void Open_ItemFailsToOpen_TheNextPageIsNotTakenForIt()
     {
-        ExplorerItem broken = new("broken", "", "", _ => throw new InvalidOperationException());
-        var open = () => _explorer.ViewModel.Open(broken);
+        _explorer.Contents["a"] = [new ExplorerItem("broken", "", "", _ => throw new InvalidOperationException())];
+        _explorer.Open("a");
+        var open = () => _explorer.Open("broken");
         open.Should().Throw<InvalidOperationException>();
 
         _explorer.Navigate<FakePageViewModel>("other");
 
-        _explorer.Shown.Should().Be("Library");
+        _explorer.Shown.Should().Be("Library/a");
     }
 
     [TestMethod]

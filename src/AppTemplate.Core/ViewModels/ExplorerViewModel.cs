@@ -63,7 +63,7 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial ExplorerPlace? Place { get; private set; }
 
-    /// <summary>Opens an entry of the open folder.</summary>
+    /// <summary>Opens an entry of the open folder. Does nothing if it isn't in there.</summary>
     public void Open(ExplorerEntry entry)
     {
         if (Place is not { } place)
@@ -78,7 +78,11 @@ public sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         }
         else if (entry is ExplorerItem item)
         {
-            Open(new(place.Folder, item, IsPageOpen: true), item.Open);
+            // The shell opens a row a moment after the click. By then, another folder may be open, or the item gone.
+            if (place.Folder.Entries.Exists(other => other.Id == item.Id))
+            {
+                Open(new(place.Folder, item, IsPageOpen: true), item.Open);
+            }
         }
         else if (place.Folder.Folders.FirstOrDefault(folder => folder.Folder.Id == entry.Id) is { } folder)
         {
