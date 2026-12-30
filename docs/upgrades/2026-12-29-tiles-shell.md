@@ -34,8 +34,10 @@ Only apps that want this shell. Skip this if yours has another one and should ke
    - `src/AppTemplate/Shells/TilesShell.xaml`, `TilesShell.xaml.cs`, `SectionTile.xaml` and `SectionTile.xaml.cs`
    - `src/AppTemplate/Shells/PageHost.xaml` and `PageHost.xaml.cs`, if you don't have them
    - `src/AppTemplate/Views/StartView.xaml` and `StartView.xaml.cs`
-   - `src/AppTemplate.Core/ViewModels/StartViewModel.cs` and `src/AppTemplate.Core/Infrastructure/TileLayout.cs`
-   - `tests/AppTemplate.Core.Tests/ViewModels/StartViewModelTests.cs` and `Infrastructure/TileLayoutTests.cs`
+   - `src/AppTemplate.Core/ViewModels/StartViewModel.cs`, and `LastInput.cs` and `TileLayout.cs` from
+     `src/AppTemplate.Core/Infrastructure/`
+   - `tests/AppTemplate.Core.Tests/ViewModels/StartViewModelTests.cs`, and `LastInputTests.cs` and `TileLayoutTests.cs` from
+     `tests/AppTemplate.Core.Tests/Infrastructure/`
    - `docs/tiles-shell.md` and `docs/shells.md`
 
 3. Delete the shell you have, such as `LeftShell.xaml` and `LeftShell.xaml.cs`, and what only the other shells use:

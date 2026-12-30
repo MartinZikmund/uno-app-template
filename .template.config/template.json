@@ -732,8 +732,10 @@
             "src/AppTemplate/Shells/TilesShell.*",
             "src/AppTemplate/Shells/SectionTile.*",
             "src/AppTemplate/Views/StartView.*",
+            "src/AppTemplate.Core/Infrastructure/LastInput.cs",
             "src/AppTemplate.Core/Infrastructure/TileLayout.cs",
             "src/AppTemplate.Core/ViewModels/StartViewModel.cs",
+            "tests/AppTemplate.Core.Tests/Infrastructure/LastInputTests.cs",
             "tests/AppTemplate.Core.Tests/Infrastructure/TileLayoutTests.cs",
             "tests/AppTemplate.Core.Tests/ViewModels/StartViewModelTests.cs",
             "docs/tiles-shell.md"

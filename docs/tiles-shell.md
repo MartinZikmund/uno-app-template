@@ -46,8 +46,11 @@ The app always opens on the tiles, not on the page from last time.
 
 ## Your pages
 
-The focus moves into a page that people opened without a mouse, to its first button or box. From there, arrow keys and remotes reach
-everything that can have the focus. Two things to know:
+The focus moves into a page that people opened with a keyboard or a remote, to its first button or box. From there, arrow keys and
+remotes reach everything that can have the focus. After a touch or a click it stays out of the page, because a text box there would
+open the on-screen keyboard. A dialog that a page shows while it opens has the focus first, and the page gets it afterwards.
+
+Two things to know:
 
 - A page with only text has nothing to move to, so a long text needs something to scroll it with.
 - In a page that scrolls, the arrow keys of a keyboard scroll first on Windows, and move on at the end. Tab always moves on.

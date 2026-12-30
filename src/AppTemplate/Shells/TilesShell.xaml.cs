@@ -1,3 +1,4 @@
+using AppTemplate.Core.Infrastructure;
 using AppTemplate.Core.ViewModels;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Input;
@@ -14,31 +15,22 @@ namespace AppTemplate.Shells;
 public sealed partial class TilesShell : UserControl, IShell
 {
     private readonly WindowShellViewModel _window;
-    private bool _isPointerUsed;
+    private readonly LastInput _lastInput = new();
+    private readonly PointerEventHandler _pointerPressed;
 
     public TilesShell(WindowShellViewModel window)
     {
         InitializeComponent();
         _window = window;
         PageHost.Initialize(window);
-        RootFrame.Navigating += RootFrame_Navigating;
         RootFrame.Navigated += RootFrame_Navigated;
+        _pointerPressed = (_, _) => _lastInput.OnPointer();
+        Loaded += TilesShell_Loaded;
 
         if (IsAndroidTv)
         {
             // Some TVs cut off the edges of the picture. Apple TV reports it as a safe area instead.
             Root.Padding = new(48, 27, 48, 27);
-        }
-
-        // Android and tvOS report their Back button to NavigationService themselves.
-        if (!OperatingSystem.IsAndroid() && !OperatingSystem.IsTvOS())
-        {
-            Loaded += (_, _) =>
-            {
-                // Not only the shell, because the focus may be in the title bar.
-                XamlRoot!.Content!.KeyDown -= Window_KeyDown;
-                XamlRoot.Content.KeyDown += Window_KeyDown;
-            };
         }
     }
 
@@ -46,17 +38,38 @@ public sealed partial class TilesShell : UserControl, IShell
 
     public Frame RootFrame => PageHost.Frame;
 
+    private void TilesShell_Loaded(object sender, RoutedEventArgs e)
+    {
+        // Not only the shell, because the title bar has a back button and can have the focus.
+        var window = XamlRoot!.Content!;
+
+        // Buttons mark both as handled, so ask for the handled ones too, or be earlier.
+        window.RemoveHandler(PointerPressedEvent, _pointerPressed);
+        window.AddHandler(PointerPressedEvent, _pointerPressed, handledEventsToo: true);
+        window.PreviewKeyDown -= Window_PreviewKeyDown;
+        window.PreviewKeyDown += Window_PreviewKeyDown;
+
+        // Android and tvOS report their Back button to NavigationService themselves.
+        if (!OperatingSystem.IsAndroid() && !OperatingSystem.IsTvOS())
+        {
+            window.KeyDown -= Window_KeyDown;
+            window.KeyDown += Window_KeyDown;
+        }
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyRoutedEventArgs e) => _lastInput.OnKey(e.OriginalKey, IsTextBox(e.OriginalSource));
+
     private void Window_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         var isBack = e.OriginalKey switch
         {
             VirtualKey.GoBack or VirtualKey.GamepadB => true,
             // In a text box, people want to leave the text box, not the page.
-            VirtualKey.Escape => e.OriginalSource is not (TextBox or PasswordBox or RichEditBox),
+            VirtualKey.Escape => !IsTextBox(e.OriginalSource),
             _ => false,
         };
 
-        if (isBack && IsDialogOpen())
+        if (isBack && GetOpenDialog() is not null)
         {
             // Otherwise, a browser would go back itself and leave the app.
             e.Handled = e.OriginalKey == VirtualKey.GoBack;
@@ -68,21 +81,41 @@ public sealed partial class TilesShell : UserControl, IShell
         }
     }
 
+    private static bool IsTextBox(object element) => element is TextBox or PasswordBox or RichEditBox;
+
     // A dialog without a button leaves the focus behind it.
-    private bool IsDialogOpen() => VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog);
+    private ContentDialog? GetOpenDialog() =>
+        VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Select(popup => popup.Child).OfType<ContentDialog>().FirstOrDefault();
 
     private DependencyObject? GetFocusedElement() => XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
 
-    private void RootFrame_Navigating(object sender, NavigatingCancelEventArgs e) =>
-        _isPointerUsed = GetFocusedElement() is Control { FocusState: FocusState.Pointer };
-
-    // The tile that had the focus is gone. Without a mouse, the way on starts in the page. With one, a text box there would
-    // open the on-screen keyboard.
+    // The tile that had the focus is gone. With keys, the way on starts in the page. After a touch, a text box there would open
+    // the on-screen keyboard.
     private void RootFrame_Navigated(object sender, NavigationEventArgs e)
     {
-        if (!_isPointerUsed && e.Content is Page page)
+        if (e.Content is not Page page)
+        {
+            return;
+        }
+
+        if (!_lastInput.IsPointer)
         {
             page.Loaded += Page_Loaded;
+        }
+        else if (!WindowShell.HasTitleBar && RootFrame.CanGoBack)
+        {
+            page.Loading += Page_Loading;
+        }
+    }
+
+    // If nothing has the focus, Uno gives it to the page's first control, and that opens the keyboard too. So the back button
+    // gets it: https://github.com/unoplatform/uno/issues/28091
+    private void Page_Loading(FrameworkElement sender, object args)
+    {
+        sender.Loading -= Page_Loading;
+        if (GetFocusedElement() is null)
+        {
+            (FocusManager.FindFirstFocusableElement(PageHost) as UIElement)?.Focus(FocusState.Programmatic);
         }
     }
 
@@ -90,9 +123,28 @@ public sealed partial class TilesShell : UserControl, IShell
     {
         var page = (Page)sender;
         page.Loaded -= Page_Loaded;
-        if (GetFocusedElement() is not { } focused || !focused.FindAscendants().Contains(page))
+        MoveFocusInto(page);
+    }
+
+    private void MoveFocusInto(Page page)
+    {
+        if (GetOpenDialog() is { } dialog)
+        {
+            // The page opened it while loading. It keeps the focus until it closes.
+            dialog.Closed += Dialog_Closed;
+        }
+        else if (GetFocusedElement() is not { } focused || !focused.FindAscendants().Contains(page))
         {
             (FocusManager.FindFirstFocusableElement(page) as UIElement)?.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void Dialog_Closed(ContentDialog sender, ContentDialogClosedEventArgs args)
+    {
+        sender.Closed -= Dialog_Closed;
+        if (RootFrame.Content is Page page)
+        {
+            MoveFocusInto(page);
         }
     }
 }
