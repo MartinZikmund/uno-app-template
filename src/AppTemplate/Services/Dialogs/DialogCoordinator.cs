@@ -40,9 +40,15 @@ public sealed class DialogCoordinator : IDialogCoordinator
 #if HAS_UNO
         // WinUI does it by itself. Uno will too: https://github.com/unoplatform/uno/pull/27846
         var focused = dialog.XamlRoot is null ? null : FocusManager.GetFocusedElement(dialog.XamlRoot) as UIElement;
-        var result = await dialog.ShowAsync();
-        focused?.Focus(FocusState.Programmatic);
-        return result;
+        dialog.Closed += ReturnFocus;
+        return await dialog.ShowAsync();
+
+        // Before anyone else hears that it's closed, so that a page can still move the focus somewhere better.
+        void ReturnFocus(ContentDialog sender, ContentDialogClosedEventArgs args)
+        {
+            sender.Closed -= ReturnFocus;
+            focused?.Focus(FocusState.Programmatic);
+        }
 #else
         return await dialog.ShowAsync();
 #endif
