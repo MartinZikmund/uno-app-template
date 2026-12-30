@@ -290,7 +290,7 @@
     <DataTemplate x:Key="ShellDrawing.tiles">
         <Canvas>
             <Path Data="M1,14 H139 V95 H1 Z M153,10 H199 V88 H153 Z" Fill="{ThemeResource DrawingPageBrush}" />
-            <Path Data="M53,34 h34 v25 h-34 Z M92,34 h34 v25 h-34 Z M14,64 h34 v25 h-34 Z M53,64 h34 v25 h-34 Z M92,64 h34 v25 h-34 Z M177,26 h17 v17 h-17 Z M158,47 h17 v17 h-17 Z M177,47 h17 v17 h-17 Z M158,68 h17 v17 h-17 Z M177,68 h17 v17 h-17 Z" Fill="{ThemeResource DrawingQuietBrush}" />
+            <Path Data="M53,34 h34 v25 h-34 Z M92,34 h34 v25 h-34 Z M14,64 h34 v25 h-34 Z M53,64 h34 v25 h-34 Z M92,64 h34 v25 h-34 Z M177,26 h17 v17 h-17 Z M158,47 h17 v17 h-17 Z M177,47 h17 v17 h-17 Z M158,68 h17 v17 h-17 Z M177,68 h17 v17 h-17 Z M119,20 h7 v7 h-7 Z M187,14 h7 v7 h-7 Z" Fill="{ThemeResource DrawingQuietBrush}" />
             <Path Data="M14,34 h34 v25 h-34 Z M158,26 h17 v17 h-17 Z" Fill="{ThemeResource DrawingAccentBrush}" />
             <Path
                 Data="M16,24 h30 M160,18 h16"

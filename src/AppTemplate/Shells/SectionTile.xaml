@@ -1,0 +1,157 @@
+﻿<Button
+    x:Class="AppTemplate.Shells.SectionTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Button.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <!--  The text on them is white, so keep them dark enough for a contrast of 4.5.  -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="Tile1Brush" Color="#0F6CBD" />
+                    <SolidColorBrush x:Key="Tile2Brush" Color="#8256B0" />
+                    <SolidColorBrush x:Key="Tile3Brush" Color="#0E7A4B" />
+                    <SolidColorBrush x:Key="Tile4Brush" Color="#B3470F" />
+                    <SolidColorBrush x:Key="Tile5Brush" Color="#A4262C" />
+                    <SolidColorBrush x:Key="Tile6Brush" Color="#4A62DB" />
+                    <SolidColorBrush x:Key="TileForegroundBrush" Color="White" />
+                    <SolidColorBrush x:Key="TileBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TilePointerOverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TilePointerOverBrush" Color="#1A000000" />
+                    <SolidColorBrush x:Key="TilePressedBrush" Color="#33000000" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="Tile1Brush" Color="#0F5EA3" />
+                    <SolidColorBrush x:Key="Tile2Brush" Color="#6F4A98" />
+                    <SolidColorBrush x:Key="Tile3Brush" Color="#0C6A41" />
+                    <SolidColorBrush x:Key="Tile4Brush" Color="#9A3D0D" />
+                    <SolidColorBrush x:Key="Tile5Brush" Color="#8E2126" />
+                    <SolidColorBrush x:Key="Tile6Brush" Color="#4055BE" />
+                    <SolidColorBrush x:Key="TileForegroundBrush" Color="White" />
+                    <SolidColorBrush x:Key="TileBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TilePointerOverBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TilePointerOverBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="TilePressedBrush" Color="#26000000" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <StaticResource x:Key="Tile1Brush" ResourceKey="SystemColorButtonFaceColorBrush" />
+                    <StaticResource x:Key="Tile2Brush" ResourceKey="SystemColorButtonFaceColorBrush" />
+                    <StaticResource x:Key="Tile3Brush" ResourceKey="SystemColorButtonFaceColorBrush" />
+                    <StaticResource x:Key="Tile4Brush" ResourceKey="SystemColorButtonFaceColorBrush" />
+                    <StaticResource x:Key="Tile5Brush" ResourceKey="SystemColorButtonFaceColorBrush" />
+                    <StaticResource x:Key="Tile6Brush" ResourceKey="SystemColorButtonFaceColorBrush" />
+                    <StaticResource x:Key="TileForegroundBrush" ResourceKey="SystemColorButtonTextColorBrush" />
+                    <StaticResource x:Key="TileBorderBrush" ResourceKey="SystemColorButtonTextColorBrush" />
+                    <StaticResource x:Key="TilePointerOverBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
+                    <SolidColorBrush x:Key="TilePointerOverBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TilePressedBrush" Color="Transparent" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <Style x:Key="TileStyle" TargetType="Button">
+                <Setter Property="Foreground" Value="{ThemeResource TileForegroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource TileBorderBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+                <Setter Property="Padding" Value="14" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+                <!--  Easy to see from a sofa, and all of it is outside the tile, where the tile's color doesn't matter.  -->
+                <Setter Property="FocusVisualMargin" Value="-7" />
+                <Setter Property="FocusVisualPrimaryThickness" Value="4" />
+                <Setter Property="FocusVisualSecondaryThickness" Value="1" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid
+                                x:Name="RootGrid"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <Border x:Name="Overlay" />
+                                <ContentPresenter
+                                    Padding="{TemplateBinding Padding}"
+                                    Content="{TemplateBinding Content}"
+                                    Foreground="{TemplateBinding Foreground}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Overlay.Background" Value="{ThemeResource TilePointerOverBrush}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource TilePointerOverBorderBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Overlay.Background" Value="{ThemeResource TilePressedBrush}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource TilePointerOverBorderBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style
+                x:Key="Tile1Style"
+                BasedOn="{StaticResource TileStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource Tile1Brush}" />
+            </Style>
+            <Style
+                x:Key="Tile2Style"
+                BasedOn="{StaticResource TileStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource Tile2Brush}" />
+            </Style>
+            <Style
+                x:Key="Tile3Style"
+                BasedOn="{StaticResource TileStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource Tile3Brush}" />
+            </Style>
+            <Style
+                x:Key="Tile4Style"
+                BasedOn="{StaticResource TileStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource Tile4Brush}" />
+            </Style>
+            <Style
+                x:Key="Tile5Style"
+                BasedOn="{StaticResource TileStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource Tile5Brush}" />
+            </Style>
+            <Style
+                x:Key="Tile6Style"
+                BasedOn="{StaticResource TileStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource Tile6Brush}" />
+            </Style>
+        </ResourceDictionary>
+    </Button.Resources>
+
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <FontIcon
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            FontSize="32"
+            Glyph="{x:Bind Glyph}" />
+        <TextBlock
+            Grid.Row="1"
+            HorizontalAlignment="Left"
+            FontSize="20"
+            FontWeight="SemiBold"
+            MaxLines="2"
+            Text="{x:Bind Title}"
+            TextTrimming="CharacterEllipsis"
+            TextWrapping="Wrap" />
+    </Grid>
+</Button>

@@ -59,7 +59,8 @@
         { "choice": "single", "displayName": "Single page", "description": "One page fills the window. For small tools, such as a calculator or a timer." },
         { "choice": "explorer", "displayName": "Explorer", "description": "Folders, a list and details, like File Explorer. For content in levels." },
         { "choice": "canvas", "displayName": "Canvas", "description": "The page fills the window. Sections, tools and details float over it. For maps, drawings and photos." },
-        { "choice": "mail", "displayName": "List and reading pane", "description": "The sections as icons, a list, and the open item next to it, like Outlook. For messages, notes or recipes." }
+        { "choice": "mail", "displayName": "List and reading pane", "description": "The sections as icons, a list, and the open item next to it, like Outlook. For messages, notes or recipes." },
+        { "choice": "tiles", "displayName": "Tiles", "description": "The app starts with big tiles, one for each section. For TVs, kiosks and children." }
       ]
     },
     "leftShell": { "type": "computed", "value": "(shell == left)" },
@@ -71,6 +72,7 @@
     "explorerShell": { "type": "computed", "value": "(shell == explorer)" },
     "canvasShell": { "type": "computed", "value": "(shell == canvas)" },
     "mailShell": { "type": "computed", "value": "(shell == mail)" },
+    "tilesShell": { "type": "computed", "value": "(shell == tiles)" },
 
     "title": {
       "type": "parameter",
@@ -660,7 +662,7 @@
           ]
         },
         {
-          "condition": "(storeShell || tabsShell || menuShell || singleShell || explorerShell || canvasShell)",
+          "condition": "(storeShell || tabsShell || menuShell || singleShell || explorerShell || canvasShell || tilesShell)",
           "exclude": [
             "src/AppTemplate/Shells/NavigationViewSections.cs"
           ]
@@ -694,13 +696,13 @@
           ]
         },
         {
-          "condition": "(tabsShell || menuShell || canvasShell)",
+          "condition": "(tabsShell || menuShell || canvasShell || tilesShell)",
           "exclude": [
             "src/AppTemplate/Shells/BottomBar.*"
           ]
         },
         {
-          "condition": "(tabsShell || menuShell)",
+          "condition": "(tabsShell || menuShell || tilesShell)",
           "exclude": [
             "src/AppTemplate/Shells/SectionButton.*"
           ]
@@ -739,6 +741,21 @@
             "src/AppTemplate.Core/ViewModels/SampleNoteViewModel.cs",
             "tests/AppTemplate.Core.Tests/Lists/**",
             "docs/lists.md"
+          ]
+        },
+        {
+          "condition": "(!tilesShell)",
+          "exclude": [
+            "src/AppTemplate/Shells/TilesShell.*",
+            "src/AppTemplate/Shells/SectionTile.*",
+            "src/AppTemplate/Views/StartView.*",
+            "src/AppTemplate.Core/Infrastructure/LastInput.cs",
+            "src/AppTemplate.Core/Infrastructure/TileLayout.cs",
+            "src/AppTemplate.Core/ViewModels/StartViewModel.cs",
+            "tests/AppTemplate.Core.Tests/Infrastructure/LastInputTests.cs",
+            "tests/AppTemplate.Core.Tests/Infrastructure/TileLayoutTests.cs",
+            "tests/AppTemplate.Core.Tests/ViewModels/StartViewModelTests.cs",
+            "docs/tiles-shell.md"
           ]
         },
         {

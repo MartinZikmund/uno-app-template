@@ -77,6 +77,10 @@ This app starts in a list, so many people never open the main page. `AskForRatin
 same when the user comes back to a list, by closing an item or from another section. If you have a better moment, remove that
 too.
 <!--#endif-->
+<!--#if (tilesShell)-->
+
+In this app, the main page is the one with the tiles.
+<!--#endif-->
 
 ## What the stores don't allow
 

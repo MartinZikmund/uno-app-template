@@ -8,6 +8,9 @@ public enum NavigationSection
     //#if (mailShell)
     Notes,
     //#endif
+    //#if (tilesShell)
+    Start,
+    //#endif
     Main,
     Settings,
 }
