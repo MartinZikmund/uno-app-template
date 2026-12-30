@@ -154,6 +154,36 @@ public class FolderNodeTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task LoadAsync_EntryIsMissingOrHasNoId_CanBeTriedAgain(bool isMissing)
+    {
+        var good = _explorer.Contents[""];
+        _explorer.Contents[""] = [.. good, isMissing ? null! : Item(null!)];
+
+        await Root.LoadAsync();
+        Root.HasFailed.Should().BeTrue();
+        Root.HasEntries.Should().BeFalse();
+
+        _explorer.Contents[""] = good;
+        await Root.LoadAsync();
+        Root.HasFailed.Should().BeFalse();
+        Root.HasEntries.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task LoadAsync_TwoFoldersWithTheSameId_AreOneInTheTree()
+    {
+        _explorer.Contents[""] = [Folder("a"), Folder("a"), Folder("b")];
+
+        await Root.LoadAsync();
+        Root.Folders.Select(folder => folder.Folder.Id).Should().Equal("a", "b");
+
+        await Root.LoadAsync(again: true);
+        Root.Folders.Select(folder => folder.Folder.Id).Should().Equal("a", "b");
+    }
+
+    [TestMethod]
     public async Task LoadAsync_AgainAndItFails_ShowsTheErrorInsteadOfTheOldList()
     {
         await Root.LoadAsync();

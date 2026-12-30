@@ -180,13 +180,14 @@ public class ExplorerViewModelTests
     [TestMethod]
     public void Open_ItemFailsToOpen_TheNextPageIsNotTakenForIt()
     {
-        ExplorerItem broken = new("broken", "", "", _ => throw new InvalidOperationException());
-        var open = () => _explorer.ViewModel.Open(broken);
+        _explorer.Contents["a"] = [new ExplorerItem("broken", "", "", _ => throw new InvalidOperationException())];
+        _explorer.Open("a");
+        var open = () => _explorer.Open("broken");
         open.Should().Throw<InvalidOperationException>();
 
         _explorer.Navigate<FakePageViewModel>("other");
 
-        _explorer.Shown.Should().Be("Library");
+        _explorer.Shown.Should().Be("Library/a");
     }
 
     [TestMethod]
@@ -398,6 +399,33 @@ public class ExplorerViewModelTests
         isOpened.Should().BeFalse();
         _explorer.Pages.Should().Equal("");
         _explorer.Shown.Should().Be("Library");
+    }
+
+    [TestMethod]
+    public void Open_ItemAfterAnotherFolderOpened_DoesNothing()
+    {
+        // The shell opens a row a moment after the click.
+        _explorer.Open("a");
+        var item = _explorer.ViewModel.Place!.Folder.Entries.First(entry => entry.Id == "x");
+        _explorer.ViewModel.Open(_explorer.ViewModel.Root.Folders[1]);
+
+        _explorer.ViewModel.Open(item);
+
+        _explorer.Pages.Should().Equal("", "a", "b");
+        _explorer.Shown.Should().Be("Library/b");
+    }
+
+    [TestMethod]
+    public async Task Open_ItemAfterItsFolderLoadedAgain_OpensIt()
+    {
+        _explorer.Open("a");
+        var item = _explorer.ViewModel.Place!.Folder.Entries.First(entry => entry.Id == "x");
+        _explorer.Contents["a"] = [Item("new"), Item("x")];
+        await _explorer.ViewModel.ReloadAsync();
+
+        _explorer.ViewModel.Open(item);
+
+        _explorer.Shown.Should().Be("Library/a [x]");
     }
 
     [TestMethod]
