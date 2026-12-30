@@ -143,20 +143,11 @@ variable called `isPageFocused`.
        {
            if (GetFocusedElement() is TreeViewItem { FocusState: var focusState } row)
            {
-               // The same state again would do nothing.
+               // The same state again would do nothing. Another one doesn't scroll, because the row has the focus already.
                row.Focus(focusState == FocusState.Pointer ? FocusState.Keyboard : FocusState.Pointer);
                row.Focus(focusState);
            }
        }
-   #endif
-   ```
-
-   And in the constructor, below the line `List.LostFocus += List_FocusChanged;`:
-
-   ```csharp
-   #if HAS_UNO
-           Tree.Expanding += (_, _) => RepairArrowKeys();
-           Tree.Collapsed += (_, _) => RepairArrowKeys();
    #endif
    ```
 
@@ -173,6 +164,6 @@ variable called `isPageFocused`.
 dotnet test tests/AppTemplate.Core.Tests/AppTemplate.Core.Tests.csproj
 ```
 
-Run the app on desktop, open a folder, and change the theme in the settings. When you come back, you can read every row. In the
-tree, click a folder that has another one above it with folders inside, close that one with its arrow, and press Down: the next
-folder gets the focus.
+Run the app on desktop, open a folder, and change the theme in the settings. When you come back, you can read every row. If your
+folders change while the app runs, click one in the tree, add another above it, call `ReloadAsync`, and press Down: the next folder
+gets the focus.

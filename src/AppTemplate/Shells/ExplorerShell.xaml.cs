@@ -62,10 +62,6 @@ public sealed partial class ExplorerShell : UserControl, IShell
         TreePane.PaneClosed += TreePane_PaneClosed;
         List.GotFocus += List_FocusChanged;
         List.LostFocus += List_FocusChanged;
-#if HAS_UNO
-        Tree.Expanding += (_, _) => RepairArrowKeys();
-        Tree.Collapsed += (_, _) => RepairArrowKeys();
-#endif
         AddShortcuts();
         PageFrame.Navigating += PageFrame_Navigating;
         PageFrame.Navigated += PageFrame_Navigated;
@@ -508,7 +504,7 @@ public sealed partial class ExplorerShell : UserControl, IShell
     {
         if (GetFocusedElement() is TreeViewItem { FocusState: var focusState } row)
         {
-            // The same state again would do nothing.
+            // The same state again would do nothing. Another one doesn't scroll, because the row has the focus already.
             row.Focus(focusState == FocusState.Pointer ? FocusState.Keyboard : FocusState.Pointer);
             row.Focus(focusState);
         }
