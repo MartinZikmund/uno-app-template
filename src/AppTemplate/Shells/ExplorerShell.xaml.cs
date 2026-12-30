@@ -62,6 +62,10 @@ public sealed partial class ExplorerShell : UserControl, IShell
         TreePane.PaneClosed += TreePane_PaneClosed;
         List.GotFocus += List_FocusChanged;
         List.LostFocus += List_FocusChanged;
+#if HAS_UNO
+        Tree.Expanding += (_, _) => RepairArrowKeys();
+        Tree.Collapsed += (_, _) => RepairArrowKeys();
+#endif
         AddShortcuts();
         PageFrame.Navigating += PageFrame_Navigating;
         PageFrame.Navigated += PageFrame_Navigated;
@@ -444,10 +448,8 @@ public sealed partial class ExplorerShell : UserControl, IShell
         var children = folder.Folders.Select(child => _treeNodes.GetValueOrDefault(child) ?? CreateTreeNode(child)).ToList();
         if (!node.Children.SequenceEqual(children))
         {
-            // Folders that are only new leave the rows of the others alone, and focus with them.
-            var isOnlyNew = children.Intersect(node.Children).SequenceEqual(node.Children);
             var focusState = GetFocusState(Tree);
-            var focused = !isOnlyNew && GetFocusedElement() is TreeViewItem row ? Tree.NodeFromContainer(row) : null;
+            var focused = GetFocusedElement() is TreeViewItem row ? Tree.NodeFromContainer(row) : null;
 
             // One by one, because a node collapses when its children are cleared.
             foreach (var removed in node.Children.Except(children).ToList())
@@ -474,9 +476,20 @@ public sealed partial class ExplorerShell : UserControl, IShell
             SelectOpenFolder();
             if (focused is not null)
             {
-                // The row of a folder that moved is a new one, and focus went elsewhere.
+                // The row of a folder that moved is a new one, and focus went elsewhere. When rows come or go above the open
+                // folder, the tree moves focus to that one.
                 Tree.UpdateLayout();
+                if (Tree.ContainerFromNode(focused) is null)
+                {
+                    // Or it's out of view, because many rows came above it.
+                    Tree.FindDescendant<TreeViewList>()?.ScrollIntoView(focused);
+                    Tree.UpdateLayout();
+                }
+
                 (Tree.ContainerFromNode(focused) as Control ?? Tree).Focus(focusState);
+#if HAS_UNO
+                RepairArrowKeys();
+#endif
             }
         }
 
@@ -487,6 +500,20 @@ public sealed partial class ExplorerShell : UserControl, IShell
             node.IsExpanded = false;
         }
     }
+
+#if HAS_UNO
+    // Uno's arrow keys go on from where the row was when it got the focus, so it gets it again after rows came or went above.
+    // This can go once https://github.com/unoplatform/uno/pull/26867 is in the app's Uno version.
+    private void RepairArrowKeys()
+    {
+        if (GetFocusedElement() is TreeViewItem { FocusState: var focusState } row)
+        {
+            // The same state again would do nothing.
+            row.Focus(focusState == FocusState.Pointer ? FocusState.Keyboard : FocusState.Pointer);
+            row.Focus(focusState);
+        }
+    }
+#endif
 
     private void Tree_Expanding(TreeView sender, TreeViewExpandingEventArgs args) => _ = ((FolderNode)args.Node.Content).LoadAsync();
 
