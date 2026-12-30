@@ -5,6 +5,9 @@ using AppTemplate.Core.Commands;
 using AppTemplate.Core.Explorer;
 //#endif
 using AppTemplate.Core.Infrastructure;
+//#if (mailShell)
+using AppTemplate.Core.Lists;
+//#endif
 using AppTemplate.Core.Models;
 using AppTemplate.Core.Navigation;
 using AppTemplate.Core.Services;
@@ -235,6 +238,10 @@ public partial class App : Application, IApplication
             service.RegisterView(typeof(Views.FolderView), typeof(FolderViewModel));
             service.RegisterView(typeof(Views.SampleItemView), typeof(SampleItemViewModel));
             //#endif
+            //#if (mailShell)
+            service.RegisterView(typeof(Views.SampleNotesView), typeof(SampleNotesViewModel));
+            service.RegisterView(typeof(Views.SampleNoteView), typeof(SampleNoteViewModel));
+            //#endif
             return service;
         });
 
@@ -268,6 +275,11 @@ public partial class App : Application, IApplication
         //#if (canvasShell)
         services.AddScoped<IShell, CanvasShell>();
         //#endif
+        //#if (mailShell)
+        services.AddScoped<IShell, MailShell>();
+        services.AddScoped<ListsViewModel>();
+        services.AddScoped<IListSource, SampleNotes>();
+        //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);
         //#endif
@@ -288,6 +300,10 @@ public partial class App : Application, IApplication
         //#if (explorerShell)
         services.AddTransient<FolderViewModel>();
         services.AddTransient<SampleItemViewModel>();
+        //#endif
+        //#if (mailShell)
+        services.AddTransient<SampleNotesViewModel>();
+        services.AddTransient<SampleNoteViewModel>();
         //#endif
     }
 

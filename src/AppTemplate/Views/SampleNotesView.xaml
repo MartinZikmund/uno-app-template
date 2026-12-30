@@ -1,0 +1,25 @@
+﻿<local:SampleNotesViewBase
+    x:Class="AppTemplate.Views.SampleNotesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AppTemplate.Views"
+    xmlns:markup="using:AppTemplate.Markup">
+
+    <!--  Next to the list while no note is open. Phones show only the list.  -->
+    <StackPanel
+        Margin="24"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Spacing="16"
+        Visibility="{x:Bind ViewModel.Lists.Place.List.HasRows, Mode=OneWay}">
+        <FontIcon
+            FontSize="48"
+            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+            Glyph="&#xE70B;" />
+        <TextBlock
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{markup:Localize Key=NothingOpen}"
+            TextAlignment="Center"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</local:SampleNotesViewBase>

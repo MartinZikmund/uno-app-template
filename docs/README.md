@@ -47,6 +47,9 @@ One page per topic. Keep it that way.
 <!--#if (languagePicker)-->
 - [language-picker.md](./language-picker.md) — choosing the app's language in Settings, why that needs a restart, and what it costs on the web.
 <!--#endif-->
+<!--#if (mailShell)-->
+- [lists.md](./lists.md) — the list and the open item next to it: showing your own list, its pages, and what happens after a change.
+<!--#endif-->
 - [localization.md](./localization.md) — adding strings and languages, reading them from XAML, view models and converters, and texts with a number.
 <!--#if (fileLogging)-->
 - [logging.md](./logging.md): the log file, crash handlers, the error dialog and "Open logs folder".
