@@ -92,7 +92,12 @@ public sealed partial class FolderNode : ObservableObject
             {
                 await Task.Delay(pause, _windowClosed);
                 _isOutdated = false;
-                entries = [.. await _source.GetEntriesAsync(Parent is null ? null : Folder, _windowClosed)];
+                List<ExplorerEntry> result = [.. await _source.GetEntriesAsync(Parent is null ? null : Folder, _windowClosed)];
+
+                // The shell would fail on it later, when nobody could show the error anymore.
+                entries = result.TrueForAll(entry => entry?.Id is not null)
+                    ? result
+                    : throw new InvalidOperationException("The source returned an entry without an id.");
             }
             catch (OperationCanceledException) when (_windowClosed.IsCancellationRequested)
             {
@@ -106,7 +111,7 @@ public sealed partial class FolderNode : ObservableObject
             if (entries is not null)
             {
                 // Only the last result decides that a folder is gone. The next one may have it again.
-                List<FolderNode> folders = [.. entries.OfType<ExplorerFolder>().Select(GetNode)];
+                List<FolderNode> folders = [.. entries.OfType<ExplorerFolder>().DistinctBy(folder => folder.Id).Select(GetNode)];
                 Folders = _isOutdated ? [.. Folders.Union(folders)] : folders;
                 Entries = entries;
             }

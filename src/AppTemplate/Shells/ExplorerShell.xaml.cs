@@ -172,7 +172,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
             BringPlaceIntoView();
         }
 
-        if (_focusToMove != FocusState.Unfocused)
+        // The page may have focused something itself. On Uno it already has, in WinUI it does so after this.
+        var isPageFocused = PageFrame.Content is FrameworkElement page && GetFocusState(page) != FocusState.Unfocused;
+        if (_focusToMove != FocusState.Unfocused && !isPageFocused)
         {
             FocusContent(_focusToMove, _wasPageFocused && ViewModel.Place is { IsPageOpen: true });
         }
@@ -442,10 +444,8 @@ public sealed partial class ExplorerShell : UserControl, IShell
         var children = folder.Folders.Select(child => _treeNodes.GetValueOrDefault(child) ?? CreateTreeNode(child)).ToList();
         if (!node.Children.SequenceEqual(children))
         {
-            // Folders that are only new leave the rows of the others alone, and focus with them.
-            var isOnlyNew = children.Intersect(node.Children).SequenceEqual(node.Children);
             var focusState = GetFocusState(Tree);
-            var focused = !isOnlyNew && GetFocusedElement() is TreeViewItem row ? Tree.NodeFromContainer(row) : null;
+            var focused = GetFocusedElement() is TreeViewItem row ? Tree.NodeFromContainer(row) : null;
 
             // One by one, because a node collapses when its children are cleared.
             foreach (var removed in node.Children.Except(children).ToList())
@@ -472,9 +472,20 @@ public sealed partial class ExplorerShell : UserControl, IShell
             SelectOpenFolder();
             if (focused is not null)
             {
-                // The row of a folder that moved is a new one, and focus went elsewhere.
+                // The row of a folder that moved is a new one, and focus went elsewhere. When rows come or go above the open
+                // folder, the tree moves focus to that one.
                 Tree.UpdateLayout();
+                if (Tree.ContainerFromNode(focused) is null)
+                {
+                    // Or it's out of view, because many rows came above it.
+                    Tree.FindDescendant<TreeViewList>()?.ScrollIntoView(focused);
+                    Tree.UpdateLayout();
+                }
+
                 (Tree.ContainerFromNode(focused) as Control ?? Tree).Focus(focusState);
+#if HAS_UNO
+                RepairArrowKeys();
+#endif
             }
         }
 
@@ -485,6 +496,20 @@ public sealed partial class ExplorerShell : UserControl, IShell
             node.IsExpanded = false;
         }
     }
+
+#if HAS_UNO
+    // Uno's arrow keys go on from where the row was when it got the focus, so it gets it again after rows came or went above.
+    // This can go once https://github.com/unoplatform/uno/pull/26867 is in the app's Uno version.
+    private void RepairArrowKeys()
+    {
+        if (GetFocusedElement() is TreeViewItem { FocusState: var focusState } row)
+        {
+            // The same state again would do nothing. Another one doesn't scroll, because the row has the focus already.
+            row.Focus(focusState == FocusState.Pointer ? FocusState.Keyboard : FocusState.Pointer);
+            row.Focus(focusState);
+        }
+    }
+#endif
 
     private void Tree_Expanding(TreeView sender, TreeViewExpandingEventArgs args) => _ = ((FolderNode)args.Node.Content).LoadAsync();
 
@@ -726,7 +751,20 @@ public sealed partial class ExplorerShell : UserControl, IShell
         AutomationProperties.SetAutomationId(args.ItemContainer, id);
         AutomationProperties.SetName(args.ItemContainer, name);
         AutomationProperties.SetHelpText(args.ItemContainer, args.Item is ExplorerFolder ? Localizer.Instance["Folder"] : "");
+#if HAS_UNO
+        ForgetTextColor(args.ItemContainer);
+#endif
     }
+
+#if HAS_UNO
+    // A row, or a button from code, remembers the text color it was made with. After a change between light and dark, nobody
+    // could read it: https://github.com/unoplatform/uno/issues/24868
+    private void ForgetTextColor(FrameworkElement element)
+    {
+        element.RequestedTheme = ActualTheme;
+        element.RequestedTheme = ElementTheme.Default;
+    }
+#endif
 
     private Button CreateButton(SectionItem section)
     {
@@ -741,6 +779,9 @@ public sealed partial class ExplorerShell : UserControl, IShell
         AutomationProperties.SetName(button, section.Title);
         ToolTipService.SetToolTip(button, section.Title);
         button.Click += (_, _) => _sections.Choose(section);
+#if HAS_UNO
+        button.Loaded += (_, _) => ForgetTextColor(button);
+#endif
         return button;
     }
 }

@@ -242,6 +242,9 @@ public partial class App : Application, IApplication
             service.RegisterView(typeof(Views.SampleNotesView), typeof(SampleNotesViewModel));
             service.RegisterView(typeof(Views.SampleNoteView), typeof(SampleNoteViewModel));
             //#endif
+            //#if (tilesShell)
+            service.RegisterView(typeof(Views.StartView), typeof(StartViewModel));
+            //#endif
             return service;
         });
 
@@ -279,6 +282,10 @@ public partial class App : Application, IApplication
         services.AddScoped<IShell, MailShell>();
         services.AddScoped<ListsViewModel>();
         services.AddScoped<IListSource, SampleNotes>();
+        //#endif
+        //#if (tilesShell)
+        services.AddScoped<IShell, TilesShell>();
+        services.AddScoped<StartViewModel>();
         //#endif
         //#if (false)
         RepositoryShells.KeepChosen(services);

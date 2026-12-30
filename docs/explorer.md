@@ -45,8 +45,8 @@ thing from you in their place: what's in a folder.
 `INotesApi` and `NoteViewModel` are only examples, they aren't in the app.
 
 The shell calls your source when somebody opens a folder or expands it in the tree for the first time, and remembers the
-result. You don't have to handle errors: if the source throws, the shell says that the folder couldn't be loaded and offers
-to try again.
+result. You don't have to handle errors: if the source throws, or an entry has no id, the shell says that the folder couldn't
+be loaded and offers to try again.
 
 | What the source passes | What it's for |
 |---|---|

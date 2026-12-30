@@ -16,6 +16,9 @@ public partial class WindowShellViewModel : ObservableObject
     //#if (rating)
     private bool _mainPageShown;
     private bool _mainPageLeft;
+    //#if (tilesShell)
+    private bool _hasTiles;
+    //#endif
     //#if (tabsShell)
     private int _pagesShown;
     //#endif
@@ -126,7 +129,13 @@ public partial class WindowShellViewModel : ObservableObject
         SkipNextRating = false;
         var shown = ++_pagesShown;
         //#endif
-        if (page is not MainViewModel)
+        var isMainPage =
+            //#if (tilesShell)
+            // People come back to the tiles, so the page behind the first one is like any other.
+            (_hasTiles |= page is StartViewModel) ? page is StartViewModel :
+            //#endif
+            page is MainViewModel;
+        if (!isMainPage)
         {
             _mainPageLeft = _mainPageShown;
             return;

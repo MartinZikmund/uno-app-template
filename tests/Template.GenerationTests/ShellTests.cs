@@ -17,6 +17,7 @@ public class ShellTests
         ["explorer"] = "ExplorerShell",
         ["canvas"] = "CanvasShell",
         ["mail"] = "MailShell",
+        ["tiles"] = "TilesShell",
     };
 
     public static IEnumerable<object[]> Choices => _shells.Keys.Select(choice => new object[] { choice });

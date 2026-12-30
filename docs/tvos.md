@@ -38,6 +38,9 @@ The Dev badge stays inside the icon's parallax safe zone - see [dev-assets.md](.
 - **Input is focus-driven.** People use the Siri Remote, not touch or a pointer, so check that every
   page can be reached and used with focus alone. The template's pages have not been reviewed for this
   yet, and the smoke test below only proves the app starts.
+<!--#if (tilesShell)-->
+  This app's shell is made for a remote, but nobody has tried it on an Apple TV. See [tiles-shell.md](./tiles-shell.md).
+<!--#endif-->
 <!--#if (share)-->
 - **There is no share sheet.** `ShareService.ShareAsync` does nothing on tvOS.
 <!--#endif-->
