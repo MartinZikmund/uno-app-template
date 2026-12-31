@@ -972,7 +972,8 @@
             "tests/AppTemplate.Core.Tests/Packaging/StoreWorkflowTests.cs",
             "tests/AppTemplate.Core.Tests/Packaging/CloudflareWorkflowTests.cs",
             "tests/AppTemplate.Core.Tests/Packaging/WindowsSigningWorkflowTests.cs",
-            "tests/AppTemplate.Core.Tests/Packaging/PublishOnceWorkflowTests.cs"
+            "tests/AppTemplate.Core.Tests/Packaging/PublishOnceWorkflowTests.cs",
+            "tests/AppTemplate.Core.Tests/Packaging/PrepareReleaseWorkflowTests.cs"
           ]
         },
         {
