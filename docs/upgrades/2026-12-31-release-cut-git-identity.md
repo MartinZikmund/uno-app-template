@@ -22,7 +22,8 @@ Now it gives you the link to open the pull request yourself, and starts the rele
 
 ## Who is affected
 
-Apps with `.github/workflows/prepare-release.yml`. Skip this if its `Preflight` step already passes.
+Apps with `.github/workflows/prepare-release.yml`. If its `Preflight` step already
+passes, skip steps 1 and 2, but still do step 3.
 
 ## Steps
 
