@@ -103,7 +103,8 @@ While a dialog is open, shortcuts do nothing. Otherwise, Alt+Left is Back and Al
 - If `KeyboardTests` fails after an update of Uno, `Keyboard.GetModifiers` can't find a property of Uno's any more. Enter its new
   name there.
 <!--#if (hasWasm)-->
-- In a browser on a Mac, it's the same as on macOS.
+- In a browser on a Mac, it's the same as on macOS. The browser's own Back button works too, see
+  [browser-back.md](./browser-back.md).
 <!--#endif-->
 <!--#if (hasIos)-->
 - On iOS, shortcuts do nothing: Uno doesn't pass on the keys of a hardware keyboard there yet

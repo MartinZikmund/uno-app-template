@@ -22,10 +22,23 @@ public sealed class NavigationService : INavigationService
     private Frame? _openFrame;
     private bool _backRequestedSubscribed;
 #endif
+    //#if (hasWasm)
+#if __WASM__
+    private readonly BrowserBack? _browserBack;
+#endif
+    //#endif
 
     public NavigationService(IFrameProvider frameProvider)
     {
         _frameProvider = frameProvider;
+        //#if (hasWasm)
+#if __WASM__
+        if (OperatingSystem.IsBrowser())
+        {
+            _browserBack = BrowserHistory.Connect();
+        }
+#endif
+        //#endif
     }
 
     private Frame Frame => _frameProvider.Frame;
@@ -171,6 +184,12 @@ public sealed class NavigationService : INavigationService
 			manager.BackRequested -= OnBackRequested;
 			_backRequestedSubscribed = false;
 		}
+		//#if (hasWasm)
+#if __WASM__
+
+		_browserBack?.Update(Frame.BackStackDepth);
+#endif
+		//#endif
 	}
 
 	private void OnBackRequested(object? sender, BackRequestedEventArgs e)

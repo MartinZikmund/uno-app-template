@@ -633,7 +633,10 @@
             ".github/actions/prepare-wasm-assets/**",
             "wrangler.jsonc",
             "docs/deployment.md",
+            "docs/browser-back.md",
             "docs/web-first-load.md",
+            "src/AppTemplate.Core/Navigation/BrowserBack.cs",
+            "tests/AppTemplate.Core.Tests/Navigation/BrowserBackTests.cs",
             "tests/AppTemplate.Core.Tests/Packaging/CloudflareWorkflowTests.cs"
           ]
         },
