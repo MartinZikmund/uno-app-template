@@ -145,10 +145,15 @@ jobs:
             b="chore/bump-version-after-$(basename "$RELEASE_BRANCH")"
             git checkout -b "$b"
             git push origin "$b"
-            gh pr create --base main --head "$b" \
+            if gh pr create --base main --head "$b" \
               --title "chore: bump main after cutting $RELEASE_BRANCH" \
-              --body "Opened by the **Cut release branch** workflow. See docs/versioning.md."
-            echo "mode=pull request" >> "$GITHUB_OUTPUT"
+              --body "Opened by the **Cut release branch** workflow. See docs/versioning.md."; then
+              echo "mode=pull request" >> "$GITHUB_OUTPUT"
+            else
+              # Repositories don't let Actions open pull requests by default. The release can still start.
+              echo "::warning::Could not open that PR. Open it yourself: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$b?expand=1"
+              echo "mode=branch $b, open its pull request yourself" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Start the release build (fallback path only)

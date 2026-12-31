@@ -22,7 +22,9 @@ run is not green, or if `version.json` has no prerelease tag (see
 [versioning.md](./versioning.md)). Then it:
 
 1. runs `nbgv prepare-release` — creates `release/vX.Y` and moves `main` to the next minor
-2. pushes both
+2. pushes both; if `main` only takes pull requests, it opens one for the new version instead. GitHub allows that only with
+   **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests**. Without it, the run warns you
+   and gives you the link to open it yourself
 3. starts `release.yml` on the new branch
 
 If it fails partway it deletes the release branch it created, so you can re-run after
